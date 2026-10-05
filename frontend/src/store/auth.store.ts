@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import axios from 'axios'
 import { persist } from 'zustand/middleware'
 import * as authService from '../services/auth.service'
 import type { LoginPayload, RegisterPayload, User } from '../types/auth'
@@ -6,34 +7,67 @@ import type { LoginPayload, RegisterPayload, User } from '../types/auth'
 interface AuthState {
   user: User | null
   token: string | null
+  isCheckingAuth: boolean
   login: (payload: LoginPayload) => Promise<void>
   register: (payload: RegisterPayload) => Promise<void>
+  checkAuth: () => Promise<void>
   logout: () => void
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
+      isCheckingAuth: true,
 
       async login(payload) {
         const { user, token } = await authService.login(payload)
-        set({ user, token })
+        set({ user, token, isCheckingAuth: false })
       },
 
       async register(payload) {
         const { user, token } = await authService.register(payload)
-        set({ user, token })
+        set({ user, token, isCheckingAuth: false })
+      },
+
+      async checkAuth() {
+        const token = get().token
+
+        if (!token) {
+          set({ isCheckingAuth: false })
+          return
+        }
+
+        try {
+          const user = await authService.getMe()
+          set({ user, isCheckingAuth: false })
+                } catch (error) {
+          const isUnauthorized =
+            axios.isAxiosError(error) && error.response?.status === 401
+
+          if (isUnauthorized) {
+            set({ user: null, token: null, isCheckingAuth: false })
+          } else {
+            set({ isCheckingAuth: false })
+          }
+        }
       },
 
       logout() {
-        set({ user: null, token: null })
+        set({
+          user: null,
+          token: null,
+          isCheckingAuth: false,
+        })
       },
     }),
     {
       name: 'orbit-auth',
-      partialize: (state) => ({ user: state.user, token: state.token }),
+      partialize: (state) => ({
+        user: state.user,
+        token: state.token,
+      }),
     },
   ),
 )
