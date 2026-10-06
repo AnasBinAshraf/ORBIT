@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
+import Input from './Input'
+import Button from './Button'
+import { useChannelStore } from '../store/channel.store'
+import { getApiError } from '../utils/getApiError'
+import styles from '../styles/components/CreateChannelForm.module.css'
+
+interface CreateChannelFormProps {
+  communityId: string
+  onClose: () => void
+}
+
+export default function CreateChannelForm({ communityId, onClose }: CreateChannelFormProps) {
+  const createChannel = useChannelStore((s) => s.createChannel)
+
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    setName(e.target.value)
+    setError('')
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+
+    const trimmed = name.trim()
+    if (!/^[a-z0-9-]{2,30}$/i.test(trimmed)) {
+      setError('Use 2-30 letters, numbers or hyphens')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      await createChannel(communityId, { name: trimmed })
+      onClose()
+    } catch (err) {
+      const { message, fieldErrors } = getApiError(err)
+      setError(fieldErrors.name ?? message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <Input
+        label="Channel name"
+        name="name"
+        placeholder="e.g. announcements"
+        value={name}
+        onChange={handleChange}
+        error={error}
+        autoFocus
+      />
+      <div className={styles.actions}>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={submitting}>
+          Create
+        </Button>
+      </div>
+    </form>
+  )
+}
