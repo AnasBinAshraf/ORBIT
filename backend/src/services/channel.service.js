@@ -1,5 +1,43 @@
+import mongoose from 'mongoose';
 import Channel from '../models/Channel.js';
+import ApiError from '../utils/ApiError.js';
 
 export async function getChannels(communityId) {
   return Channel.find({ community: communityId }).sort({ createdAt: 1 });
+}
+
+export async function createChannel(communityId, { name, description }, userId) {
+  try {
+    return await Channel.create({
+      community: communityId,
+      name,
+      description,
+      createdBy: userId,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new ApiError(409, 'A channel with that name already exists');
+    }
+    throw error;
+  }
+}
+
+export async function deleteChannel(communityId, channelId) {
+  if (!mongoose.isValidObjectId(channelId)) {
+    throw new ApiError(404, 'Channel not found');
+  }
+
+  const channel = await Channel.findOne({ _id: channelId, community: communityId });
+
+  if (!channel) {
+    throw new ApiError(404, 'Channel not found');
+  }
+
+  const channelCount = await Channel.countDocuments({ community: communityId });
+
+  if (channelCount <= 1) {
+    throw new ApiError(400, 'A community must have at least one channel');
+  }
+
+  await channel.deleteOne();
 }
