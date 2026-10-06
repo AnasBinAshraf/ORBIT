@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import axios from 'axios'
 import { useCommunityStore } from './community.store'
+import { useChannelStore } from './channel.store'
 import { persist } from 'zustand/middleware'
 import * as authService from '../services/auth.service'
 import type { LoginPayload, RegisterPayload, User } from '../types/auth'
@@ -43,20 +44,23 @@ export const useAuthStore = create<AuthState>()(
         try {
           const user = await authService.getMe()
           set({ user, isCheckingAuth: false })
-                } catch (error) {
-          const isUnauthorized =
-            axios.isAxiosError(error) && error.response?.status === 401
+                        } catch (error) {
+            const isUnauthorized =
+              axios.isAxiosError(error) && error.response?.status === 401
 
-          if (isUnauthorized) {
-            set({ user: null, token: null, isCheckingAuth: false })
-          } else {
-            set({ isCheckingAuth: false })
+            if (isUnauthorized) {
+              useCommunityStore.getState().reset()
+              useChannelStore.getState().reset()
+              set({ user: null, token: null, isCheckingAuth: false })
+            } else {
+              set({ isCheckingAuth: false })
+            }
           }
-        }
       },
 
       logout() {
         useCommunityStore.getState().reset()
+        useChannelStore.getState().reset()
         set({
           user: null,
           token: null,
