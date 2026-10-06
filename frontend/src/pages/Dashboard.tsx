@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import CreateCommunityForm from '../components/CreateCommunityForm'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
@@ -78,13 +78,15 @@ export default function Dashboard() {
         <ul className={styles.list}>
           {communities.map((community) => (
             <li key={community._id} className={styles.card}>
-              <div className={styles.cardTop}>
-                <h3 className={styles.cardName}>{community.name}</h3>
-                <span className={styles.role}>{community.role}</span>
-              </div>
-              {community.description && (
-                <p className={styles.cardDescription}>{community.description}</p>
-              )}
+              <Link to={`/communities/${community._id}`} className={styles.cardLink}>
+                <div className={styles.cardTop}>
+                  <h3 className={styles.cardName}>{community.name}</h3>
+                  <span className={styles.role}>{community.role}</span>
+                </div>
+                {community.description && (
+                  <p className={styles.cardDescription}>{community.description}</p>
+                )}
+              </Link>
             </li>
           ))}
         </ul>

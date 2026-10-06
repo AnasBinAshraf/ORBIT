@@ -6,6 +6,7 @@ import Dashboard from '../pages/Dashboard'
 import NotFound from '../pages/NotFound'
 import ProtectedRoute from './ProtectedRoute'
 import GuestRoute from './GuestRoute'
+import CommunityPage from '../pages/CommunityPage'
 
 export default function AppRoutes() {
   return (
@@ -19,6 +20,7 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/communities/:communityId" element={<CommunityPage />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
