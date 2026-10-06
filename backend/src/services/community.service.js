@@ -1,5 +1,6 @@
 import Community from '../models/Community.js';
 import CommunityMember from '../models/CommunityMember.js';
+import Channel from '../models/Channel.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -14,8 +15,19 @@ export async function createCommunity({ name, description }, ownerId) {
       user: ownerId,
       role: 'owner',
     });
+
+    await Channel.create({
+      community: community._id,
+      name: 'general',
+      description: 'General discussion',
+      createdBy: ownerId,
+    });
   } catch (error) {
-    await Community.findByIdAndDelete(community._id);
+    await Promise.all([
+      CommunityMember.deleteMany({ community: community._id }),
+      Channel.deleteMany({ community: community._id }),
+      Community.findByIdAndDelete(community._id),
+    ]);
     throw error;
   }
 
