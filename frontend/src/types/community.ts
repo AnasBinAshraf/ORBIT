@@ -1,0 +1,17 @@
+export type CommunityRole = 'owner' | 'admin' | 'moderator' | 'member'
+
+export interface Community {
+  _id: string
+  name: string
+  description: string
+  icon: string
+  owner: string
+  role: CommunityRole
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateCommunityPayload {
+  name: string
+  description?: string
+}
