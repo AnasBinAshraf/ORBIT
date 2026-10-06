@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import axios from 'axios'
+import { useCommunityStore } from './community.store'
 import { persist } from 'zustand/middleware'
 import * as authService from '../services/auth.service'
 import type { LoginPayload, RegisterPayload, User } from '../types/auth'
@@ -55,6 +56,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout() {
+        useCommunityStore.getState().reset()
         set({
           user: null,
           token: null,
