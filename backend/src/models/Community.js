@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { generateInviteCode } from '../utils/inviteCode.js';
 
 const communitySchema = new mongoose.Schema(
   {
@@ -24,6 +25,13 @@ const communitySchema = new mongoose.Schema(
       ref: 'User',
       required: true,
       index: true,
+    },
+    inviteCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      select: false,
+      default: generateInviteCode,
     },
   },
   {

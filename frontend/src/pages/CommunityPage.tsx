@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../components/Button'
 import CreateChannelForm from '../components/CreateChannelForm'
+import InviteCode from '../components/InviteCode'
 import { useCommunityStore } from '../store/community.store'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
@@ -9,10 +10,12 @@ import type { Channel } from '../types/channel'
 import styles from '../styles/CommunityPage.module.css'
 
 export default function CommunityPage() {
+  const navigate = useNavigate()
   const { communityId } = useParams<{ communityId: string }>()
 
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
+  const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
 
   const channels = useChannelStore((s) => s.channels)
   const isLoading = useChannelStore((s) => s.isLoading)
@@ -22,9 +25,11 @@ export default function CommunityPage() {
 
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [leaveError, setLeaveError] = useState('')
 
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
+  const isOwner = community?.role === 'owner'
 
   useEffect(() => {
     if (communityId) fetchChannels(communityId)
@@ -48,6 +53,20 @@ export default function CommunityPage() {
       await deleteChannel(communityId, channel._id)
     } catch (err) {
       setActionError(getApiError(err).message)
+    }
+  }
+
+  async function handleLeave() {
+    if (!communityId || !community) return
+    if (!window.confirm(`Leave ${community.name}? You can rejoin with an invite code.`)) return
+
+    setLeaveError('')
+
+    try {
+      await leaveCommunity(communityId)
+      navigate('/dashboard')
+    } catch (err) {
+      setLeaveError(getApiError(err).message)
     }
   }
 
@@ -114,6 +133,28 @@ export default function CommunityPage() {
             </li>
           ))}
         </ul>
+
+        {community && (
+          <div className={styles.footer}>
+            {canManage && communityId && <InviteCode key={communityId} communityId={communityId} />}
+
+            {isOwner ? (
+              <p className={styles.note}>
+                You own this community. Transfer ownership to another member before leaving.
+              </p>
+            ) : (
+              <Button type="button" variant="ghost" onClick={handleLeave}>
+                Leave community
+              </Button>
+            )}
+
+            {leaveError && (
+              <p className={styles.actionError} role="alert">
+                {leaveError}
+              </p>
+            )}
+          </div>
+        )}
       </aside>
 
       <main className={styles.main}>

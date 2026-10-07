@@ -9,6 +9,8 @@ interface CommunityState {
   error: string
   fetchCommunities: () => Promise<void>
   createCommunity: (payload: CreateCommunityPayload) => Promise<Community>
+  joinCommunity: (code: string) => Promise<Community>
+  leaveCommunity: (communityId: string) => Promise<void>
   reset: () => void
 }
 
@@ -34,6 +36,21 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
 
     set((state) => ({ communities: [...state.communities, community] }))
     return community
+  },
+
+  async joinCommunity(code) {
+    const community = await communityService.joinCommunity(code)
+
+    set((state) => ({ communities: [...state.communities, community] }))
+    return community
+  },
+
+  async leaveCommunity(communityId) {
+    await communityService.leaveCommunity(communityId)
+
+    set((state) => ({
+      communities: state.communities.filter((c) => c._id !== communityId),
+    }))
   },
 
   reset() {
