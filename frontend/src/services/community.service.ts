@@ -12,3 +12,19 @@ export async function createCommunity(
   const { data } = await api.post<{ community: Community }>('/communities', payload)
   return data.community
 }
+
+export async function joinCommunity(code: string): Promise<Community> {
+  const { data } = await api.post<{ community: Community }>('/communities/join', { code })
+  return data.community
+}
+
+export async function leaveCommunity(communityId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}/members/me`)
+}
+
+export async function getInviteCode(communityId: string): Promise<string> {
+  const { data } = await api.get<{ inviteCode: string }>(
+    `/communities/${communityId}/invite-code`,
+  )
+  return data.inviteCode
+}
