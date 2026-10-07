@@ -1,6 +1,8 @@
 import Community from '../models/Community.js';
 import CommunityMember from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
+import ApiError from '../utils/ApiError.js';
+import mongoose from 'mongoose';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -45,4 +47,67 @@ export async function getUserCommunities(userId) {
       ...membership.community.toJSON(),
       role: membership.role,
     }));
+}
+
+export async function joinCommunity(code, userId) {
+  const community = await Community.findOne({ inviteCode: code });
+
+  if (!community) {
+    throw new ApiError(404, 'Invalid invite code');
+  }
+
+  let membership;
+  try {
+    membership = await CommunityMember.create({
+      community: community._id,
+      user: userId,
+      role: 'member',
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new ApiError(409, 'You are already a member of this community');
+    }
+    throw error;
+  }
+
+  return { ...community.toJSON(), role: membership.role };
+}
+
+export async function leaveCommunity(membership) {
+  if (membership.role === 'owner') {
+    throw new ApiError(400, 'Transfer ownership to another member before leaving');
+  }
+
+  await membership.deleteOne();
+}
+
+export async function transferOwnership(communityId, currentMembership, newOwnerId) {
+  if (String(currentMembership.user) === String(newOwnerId)) {
+    throw new ApiError(400, 'You already own this community');
+  }
+
+  const target = await CommunityMember.findOne({
+    community: communityId,
+    user: newOwnerId,
+  });
+
+  if (!target) {
+    throw new ApiError(404, 'That user is not a member of this community');
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await CommunityMember.updateOne(
+        { _id: currentMembership._id },
+        { role: 'admin' },
+        { session },
+      );
+      await CommunityMember.updateOne({ _id: target._id }, { role: 'owner' }, { session });
+      await Community.updateOne({ _id: communityId }, { owner: newOwnerId }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
 }

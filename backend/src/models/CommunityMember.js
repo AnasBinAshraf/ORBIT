@@ -34,6 +34,11 @@ const communityMemberSchema = new mongoose.Schema(
 
 communityMemberSchema.index({ community: 1, user: 1 }, { unique: true });
 
+communityMemberSchema.index(
+  { community: 1 },
+  { unique: true, partialFilterExpression: { role: 'owner' } },
+);
+
 const CommunityMember = mongoose.model('CommunityMember', communityMemberSchema);
 
 export default CommunityMember;
