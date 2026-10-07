@@ -4,6 +4,7 @@ import {
   joinCommunity,
   leaveCommunity,
   transferOwnership,
+  getInviteCode,
 } from '../services/community.service.js';
 
 export async function create(req, res) {
@@ -34,4 +35,10 @@ export async function transferOwner(req, res) {
   await transferOwnership(req.params.communityId, req.membership, req.body.userId);
 
   res.status(204).send();
+}
+
+export async function showInviteCode(req, res) {
+  const inviteCode = await getInviteCode(req.params.communityId);
+
+  res.json({ inviteCode });
 }

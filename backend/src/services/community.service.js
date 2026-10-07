@@ -3,6 +3,7 @@ import CommunityMember from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
+import { generateInviteCode } from '../utils/inviteCode.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -110,4 +111,15 @@ export async function transferOwnership(communityId, currentMembership, newOwner
   } finally {
     await session.endSession();
   }
+}
+
+export async function getInviteCode(communityId) {
+  const community = await Community.findById(communityId).select('+inviteCode');
+
+  if (!community.inviteCode) {
+    community.inviteCode = generateInviteCode();
+    await community.save();
+  }
+
+  return community.inviteCode;
 }
