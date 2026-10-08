@@ -13,3 +13,11 @@ export const createCommunitySchema = z.object({
     .optional()
     .default(''),
 });
+
+export const joinCommunitySchema = z.object({
+  code: z.string().trim().min(1, 'Invite code is required').max(32),
+});
+
+export const transferOwnershipSchema = z.object({
+  userId: z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid user id'),
+});

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import CreateCommunityForm from '../components/CreateCommunityForm'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
+import CreateCommunityForm from '../components/CreateCommunityForm'
+import JoinCommunityForm from '../components/JoinCommunityForm'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import styles from '../styles/Dashboard.module.css'
+
+type FormMode = 'create' | 'join' | null
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -15,7 +18,8 @@ export default function Dashboard() {
   const isLoading = useCommunityStore((s) => s.isLoading)
   const error = useCommunityStore((s) => s.error)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
-  const [showForm, setShowForm] = useState(false)
+
+  const [mode, setMode] = useState<FormMode>(null)
 
   useEffect(() => {
     fetchCommunities()
@@ -24,6 +28,10 @@ export default function Dashboard() {
   function handleLogout() {
     logout()
     navigate('/login')
+  }
+
+  function closeForm() {
+    setMode(null)
   }
 
   return (
@@ -43,16 +51,24 @@ export default function Dashboard() {
       <section>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Your communities</h2>
-          {!showForm && (
-            <div className={styles.sectionAction}>
-              <Button type="button" onClick={() => setShowForm(true)}>
-                New community
-              </Button>
+          {mode === null && (
+            <div className={styles.sectionActions}>
+              <div className={styles.sectionAction}>
+                <Button type="button" variant="ghost" onClick={() => setMode('join')}>
+                  Join
+                </Button>
+              </div>
+              <div className={styles.sectionAction}>
+                <Button type="button" onClick={() => setMode('create')}>
+                  New community
+                </Button>
+              </div>
             </div>
           )}
         </div>
 
-        {showForm && <CreateCommunityForm onClose={() => setShowForm(false)} />}
+        {mode === 'create' && <CreateCommunityForm onClose={closeForm} />}
+        {mode === 'join' && <JoinCommunityForm onClose={closeForm} />}
 
         {isLoading && communities.length === 0 && (
           <p className={styles.status}>Loading your communities...</p>
@@ -70,9 +86,7 @@ export default function Dashboard() {
         )}
 
         {!isLoading && !error && communities.length === 0 && (
-          <p className={styles.status}>
-            You haven't joined any communities yet.
-          </p>
+          <p className={styles.status}>You haven't joined any communities yet.</p>
         )}
 
         <ul className={styles.list}>

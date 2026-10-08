@@ -22,3 +22,15 @@ export const registerRateLimiter = rateLimit({
     message: 'Too many registration attempts. Please try again later.',
   },
 });
+
+export const joinRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many join attempts. Please try again later.',
+  },
+});
