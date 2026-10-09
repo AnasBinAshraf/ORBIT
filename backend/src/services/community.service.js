@@ -123,3 +123,17 @@ export async function getInviteCode(communityId) {
 
   return community.inviteCode;
 }
+
+export async function deleteCommunity(communityId) {
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await Channel.deleteMany({ community: communityId }, { session });
+      await CommunityMember.deleteMany({ community: communityId }, { session });
+      await Community.deleteOne({ _id: communityId }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+}
