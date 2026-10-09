@@ -9,6 +9,7 @@ import {
   createCommunitySchema,
   joinCommunitySchema,
   transferOwnershipSchema,
+  changeRoleSchema,
 } from '../validators/community.validator.js';
 import {
   create,
@@ -19,6 +20,7 @@ import {
   showInviteCode,
   remove,
   listMembers,
+  changeRole,
 } from '../controllers/community.controller.js';
 
 const router = Router();
@@ -51,6 +53,14 @@ router.get(
 );
 
 router.get('/:communityId/members', requireMember, listMembers);
+
+router.patch(
+  '/:communityId/members/:userId/role',
+  requireMember,
+  requireRole('owner'),
+  validate(changeRoleSchema),
+  changeRole,
+);
 
 router.delete('/:communityId', requireMember, requireRole('owner'), remove);
 

@@ -155,3 +155,24 @@ export async function getCommunityMembers(communityId) {
     }))
     .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }
+
+export async function changeMemberRole(communityId, actorMembership, targetUserId, role) {
+  if (!mongoose.isValidObjectId(targetUserId)) {
+    throw new ApiError(404, 'That user is not a member of this community');
+  }
+
+  if (String(actorMembership.user) === String(targetUserId)) {
+    throw new ApiError(400, 'You cannot change your own role');
+  }
+
+  const target = await CommunityMember.findOne({
+    community: communityId,
+    user: targetUserId,
+  });
+
+  if (!target) {
+    throw new ApiError(404, 'That user is not a member of this community');
+  }
+
+  await CommunityMember.updateOne({ _id: target._id }, { role });
+}
