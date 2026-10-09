@@ -15,3 +15,12 @@ export interface CreateCommunityPayload {
   name: string
   description?: string
 }
+
+export interface CommunityMember {
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+  role: CommunityRole
+  joinedAt: string
+}

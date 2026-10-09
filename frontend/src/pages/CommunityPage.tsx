@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../components/Button'
 import CreateChannelForm from '../components/CreateChannelForm'
 import InviteCode from '../components/InviteCode'
+import MembersPanel from '../components/MembersPanel'
 import { useCommunityStore } from '../store/community.store'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
@@ -195,6 +196,12 @@ export default function CommunityPage() {
       <main className={styles.main}>
         <p className={styles.placeholder}>Messaging is coming soon.</p>
       </main>
+
+            <main className={styles.main}>
+              <p className={styles.placeholder}>Messaging is coming soon.</p>
+            </main>
+
+            {communityId && <MembersPanel key={communityId} communityId={communityId} />}
     </div>
   )
 }

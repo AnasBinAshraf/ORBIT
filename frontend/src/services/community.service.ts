@@ -1,6 +1,5 @@
 import { api } from './api'
-import type { Community, CreateCommunityPayload } from '../types/community'
-
+import type { Community, CommunityMember, CreateCommunityPayload } from '../types/community'
 export async function getCommunities(): Promise<Community[]> {
   const { data } = await api.get<{ communities: Community[] }>('/communities')
   return data.communities
@@ -31,4 +30,11 @@ export async function getInviteCode(communityId: string): Promise<string> {
 
 export async function deleteCommunity(communityId: string): Promise<void> {
   await api.delete(`/communities/${communityId}`)
+}
+
+export async function getMembers(communityId: string): Promise<CommunityMember[]> {
+  const { data } = await api.get<{ members: CommunityMember[] }>(
+    `/communities/${communityId}/members`,
+  )
+  return data.members
 }
