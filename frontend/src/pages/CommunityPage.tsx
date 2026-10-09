@@ -13,19 +13,21 @@ export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId } = useParams<{ communityId: string }>()
 
-  const communities = useCommunityStore((s) => s.communities)
+  const communities = useCommunityStore((s) =>s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
-  const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
+  const leaveCommunity = useCommunityStore((s)=> s.leaveCommunity)
+  const deleteCommunity = useCommunityStore((s) => s.deleteCommunity)
 
   const channels = useChannelStore((s) => s.channels)
   const isLoading = useChannelStore((s) => s.isLoading)
   const error = useChannelStore((s) => s.error)
-  const fetchChannels = useChannelStore((s) => s.fetchChannels)
-  const deleteChannel = useChannelStore((s) => s.deleteChannel)
+  const fetchChannels = useChannelStore((s) =>s.fetchChannels)
+  const deleteChannel = useChannelStore((s) =>s.deleteChannel)
 
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState('')
   const [leaveError, setLeaveError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
@@ -67,6 +69,24 @@ export default function CommunityPage() {
       navigate('/dashboard')
     } catch (err) {
       setLeaveError(getApiError(err).message)
+    }
+  }
+
+  async function handleDeleteCommunity() {
+    if (!communityId || !community) return
+
+    const confirmed = window.confirm(
+      `Delete ${community.name}? All channels and memberships will be removed permanently. This cannot be undone.`,
+    )
+    if (!confirmed) return
+
+    setDeleteError('')
+
+    try {
+      await deleteCommunity(communityId)
+      navigate('/dashboard')
+    } catch (err) {
+      setDeleteError(getApiError(err).message)
     }
   }
 
@@ -139,9 +159,18 @@ export default function CommunityPage() {
             {canManage && communityId && <InviteCode key={communityId} communityId={communityId} />}
 
             {isOwner ? (
-              <p className={styles.note}>
-                You own this community. Transfer ownership to another member before leaving.
-              </p>
+              <>
+                <p className={styles.note}>
+                  You own this community. Transfer ownership to another member before leaving.
+                </p>
+                <button
+                  type="button"
+                  className={styles.dangerButton}
+                  onClick={handleDeleteCommunity}
+                >
+                  Delete community
+                </button>
+              </>
             ) : (
               <Button type="button" variant="ghost" onClick={handleLeave}>
                 Leave community
@@ -151,6 +180,12 @@ export default function CommunityPage() {
             {leaveError && (
               <p className={styles.actionError} role="alert">
                 {leaveError}
+              </p>
+            )}
+
+            {deleteError && (
+              <p className={styles.actionError} role="alert">
+                {deleteError}
               </p>
             )}
           </div>

@@ -28,3 +28,7 @@ export async function getInviteCode(communityId: string): Promise<string> {
   )
   return data.inviteCode
 }
+
+export async function deleteCommunity(communityId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}`)
+}
