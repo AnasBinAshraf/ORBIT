@@ -12,6 +12,7 @@ interface CommunityState {
   joinCommunity: (code: string) => Promise<Community>
   leaveCommunity: (communityId: string) => Promise<void>
   deleteCommunity: (communityId: string) => Promise<void>
+  transferOwnership: (communityId: string, userId: string) => Promise<void>
   reset: () => void
 }
 
@@ -59,6 +60,16 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
 
     set((state) => ({
       communities: state.communities.filter((c) => c._id !== communityId),
+    }))
+  },
+
+  async transferOwnership(communityId, userId) {
+    await communityService.transferOwnership(communityId, userId)
+
+    set((state) => ({
+      communities: state.communities.map((c) =>
+        c._id === communityId ? { ...c, owner: userId, role: 'admin' } : c,
+      ),
     }))
   },
 

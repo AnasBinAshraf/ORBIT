@@ -38,3 +38,15 @@ export async function getMembers(communityId: string): Promise<CommunityMember[]
   )
   return data.members
 }
+
+export async function changeMemberRole(
+  communityId: string,
+  userId: string,
+  role: 'admin' | 'member',
+): Promise<void> {
+  await api.patch(`/communities/${communityId}/members/${userId}/role`, { role })
+}
+
+export async function transferOwnership(communityId: string, userId: string): Promise<void> {
+  await api.patch(`/communities/${communityId}/owner`, { userId })
+}
