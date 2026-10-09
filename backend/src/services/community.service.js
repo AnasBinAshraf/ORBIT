@@ -1,5 +1,5 @@
 import Community from '../models/Community.js';
-import CommunityMember from '../models/CommunityMember.js';
+import CommunityMember, { ROLES } from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
@@ -136,4 +136,22 @@ export async function deleteCommunity(communityId) {
   } finally {
     await session.endSession();
   }
+}
+
+export async function getCommunityMembers(communityId) {
+  const memberships = await CommunityMember.find({ community: communityId })
+    .populate('user', 'username displayName avatar')
+    .sort({ joinedAt: 1 });
+
+  return memberships
+    .filter((membership) => membership.user)
+    .map((membership) => ({
+      userId: membership.user._id,
+      username: membership.user.username,
+      displayName: membership.user.displayName,
+      avatar: membership.user.avatar,
+      role: membership.role,
+      joinedAt: membership.joinedAt,
+    }))
+    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }

@@ -18,6 +18,7 @@ import {
   transferOwner,
   showInviteCode,
   remove,
+  listMembers,
 } from '../controllers/community.controller.js';
 
 const router = Router();
@@ -48,6 +49,8 @@ router.get(
   requireRole('owner', 'admin'),
   showInviteCode,
 );
+
+router.get('/:communityId/members', requireMember, listMembers);
 
 router.delete('/:communityId', requireMember, requireRole('owner'), remove);
 
