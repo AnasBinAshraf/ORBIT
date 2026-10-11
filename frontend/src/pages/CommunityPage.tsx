@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useMatch, useNavigate, useParams } from 'react-router-dom'
+import ActivityLog from '../components/ActivityLog'
 import Button from '../components/Button'
 import CreateChannelForm from '../components/CreateChannelForm'
 import InviteCode from '../components/InviteCode'
@@ -16,6 +17,7 @@ export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
   useCommunityRealtime(communityId)
+  const isActivityView = useMatch('/communities/:communityId/activity') !== null
 
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
@@ -51,9 +53,10 @@ export default function CommunityPage() {
     if (!communityId || isLoading || channels.length === 0) return
     if (channelsCommunityId !== communityId) return
     if (channels.some((c) => c._id === channelId)) return
+    if (isActivityView) return
 
     navigate(`/communities/${communityId}/channels/${channels[0]._id}`, { replace: true })
-  }, [communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
+  }, [isActivityView,communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -179,6 +182,18 @@ export default function CommunityPage() {
           })}
         </ul>
 
+        {communityId && (
+          <Link
+            to={`/communities/${communityId}/activity`}
+            className={
+              isActivityView ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+            }
+            aria-current={isActivityView ? 'page' : undefined}
+          >
+            Activity
+          </Link>
+        )}
+
         {community && (
           <div className={styles.footer}>
             {canManage && communityId && <InviteCode key={communityId} communityId={communityId} />}
@@ -217,18 +232,20 @@ export default function CommunityPage() {
         )}
       </aside>
 
-            <main className={styles.main}>
-              {communityId && activeChannel ? (
-                <ChannelChat
-                  key={activeChannel._id}
-                  communityId={communityId}
-                  channelId={activeChannel._id}
-                  channelName={activeChannel.name}
-                />
-              ) : (
-                <p className={styles.placeholder}>Loading...</p>
-              )}
-            </main>
+      <main className={styles.main}>
+        {communityId && isActivityView ? (
+          <ActivityLog key={communityId} communityId={communityId} />
+        ) : communityId && activeChannel ? (
+          <ChannelChat
+            key={activeChannel._id}
+            communityId={communityId}
+            channelId={activeChannel._id}
+            channelName={activeChannel.name}
+          />
+        ) : (
+          <p className={styles.placeholder}>Loading...</p>
+        )}
+      </main>
 
       {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
     </div>
