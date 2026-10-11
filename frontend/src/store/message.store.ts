@@ -20,6 +20,9 @@ interface MessageState {
     content: string,
   ) => Promise<void>
   deleteMessage: (communityId: string, channelId: string, messageId: string) => Promise<void>
+  receiveNew: (message: Message) => void
+  receiveEdit: (message: Message) => void
+  receiveDelete: (channelId: string, messageId: string) => void
   reset: () => void
 }
 
@@ -96,6 +99,30 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
     if (get().channelId !== channelId) return
     set((state) => ({ messages: state.messages.filter((m) => m._id !== messageId) }))
+  },
+
+  receiveNew(message) {
+    set((state) =>
+      state.channelId !== message.channel || state.messages.some((m) => m._id === message._id)
+        ? state
+        : { messages: [...state.messages, message] },
+    )
+  },
+
+  receiveEdit(message) {
+    set((state) =>
+      state.channelId !== message.channel
+        ? state
+        : { messages: state.messages.map((m) => (m._id === message._id ? message : m)) },
+    )
+  },
+
+  receiveDelete(channelId, messageId) {
+    set((state) =>
+      state.channelId !== channelId
+        ? state
+        : { messages: state.messages.filter((m) => m._id !== messageId) },
+    )
   },
 
   reset() {
