@@ -4,6 +4,7 @@ import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
 import { generateInviteCode } from '../utils/inviteCode.js';
+import Message from '../models/Message.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -129,6 +130,7 @@ export async function deleteCommunity(communityId) {
 
   try {
     await session.withTransaction(async () => {
+      await Message.deleteMany({ community: communityId }, { session });
       await Channel.deleteMany({ community: communityId }, { session });
       await CommunityMember.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
