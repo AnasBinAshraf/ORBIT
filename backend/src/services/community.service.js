@@ -174,5 +174,12 @@ export async function changeMemberRole(communityId, actorMembership, targetUserI
     throw new ApiError(404, 'That user is not a member of this community');
   }
 
-  await CommunityMember.updateOne({ _id: target._id }, { role });
+  const result = await CommunityMember.updateOne(
+    { _id: target._id, role: { $ne: 'owner' } },
+    { role },
+  );
+
+  if (result.matchedCount === 0) {
+    throw new ApiError(409, 'Ownership changed. Refresh and try again.');
+  }
 }
