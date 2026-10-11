@@ -90,6 +90,7 @@
 }
 
 .placeholder {
+  margin: auto;
   color: var(--color-text-muted);
 }
 
@@ -169,8 +170,10 @@
   }
 
   .main {
-    min-height: 40vh;
-  }
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 }
 
 .dangerButton {
