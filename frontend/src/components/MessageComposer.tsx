@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
+import { useTypingEmitter } from '../hooks/useTypingEmitter'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import Button from './Button'
@@ -19,6 +20,7 @@ export default function MessageComposer({
   channelName,
 }: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
+  const { notifyTyping, stopTyping } = useTypingEmitter(channelId)
 
   const [content, setContent] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -30,6 +32,7 @@ export default function MessageComposer({
     const text = content.trim()
     if (!text || isSending || isTooLong) return
 
+    stopTyping()
     setIsSending(true)
     setError('')
 
@@ -41,6 +44,14 @@ export default function MessageComposer({
     } finally {
       setIsSending(false)
     }
+  }
+
+  function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    const value = event.target.value
+    setContent(value)
+
+    if (value.trim()) notifyTyping()
+    else stopTyping()
   }
 
   function handleSubmit(event: FormEvent) {
@@ -67,18 +78,18 @@ export default function MessageComposer({
         <textarea
           className={styles.input}
           value={content}
-          onChange={(event) => setContent(event.target.value)}
+          onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={`Message #${channelName}`}
           aria-label={`Message #${channelName}`}
-          maxLength={MAX_LENGTH}
           rows={1}
         />
         <Button type="submit" loading={isSending} disabled={!content.trim() || isTooLong}>
           Send
         </Button>
       </div>
-        {remaining <= 200 && (
+
+      {remaining <= 200 && (
         <p
           className={isTooLong ? `${styles.counter} ${styles.counterOver}` : styles.counter}
           aria-live="polite"
