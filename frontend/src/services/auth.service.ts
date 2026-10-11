@@ -21,6 +21,6 @@ export async function login(
 }
 
 export async function getMe(): Promise<User> {
-  const { data } = await api.get<{ success: boolean; user: User }>('/auth/me')
+  const { data } = await api.get<{ user: User }>('/auth/me')
   return data.user
 }
