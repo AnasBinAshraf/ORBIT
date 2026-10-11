@@ -10,10 +10,12 @@ import { getApiError } from '../utils/getApiError'
 import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
 import styles from '../styles/CommunityPage.module.css'
+import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
+  useCommunityRealtime(communityId)
 
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
