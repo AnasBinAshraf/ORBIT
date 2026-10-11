@@ -5,6 +5,7 @@ import { useChannelStore } from './channel.store'
 import { persist } from 'zustand/middleware'
 import * as authService from '../services/auth.service'
 import type { LoginPayload, RegisterPayload, User } from '../types/auth'
+import { useMessageStore } from './message.store'
 
 interface AuthState {
   user: User | null
@@ -51,6 +52,7 @@ export const useAuthStore = create<AuthState>()(
             if (isUnauthorized) {
               useCommunityStore.getState().reset()
               useChannelStore.getState().reset()
+              useMessageStore.getState().reset()
               set({ user: null, token: null, isCheckingAuth: false })
             } else {
               set({ isCheckingAuth: false })
@@ -61,6 +63,7 @@ export const useAuthStore = create<AuthState>()(
       logout() {
         useCommunityStore.getState().reset()
         useChannelStore.getState().reset()
+        useMessageStore.getState().reset()
         set({
           user: null,
           token: null,

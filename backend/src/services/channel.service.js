@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
+import Message from '../models/Message.js';
 
 export async function getChannels(communityId) {
   return Channel.find({ community: communityId }).sort({ createdAt: 1 });
@@ -39,5 +40,14 @@ export async function deleteChannel(communityId, channelId) {
     throw new ApiError(400, 'A community must have at least one channel');
   }
 
-  await channel.deleteOne();
+    const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await Message.deleteMany({ channel: channel._id }, { session });
+      await Channel.deleteOne({ _id: channel._id }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
 }
