@@ -50,4 +50,5 @@ export async function deleteChannel(communityId, channelId) {
   } finally {
     await session.endSession();
   }
+    return channel;
 }

@@ -18,6 +18,7 @@ import {
   emitCommunityDeleted,
   removeUserFromCommunityRooms,
 } from '../sockets/member.events.js';
+import { logActivity } from '../utils/logActivity.js';
 
 async function broadcastMemberUpdate(communityId, userId) {
   try {
@@ -50,6 +51,8 @@ export async function join(req, res) {
     console.error('Failed to broadcast member join:', error.message);
   }
 
+  await logActivity(community._id, 'member_joined', req.user.id);
+
   res.status(201).json({ community });
 }
 
@@ -60,6 +63,7 @@ export async function leave(req, res) {
   await leaveCommunity(req.membership);
 
   emitMemberLeft(communityId, userId);
+  await logActivity(communityId, 'member_left', userId);
   await removeUserFromCommunityRooms(communityId, userId);
 
   res.status(204).send();
@@ -74,6 +78,9 @@ export async function transferOwner(req, res) {
     broadcastMemberUpdate(communityId, req.user.id),
     broadcastMemberUpdate(communityId, req.body.userId),
   ]);
+  await logActivity(communityId, 'ownership_transferred', req.user.id, {
+    targetId: req.body.userId,
+  });
 
   res.status(204).send();
 }
@@ -109,6 +116,10 @@ export async function changeRole(req, res) {
 
   await changeMemberRole(communityId, req.membership, userId, req.body.role);
   await broadcastMemberUpdate(communityId, userId);
+  await logActivity(communityId, 'role_changed', req.user.id, {
+    targetId: userId,
+    meta: { role: req.body.role },
+  });
 
   res.status(204).send();
 }

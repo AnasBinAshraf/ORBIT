@@ -22,6 +22,7 @@ export default function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/communities/:communityId" element={<CommunityPage />} />
         <Route path="/communities/:communityId/channels/:channelId" element={<CommunityPage />} />
+        <Route path="/communities/:communityId/activity" element={<CommunityPage />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />

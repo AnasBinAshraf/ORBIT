@@ -3,6 +3,7 @@ import CommunityMember, { ROLES } from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
+import ActivityLog from '../models/ActivityLog.js';
 import { generateInviteCode } from '../utils/inviteCode.js';
 import Message from '../models/Message.js';
 
@@ -133,6 +134,7 @@ export async function deleteCommunity(communityId) {
       await Message.deleteMany({ community: communityId }, { session });
       await Channel.deleteMany({ community: communityId }, { session });
       await CommunityMember.deleteMany({ community: communityId }, { session });
+      await ActivityLog.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
     });
   } finally {
