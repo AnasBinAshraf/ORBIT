@@ -1,0 +1,203 @@
+import { useEffect, useState } from 'react'
+import { changeMemberRole, getMembers } from '../services/community.service'
+import { useAuthStore } from '../store/auth.store'
+import { useCommunityStore } from '../store/community.store'
+import { getApiError } from '../utils/getApiError'
+import Button from './Button'
+import type { CommunityMember, CommunityRole } from '../types/community'
+import styles from '../styles/components/MembersPanel.module.css'
+
+interface MembersPanelProps {
+  communityId: string
+  isOwner: boolean
+}
+
+const ROLE_LABELS: Record<CommunityRole, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  moderator: 'Mod',
+  member: 'Member',
+}
+
+function getName(member: CommunityMember) {
+  return member.displayName || member.username
+}
+
+export default function MembersPanel({ communityId, isOwner }: MembersPanelProps) {
+  const currentUserId = useAuthStore((s) => s.user?._id)
+  const transferOwnership = useCommunityStore((s) => s.transferOwnership)
+
+  const [members, setMembers] = useState<CommunityMember[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  const [openUserId, setOpenUserId] = useState<string | null>(null)
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+
+    async function load() {
+      try {
+        const data = await getMembers(communityId)
+        if (!ignore) setMembers(data)
+      } catch (err) {
+        if (!ignore) setError(getApiError(err).message)
+      } finally {
+        if (!ignore) setIsLoading(false)
+      }
+    }
+
+    load()
+
+    return () => {
+      ignore = true
+    }
+  }, [communityId, attempt])
+
+  function handleRetry() {
+    setError('')
+    setIsLoading(true)
+    setAttempt((n) => n + 1)
+  }
+
+  function toggleMenu(userId: string) {
+    setActionError('')
+    setOpenUserId((current) => (current === userId ? null : userId))
+  }
+
+  async function runAction(member: CommunityMember, action: () => Promise<void>) {
+    setActionError('')
+    setPendingUserId(member.userId)
+
+    try {
+      await action()
+      setOpenUserId(null)
+      setAttempt((n) => n + 1)
+    } catch (err) {
+      setActionError(getApiError(err).message)
+    } finally {
+      setPendingUserId(null)
+    }
+  }
+
+  function handleRoleChange(member: CommunityMember, role: 'admin' | 'member') {
+    return runAction(member, () => changeMemberRole(communityId, member.userId, role))
+  }
+
+  function handleTransfer(member: CommunityMember) {
+    const confirmed = window.confirm(
+      `Make ${getName(member)} the owner? You will become an admin and cannot undo this yourself.`,
+    )
+    if (!confirmed) return
+
+    return runAction(member, () => transferOwnership(communityId, member.userId))
+  }
+
+  return (
+    <aside className={styles.panel}>
+      <h2 className={styles.heading}>
+        Members{!isLoading && !error && ` — ${members.length}`}
+      </h2>
+
+      {isLoading && <p className={styles.status}>Loading members...</p>}
+
+      {error && (
+        <div className={styles.error} role="alert">
+          <p>{error}</p>
+          <Button type="button" variant="ghost" onClick={handleRetry}>
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {!isLoading && !error && members.length === 0 && (
+        <p className={styles.status}>No members yet.</p>
+      )}
+
+      {actionError && (
+        <p className={styles.actionError} role="alert">
+          {actionError}
+        </p>
+      )}
+
+      <ul className={styles.list}>
+        {members.map((member) => {
+          const canManage = isOwner && member.userId !== currentUserId
+          const isOpen = openUserId === member.userId
+          const isPending = pendingUserId === member.userId
+
+          return (
+            <li key={member.userId} className={styles.member}>
+              <div className={styles.row}>
+                {member.avatar ? (
+                  <img className={styles.avatar} src={member.avatar} alt="" />
+                ) : (
+                  <span className={styles.avatarFallback} aria-hidden="true">
+                    {getName(member).charAt(0).toUpperCase()}
+                  </span>
+                )}
+
+                <div className={styles.info}>
+                  <span className={styles.name}>{getName(member)}</span>
+                  <span className={styles.username}>@{member.username}</span>
+                </div>
+
+                {member.role !== 'member' && (
+                  <span className={styles.badge}>{ROLE_LABELS[member.role]}</span>
+                )}
+
+                {canManage && (
+                  <button
+                    type="button"
+                    className={styles.menuButton}
+                    onClick={() => toggleMenu(member.userId)}
+                    aria-expanded={isOpen}
+                    aria-label={`Manage ${getName(member)}`}
+                  >
+                    ⋯
+                  </button>
+                )}
+              </div>
+
+              {canManage && isOpen && (
+                <div className={styles.actions}>
+                  {member.role !== 'admin' && (
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      disabled={isPending}
+                      onClick={() => handleRoleChange(member, 'admin')}
+                    >
+                      Make admin
+                    </button>
+                  )}
+                  {member.role !== 'member' && (
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      disabled={isPending}
+                      onClick={() => handleRoleChange(member, 'member')}
+                    >
+                      Make member
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.actionButton}
+                    disabled={isPending}
+                    onClick={() => handleTransfer(member)}
+                  >
+                    Make owner
+                  </button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </aside>
+  )
+}

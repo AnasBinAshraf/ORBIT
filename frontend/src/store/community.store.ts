@@ -11,6 +11,8 @@ interface CommunityState {
   createCommunity: (payload: CreateCommunityPayload) => Promise<Community>
   joinCommunity: (code: string) => Promise<Community>
   leaveCommunity: (communityId: string) => Promise<void>
+  deleteCommunity: (communityId: string) => Promise<void>
+  transferOwnership: (communityId: string, userId: string) => Promise<void>
   reset: () => void
 }
 
@@ -26,13 +28,13 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
       const communities = await communityService.getCommunities()
       set({ communities, isLoading: false })
     } catch (error) {
-      set({ error: getApiError(error).message, isLoading: false })
+      set({ error: getApiError(error).message,isLoading: false })
     }
   },
 
   async createCommunity(payload) {
     const created = await communityService.createCommunity(payload)
-    const community: Community = { ...created, role: 'owner' }
+    const community: Community = { ...created,role: 'owner' }
 
     set((state) => ({ communities: [...state.communities, community] }))
     return community
@@ -50,6 +52,24 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
 
     set((state) => ({
       communities: state.communities.filter((c) => c._id !== communityId),
+    }))
+  },
+
+  async deleteCommunity(communityId) {
+    await communityService.deleteCommunity(communityId)
+
+    set((state) => ({
+      communities: state.communities.filter((c) => c._id !== communityId),
+    }))
+  },
+
+  async transferOwnership(communityId, userId) {
+    await communityService.transferOwnership(communityId, userId)
+
+    set((state) => ({
+      communities: state.communities.map((c) =>
+        c._id === communityId ? { ...c, owner: userId, role: 'admin' } : c,
+      ),
     }))
   },
 
