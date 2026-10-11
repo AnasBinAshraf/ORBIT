@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react'
+import { socket } from '../services/socket'
+import type { Message } from '../types/message'
+import styles from '../styles/components/TypingIndicator.module.css'
+
+interface TypingIndicatorProps {
+  channelId: string
+}
+
+interface TypingUpdate {
+  channelId: string
+  userId: string
+  displayName: string
+  isTyping: boolean
+}
+
+const EXPIRE_MS = 4000
+
+function describe(names: string[]) {
+  if (names.length === 0) return ''
+  if (names.length === 1) return `${names[0]} is typing...`
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing...`
+  return 'Several people are typing...'
+}
+
+export default function TypingIndicator({ channelId }: TypingIndicatorProps) {
+  const [typers, setTypers] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    const timers = new Map<string, number>()
+
+    function clear(userId: string) {
+      window.clearTimeout(timers.get(userId))
+      timers.delete(userId)
+      setTypers((current) => {
+        if (!(userId in current)) return current
+        const next = { ...current }
+        delete next[userId]
+        return next
+      })
+    }
+
+    function handleUpdate({ channelId: id, userId, displayName, isTyping }: TypingUpdate) {
+      if (id !== channelId) return
+
+      if (!isTyping) {
+        clear(userId)
+        return
+      }
+
+      setTypers((current) => ({ ...current, [userId]: displayName }))
+      window.clearTimeout(timers.get(userId))
+      timers.set(userId, window.setTimeout(() => clear(userId), EXPIRE_MS))
+    }
+
+    function handleNewMessage({ message }: { message: Message }) {
+      if (message.channel === channelId && message.author) clear(message.author._id)
+    }
+
+    socket.on('typing:update', handleUpdate)
+    socket.on('message:new', handleNewMessage)
+
+    return () => {
+      socket.off('typing:update', handleUpdate)
+      socket.off('message:new', handleNewMessage)
+      timers.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [channelId])
+
+  return (
+    <p className={styles.typing} aria-live="polite">
+      {describe(Object.values(typers))}
+    </p>
+  )
+}

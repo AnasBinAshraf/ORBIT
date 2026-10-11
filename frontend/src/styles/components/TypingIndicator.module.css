@@ -1,0 +1,8 @@
+.typing {
+  min-height: 1.5rem;
+  margin: 0;
+  padding: 0 var(--space-6);
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
