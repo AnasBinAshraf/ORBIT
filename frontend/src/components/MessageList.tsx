@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useAuthStore } from '../store/auth.store'
+import { useCommunityStore } from '../store/community.store'
 import { useMessageStore } from '../store/message.store'
 import Button from './Button'
-import type { Message } from '../types/message'
+import MessageItem from './MessageItem'
 import styles from '../styles/components/MessageList.module.css'
 
 interface MessageListProps {
@@ -10,15 +12,10 @@ interface MessageListProps {
   channelName: string
 }
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-}
-
-function getAuthorName(message: Message) {
-  return message.author ? message.author.displayName || message.author.username : 'Deleted user'
-}
-
 export default function MessageList({ communityId, channelId, channelName }: MessageListProps) {
+  const currentUserId = useAuthStore((s) => s.user?._id)
+  const role = useCommunityStore((s) => s.communities.find((c) => c._id === communityId)?.role)
+
   const messages = useMessageStore((s) => s.messages)
   const storeChannelId = useMessageStore((s) => s.channelId)
   const hasMore = useMessageStore((s) => s.hasMore)
@@ -34,6 +31,7 @@ export default function MessageList({ communityId, channelId, channelName }: Mes
   const newestId = messages[messages.length - 1]?._id
   const oldestId = messages[0]?._id
   const showLoading = isLoading || storeChannelId !== channelId
+  const isStaff = role === 'owner' || role === 'admin'
 
   // New newest message (first load, or someone sent one): jump to the bottom.
   useLayoutEffect(() => {
@@ -92,24 +90,20 @@ export default function MessageList({ communityId, channelId, channelName }: Mes
 
       {!showLoading && (
         <ul className={styles.messages}>
-          {messages.map((message) => (
-            <li key={message._id} className={styles.message}>
-              <span className={styles.avatar} aria-hidden="true">
-                {getAuthorName(message).charAt(0).toUpperCase()}
-              </span>
+          {messages.map((message) => {
+            const isAuthor = message.author?._id === currentUserId
 
-              <div className={styles.body}>
-                <div className={styles.meta}>
-                  <span className={styles.author}>{getAuthorName(message)}</span>
-                  <time className={styles.time} dateTime={message.createdAt}>
-                    {formatTime(message.createdAt)}
-                  </time>
-                  {message.editedAt && <span className={styles.edited}>(edited)</span>}
-                </div>
-                <p className={styles.content}>{message.content}</p>
-              </div>
-            </li>
-          ))}
+            return (
+              <MessageItem
+                key={message._id}
+                message={message}
+                communityId={communityId}
+                channelId={channelId}
+                canEdit={isAuthor}
+                canDelete={isAuthor || isStaff}
+              />
+            )
+          })}
         </ul>
       )}
     </div>
