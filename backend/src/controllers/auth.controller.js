@@ -13,8 +13,5 @@ export async function login(req, res) {
 }
 
 export async function getMe(req, res) {
-  res.status(200).json({
-    success: true,
-    user: req.user,
-  });
+  res.json({ user: req.user });
 }
