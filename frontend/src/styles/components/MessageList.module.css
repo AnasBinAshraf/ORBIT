@@ -41,51 +41,6 @@
   list-style: none;
 }
 
-.message {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.avatar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: #fff;
-  font-weight: 600;
-}
-
-.body {
-  min-width: 0;
-}
-
-.meta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.author {
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.time,
-.edited {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.content {
-  margin: var(--space-1) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .olderWrapper > button {
   width: auto;
 }
