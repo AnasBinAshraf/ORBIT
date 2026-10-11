@@ -140,6 +140,26 @@ export async function deleteCommunity(communityId) {
   }
 }
 
+function toMemberResponse(membership) {
+  return {
+    userId: membership.user._id,
+    username: membership.user.username,
+    displayName: membership.user.displayName,
+    avatar: membership.user.avatar,
+    role: membership.role,
+    joinedAt: membership.joinedAt,
+  };
+}
+
+export async function getCommunityMember(communityId, userId) {
+  const membership = await CommunityMember.findOne({
+    community: communityId,
+    user: userId,
+  }).populate('user', 'username displayName avatar');
+
+  return membership?.user ? toMemberResponse(membership) : null;
+}
+
 export async function getCommunityMembers(communityId) {
   const memberships = await CommunityMember.find({ community: communityId })
     .populate('user', 'username displayName avatar')
@@ -147,14 +167,7 @@ export async function getCommunityMembers(communityId) {
 
   return memberships
     .filter((membership) => membership.user)
-    .map((membership) => ({
-      userId: membership.user._id,
-      username: membership.user.username,
-      displayName: membership.user.displayName,
-      avatar: membership.user.avatar,
-      role: membership.role,
-      joinedAt: membership.joinedAt,
-    }))
+        .map(toMemberResponse)
     .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }
 

@@ -7,8 +7,26 @@ import {
   getInviteCode,
   deleteCommunity,
   getCommunityMembers,
+  getCommunityMember,
   changeMemberRole,
 } from '../services/community.service.js';
+import { getChannels } from '../services/channel.service.js';
+import {
+  emitMemberJoined,
+  emitMemberUpdated,
+  emitMemberLeft,
+  emitCommunityDeleted,
+  removeUserFromCommunityRooms,
+} from '../sockets/member.events.js';
+
+async function broadcastMemberUpdate(communityId, userId) {
+  try {
+    const member = await getCommunityMember(communityId, userId);
+    if (member) emitMemberUpdated(communityId, member);
+  } catch (error) {
+    console.error('Failed to broadcast member update:', error.message);
+  }
+}
 
 export async function create(req, res) {
   const community = await createCommunity(req.body, req.user.id);
@@ -25,17 +43,37 @@ export async function list(req, res) {
 export async function join(req, res) {
   const community = await joinCommunity(req.body.code, req.user.id);
 
+  try {
+    const member = await getCommunityMember(community._id, req.user.id);
+    if (member) emitMemberJoined(community._id, member);
+  } catch (error) {
+    console.error('Failed to broadcast member join:', error.message);
+  }
+
   res.status(201).json({ community });
 }
 
 export async function leave(req, res) {
+  const { communityId } = req.params;
+  const userId = req.user.id;
+
   await leaveCommunity(req.membership);
+
+  emitMemberLeft(communityId, userId);
+  await removeUserFromCommunityRooms(communityId, userId);
 
   res.status(204).send();
 }
 
 export async function transferOwner(req, res) {
-  await transferOwnership(req.params.communityId, req.membership, req.body.userId);
+  const { communityId } = req.params;
+
+  await transferOwnership(communityId, req.membership, req.body.userId);
+
+  await Promise.all([
+    broadcastMemberUpdate(communityId, req.user.id),
+    broadcastMemberUpdate(communityId, req.body.userId),
+  ]);
 
   res.status(204).send();
 }
@@ -47,7 +85,15 @@ export async function showInviteCode(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteCommunity(req.params.communityId);
+  const { communityId } = req.params;
+  const channels = await getChannels(communityId);
+
+  await deleteCommunity(communityId);
+
+  emitCommunityDeleted(
+    communityId,
+    channels.map((channel) => channel._id),
+  );
 
   res.status(204).send();
 }
@@ -59,12 +105,10 @@ export async function listMembers(req, res) {
 }
 
 export async function changeRole(req, res) {
-  await changeMemberRole(
-    req.params.communityId,
-    req.membership,
-    req.params.userId,
-    req.body.role,
-  );
+  const { communityId, userId } = req.params;
+
+  await changeMemberRole(communityId, req.membership, userId, req.body.role);
+  await broadcastMemberUpdate(communityId, userId);
 
   res.status(204).send();
 }
