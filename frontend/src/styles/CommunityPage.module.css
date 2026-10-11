@@ -188,3 +188,13 @@
   background: var(--color-danger);
   color: #fff;
 }
+
+.channelLink {
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.activeChannel {
+  background: var(--color-border);
+}

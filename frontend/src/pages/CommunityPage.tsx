@@ -12,18 +12,19 @@ import styles from '../styles/CommunityPage.module.css'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
-  const { communityId } = useParams<{ communityId: string }>()
+  const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
 
-  const communities = useCommunityStore((s) =>s.communities)
+  const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
-  const leaveCommunity = useCommunityStore((s)=> s.leaveCommunity)
+  const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
   const deleteCommunity = useCommunityStore((s) => s.deleteCommunity)
 
   const channels = useChannelStore((s) => s.channels)
+  const channelsCommunityId = useChannelStore((s) => s.communityId)
   const isLoading = useChannelStore((s) => s.isLoading)
   const error = useChannelStore((s) => s.error)
-  const fetchChannels = useChannelStore((s) =>s.fetchChannels)
-  const deleteChannel = useChannelStore((s) =>s.deleteChannel)
+  const fetchChannels = useChannelStore((s) => s.fetchChannels)
+  const deleteChannel = useChannelStore((s) => s.deleteChannel)
 
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -33,6 +34,7 @@ export default function CommunityPage() {
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
   const isOwner = community?.role === 'owner'
+  const activeChannel = channels.find((c) => c._id === channelId)
 
   useEffect(() => {
     if (communityId) fetchChannels(communityId)
@@ -41,6 +43,14 @@ export default function CommunityPage() {
   useEffect(() => {
     if (communities.length === 0) fetchCommunities()
   }, [communities.length, fetchCommunities])
+
+  useEffect(() => {
+    if (!communityId || isLoading || channels.length === 0) return
+    if (channelsCommunityId !== communityId) return
+    if (channels.some((c) => c._id === channelId)) return
+
+    navigate(`/communities/${communityId}/channels/${channels[0]._id}`, { replace: true })
+  }, [communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -77,7 +87,7 @@ export default function CommunityPage() {
     if (!communityId || !community) return
 
     const confirmed = window.confirm(
-      `Delete ${community.name}? All channels and memberships will be removed permanently. This cannot be undone.`,
+      `Delete ${community.name}? All channels, messages and memberships will be removed permanently. This cannot be undone.`,
     )
     if (!confirmed) return
 
@@ -135,24 +145,35 @@ export default function CommunityPage() {
         )}
 
         <ul className={styles.channelList}>
-          {channels.map((channel) => (
-            <li key={channel._id} className={styles.channel}>
-              <span>
-                <span className={styles.hash}>#</span>
-                {channel.name}
-              </span>
-              {canManage && channels.length > 1 && (
-                <button
-                  type="button"
-                  className={styles.deleteButton}
-                  onClick={() => handleDelete(channel)}
-                  aria-label={`Delete ${channel.name}`}
+          {channels.map((channel) => {
+            const isActive = channel._id === channelId
+
+            return (
+              <li
+                key={channel._id}
+                className={isActive ? `${styles.channel} ${styles.activeChannel}` : styles.channel}
+              >
+                <Link
+                  to={`/communities/${communityId}/channels/${channel._id}`}
+                  className={styles.channelLink}
+                  aria-current={isActive ? 'page' : undefined}
                 >
-                  ✕
-                </button>
-              )}
-            </li>
-          ))}
+                  <span className={styles.hash}>#</span>
+                  {channel.name}
+                </Link>
+                {canManage && channels.length > 1 && (
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
+                    onClick={() => handleDelete(channel)}
+                    aria-label={`Delete ${channel.name}`}
+                  >
+                    ✕
+                  </button>
+                )}
+              </li>
+            )
+          })}
         </ul>
 
         {community && (
@@ -194,14 +215,12 @@ export default function CommunityPage() {
       </aside>
 
       <main className={styles.main}>
-        <p className={styles.placeholder}>Messaging is coming soon.</p>
+        <p className={styles.placeholder}>
+          {activeChannel ? `Messages for #${activeChannel.name} go here next.` : 'Loading...'}
+        </p>
       </main>
 
-            <main className={styles.main}>
-              <p className={styles.placeholder}>Messaging is coming soon.</p>
-            </main>
-
-            {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
+      {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
     </div>
   )
 }
