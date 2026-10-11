@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { getApiError } from '../utils/getApiError'
 import Button from './Button'
+import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import styles from '../styles/components/MembersPanel.module.css'
 
@@ -17,6 +18,16 @@ const ROLE_LABELS: Record<CommunityRole, string> = {
   admin: 'Admin',
   moderator: 'Mod',
   member: 'Member',
+}
+
+const ROLE_ORDER: CommunityRole[] = ['owner', 'admin', 'moderator', 'member']
+
+function sortMembers(list: CommunityMember[]) {
+  return [...list].sort(
+    (a, b) =>
+      ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) ||
+      a.joinedAt.localeCompare(b.joinedAt),
+  )
 }
 
 function getName(member: CommunityMember) {
@@ -56,6 +67,37 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       ignore = true
     }
   }, [communityId, attempt])
+
+    useEffect(() => {
+    function upsert({ communityId: id, member }: { communityId: string; member: CommunityMember }) {
+      if (id !== communityId) return
+      setMembers((current) =>
+        sortMembers([...current.filter((m) => m.userId !== member.userId), member]),
+      )
+    }
+
+    function remove({ communityId: id, userId }: { communityId: string; userId: string }) {
+      if (id !== communityId) return
+      setMembers((current) => current.filter((m) => m.userId !== userId))
+      setOpenUserId((open) => (open === userId ? null : open))
+    }
+
+    function reload() {
+      setAttempt((n) => n + 1)
+    }
+
+    socket.on('member:joined', upsert)
+    socket.on('member:updated', upsert)
+    socket.on('member:left', remove)
+    socket.on('connect', reload)
+
+    return () => {
+      socket.off('member:joined', upsert)
+      socket.off('member:updated', upsert)
+      socket.off('member:left', remove)
+      socket.off('connect', reload)
+    }
+  }, [communityId])
 
   function handleRetry() {
     setError('')

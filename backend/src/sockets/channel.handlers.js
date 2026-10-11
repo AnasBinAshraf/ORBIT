@@ -1,16 +1,9 @@
 import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
+import { isId, reply } from './helpers.js';
 import { CHANNEL_ROOM_PREFIX, channelRoom } from './rooms.js';
 
-const OBJECT_ID = /^[a-f\d]{24}$/i;
 
-function isId(value) {
-  return typeof value === 'string' && OBJECT_ID.test(value);
-}
-
-function reply(ack, response) {
-  if (typeof ack === 'function') ack(response);
-}
 
 export function registerChannelHandlers(socket) {
   socket.on('channel:join', async (payload, ack) => {
