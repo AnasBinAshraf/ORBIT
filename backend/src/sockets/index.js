@@ -3,6 +3,8 @@ import { env } from '../config/env.js';
 import { authenticateSocket } from './auth.js';
 import { registerChannelHandlers } from './channel.handlers.js';
 import { registerCommunityHandlers } from './community.handlers.js';
+import { registerTypingHandlers } from './typing.handlers.js';
+import { trackPresence } from './presence.js';
 import { userRoom } from './rooms.js';
 
 let io = null;
@@ -16,8 +18,10 @@ export function initSocket(httpServer) {
 
   io.on('connection', (socket) => {
     socket.join(userRoom(socket.data.userId));
+    trackPresence(io, socket);
     registerChannelHandlers(socket);
     registerCommunityHandlers(socket);
+    registerTypingHandlers(socket);
   });
 
   return io;

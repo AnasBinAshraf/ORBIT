@@ -3,6 +3,7 @@ import { useChannelRealtime } from '../hooks/useChannelRealtime'
 import { useMessageStore } from '../store/message.store'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
+import TypingIndicator from './TypingIndicator'
 import styles from '../styles/components/ChannelChat.module.css'
 
 interface ChannelChatProps {
@@ -30,6 +31,7 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       </header>
 
       <MessageList communityId={communityId} channelId={channelId} channelName={channelName} />
+      <TypingIndicator channelId={channelId} />
       <MessageComposer communityId={communityId} channelId={channelId} channelName={channelName} />
     </section>
   )

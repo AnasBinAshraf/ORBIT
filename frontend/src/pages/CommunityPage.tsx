@@ -12,10 +12,12 @@ import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
+import { usePresence } from '../hooks/usePresence'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
+  usePresence(communityId)
   useCommunityRealtime(communityId)
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
 
