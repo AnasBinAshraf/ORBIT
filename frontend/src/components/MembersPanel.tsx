@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { usePresenceStore } from '../store/presence.store'
 import { changeMemberRole, getMembers } from '../services/community.service'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
@@ -46,6 +47,20 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
   const [openUserId, setOpenUserId] = useState<string | null>(null)
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
+
+    const online = usePresenceStore((s) => s.online)
+
+  const sortedMembers = useMemo(
+    () =>
+      [...members].sort(
+        (a, b) =>
+          ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) ||
+          Number(Boolean(online[b.userId])) - Number(Boolean(online[a.userId])) ||
+          a.joinedAt.localeCompare(b.joinedAt),
+      ),
+    [members, online],
+  )
+  const onlineCount = members.filter((m) => online[m.userId]).length
 
   useEffect(() => {
     let ignore = false
@@ -141,7 +156,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
   return (
     <aside className={styles.panel}>
       <h2 className={styles.heading}>
-        Members{!isLoading && !error && ` — ${members.length}`}
+        Members{!isLoading && !error && ` — ${members.length} · ${onlineCount} online`}
       </h2>
 
       {isLoading && <p className={styles.status}>Loading members...</p>}
@@ -166,7 +181,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       )}
 
       <ul className={styles.list}>
-        {members.map((member) => {
+          {sortedMembers.map((member) => {
           const canManage = isOwner && member.userId !== currentUserId
           const isOpen = openUserId === member.userId
           const isPending = pendingUserId === member.userId
@@ -174,13 +189,22 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
           return (
             <li key={member.userId} className={styles.member}>
               <div className={styles.row}>
-                {member.avatar ? (
-                  <img className={styles.avatar} src={member.avatar} alt="" />
-                ) : (
-                  <span className={styles.avatarFallback} aria-hidden="true">
-                    {getName(member).charAt(0).toUpperCase()}
-                  </span>
-                )}
+                                <span className={styles.avatarWrap}>
+                  {member.avatar ? (
+                    <img className={styles.avatar} src={member.avatar} alt="" />
+                  ) : (
+                    <span className={styles.avatarFallback} aria-hidden="true">
+                      {getName(member).charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span
+                    className={
+                      online[member.userId] ? `${styles.dot} ${styles.dotOnline}` : styles.dot
+                    }
+                    role="img"
+                    aria-label={online[member.userId] ? 'Online' : 'Offline'}
+                  />
+                </span>
 
                 <div className={styles.info}>
                   <span className={styles.name}>{getName(member)}</span>
