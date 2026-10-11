@@ -13,6 +13,8 @@ interface CommunityState {
   leaveCommunity: (communityId: string) => Promise<void>
   deleteCommunity: (communityId: string) => Promise<void>
   transferOwnership: (communityId: string, userId: string) => Promise<void>
+  patchCommunity: (communityId: string, patch: Partial<Community>) => void
+  removeCommunity: (communityId: string) => void
   reset: () => void
 }
 
@@ -70,6 +72,18 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
       communities: state.communities.map((c) =>
         c._id === communityId ? { ...c, owner: userId, role: 'admin' } : c,
       ),
+    }))
+  },
+
+    patchCommunity(communityId, patch) {
+    set((state) => ({
+      communities: state.communities.map((c) => (c._id === communityId ? { ...c, ...patch } : c)),
+    }))
+  },
+
+  removeCommunity(communityId) {
+    set((state) => ({
+      communities: state.communities.filter((c) => c._id !== communityId),
     }))
   },
 
