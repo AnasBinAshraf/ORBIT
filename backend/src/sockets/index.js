@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import { authenticateSocket } from './auth.js';
+import { registerChannelHandlers } from './channel.handlers.js';
 
 let io = null;
 
@@ -11,8 +12,8 @@ export function initSocket(httpServer) {
 
   io.use(authenticateSocket);
 
-  io.on('connection', () => {
-    // channel:join and channel:leave handlers are added in the next step
+  io.on('connection', (socket) => {
+    registerChannelHandlers(socket);
   });
 
   return io;
