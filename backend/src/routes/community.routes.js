@@ -5,6 +5,7 @@ import { requireMember } from '../middleware/requireMember.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { joinRateLimiter } from '../middleware/rateLimit.js';
 import channelRoutes from './channel.routes.js';
+import activityRoutes from './activity.routes.js';
 import {
   createCommunitySchema,
   joinCommunitySchema,
@@ -36,6 +37,8 @@ router.post('/join', joinRateLimiter, validate(joinCommunitySchema), join);
 router.delete('/:communityId/members/me', requireMember, leave);
 
 router.use('/:communityId/channels', requireMember, channelRoutes);
+
+router.use('/:communityId/activity', requireMember, activityRoutes);
 
 router.patch(
   '/:communityId/owner',
