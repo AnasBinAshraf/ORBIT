@@ -2,6 +2,8 @@ import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import { authenticateSocket } from './auth.js';
 import { registerChannelHandlers } from './channel.handlers.js';
+import { registerCommunityHandlers } from './community.handlers.js';
+import { userRoom } from './rooms.js';
 
 let io = null;
 
@@ -13,7 +15,9 @@ export function initSocket(httpServer) {
   io.use(authenticateSocket);
 
   io.on('connection', (socket) => {
+    socket.join(userRoom(socket.data.userId));
     registerChannelHandlers(socket);
+    registerCommunityHandlers(socket);
   });
 
   return io;

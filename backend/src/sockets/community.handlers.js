@@ -1,0 +1,53 @@
+import CommunityMember from '../models/CommunityMember.js';
+import { isId, reply } from './helpers.js';
+import { COMMUNITY_ROOM_PREFIX, communityRoom } from './rooms.js';
+
+export function registerCommunityHandlers(socket) {
+  socket.on('community:join', async (payload, ack) => {
+    try {
+      const { communityId } = payload ?? {};
+
+      if (!isId(communityId)) {
+        return reply(ack, { ok: false, error: 'Community not found' });
+      }
+
+      const isMember = await CommunityMember.exists({
+        community: communityId,
+        user: socket.data.userId,
+      });
+
+      if (!isMember) {
+        return reply(ack, { ok: false, error: 'Community not found' });
+      }
+
+      const room = communityRoom(communityId);
+
+      for (const current of [...socket.rooms]) {
+        if (current.startsWith(COMMUNITY_ROOM_PREFIX) && current !== room) {
+          socket.leave(current);
+        }
+      }
+
+      await socket.join(room);
+      reply(ack, { ok: true });
+    } catch (error) {
+      console.error('community:join failed:', error.message);
+      reply(ack, { ok: false, error: 'Something went wrong' });
+    }
+  });
+
+  socket.on('community:leave', async (payload, ack) => {
+    try {
+      const { communityId } = payload ?? {};
+
+      if (isId(communityId)) {
+        await socket.leave(communityRoom(communityId));
+      }
+
+      reply(ack, { ok: true });
+    } catch (error) {
+      console.error('community:leave failed:', error.message);
+      reply(ack, { ok: false, error: 'Something went wrong' });
+    }
+  });
+}
