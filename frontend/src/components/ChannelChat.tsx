@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useChannelRealtime } from '../hooks/useChannelRealtime'
 import { useMessageStore } from '../store/message.store'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
@@ -16,6 +17,8 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
   useEffect(() => {
     fetchMessages(communityId, channelId)
   }, [communityId, channelId, fetchMessages])
+
+  useChannelRealtime(communityId, channelId)
 
   return (
     <section className={styles.chat}>
