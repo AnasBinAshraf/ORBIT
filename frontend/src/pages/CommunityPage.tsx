@@ -8,6 +8,7 @@ import { useCommunityStore } from '../store/community.store'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
 import type { Channel } from '../types/channel'
+import ChannelChat from '../components/ChannelChat'
 import styles from '../styles/CommunityPage.module.css'
 
 export default function CommunityPage() {
@@ -214,11 +215,18 @@ export default function CommunityPage() {
         )}
       </aside>
 
-      <main className={styles.main}>
-        <p className={styles.placeholder}>
-          {activeChannel ? `Messages for #${activeChannel.name} go here next.` : 'Loading...'}
-        </p>
-      </main>
+            <main className={styles.main}>
+              {communityId && activeChannel ? (
+                <ChannelChat
+                  key={activeChannel._id}
+                  communityId={communityId}
+                  channelId={activeChannel._id}
+                  channelName={activeChannel.name}
+                />
+              ) : (
+                <p className={styles.placeholder}>Loading...</p>
+              )}
+            </main>
 
       {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
     </div>
