@@ -2,12 +2,26 @@ import { Router } from 'express';
 import { protect } from '../middleware/protect.js';
 import { validate } from '../middleware/validate.js';
 import { requireMember } from '../middleware/requireMember.js';
-import channelRoutes from './channel.routes.js';
-import { joinCommunitySchema, createCommunitySchema } from '../validators/community.validator.js';
-import { create, list, join, leave, transferOwner, showInviteCode } from '../controllers/community.controller.js';
-import { joinRateLimiter } from '../middleware/rateLimit.js';
 import { requireRole } from '../middleware/requireRole.js';
-import { transferOwnershipSchema } from '../validators/community.validator.js';
+import { joinRateLimiter } from '../middleware/rateLimit.js';
+import channelRoutes from './channel.routes.js';
+import {
+  createCommunitySchema,
+  joinCommunitySchema,
+  transferOwnershipSchema,
+  changeRoleSchema,
+} from '../validators/community.validator.js';
+import {
+  create,
+  list,
+  join,
+  leave,
+  transferOwner,
+  showInviteCode,
+  remove,
+  listMembers,
+  changeRole,
+} from '../controllers/community.controller.js';
 
 const router = Router();
 
@@ -37,5 +51,17 @@ router.get(
   requireRole('owner', 'admin'),
   showInviteCode,
 );
+
+router.get('/:communityId/members', requireMember, listMembers);
+
+router.patch(
+  '/:communityId/members/:userId/role',
+  requireMember,
+  requireRole('owner'),
+  validate(changeRoleSchema),
+  changeRole,
+);
+
+router.delete('/:communityId', requireMember, requireRole('owner'), remove);
 
 export default router;

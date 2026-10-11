@@ -1,5 +1,5 @@
 import Community from '../models/Community.js';
-import CommunityMember from '../models/CommunityMember.js';
+import CommunityMember, { ROLES } from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import mongoose from 'mongoose';
@@ -122,4 +122,64 @@ export async function getInviteCode(communityId) {
   }
 
   return community.inviteCode;
+}
+
+export async function deleteCommunity(communityId) {
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await Channel.deleteMany({ community: communityId }, { session });
+      await CommunityMember.deleteMany({ community: communityId }, { session });
+      await Community.deleteOne({ _id: communityId }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function getCommunityMembers(communityId) {
+  const memberships = await CommunityMember.find({ community: communityId })
+    .populate('user', 'username displayName avatar')
+    .sort({ joinedAt: 1 });
+
+  return memberships
+    .filter((membership) => membership.user)
+    .map((membership) => ({
+      userId: membership.user._id,
+      username: membership.user.username,
+      displayName: membership.user.displayName,
+      avatar: membership.user.avatar,
+      role: membership.role,
+      joinedAt: membership.joinedAt,
+    }))
+    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+}
+
+export async function changeMemberRole(communityId, actorMembership, targetUserId, role) {
+  if (!mongoose.isValidObjectId(targetUserId)) {
+    throw new ApiError(404, 'That user is not a member of this community');
+  }
+
+  if (String(actorMembership.user) === String(targetUserId)) {
+    throw new ApiError(400, 'You cannot change your own role');
+  }
+
+  const target = await CommunityMember.findOne({
+    community: communityId,
+    user: targetUserId,
+  });
+
+  if (!target) {
+    throw new ApiError(404, 'That user is not a member of this community');
+  }
+
+  const result = await CommunityMember.updateOne(
+    { _id: target._id, role: { $ne: 'owner' } },
+    { role },
+  );
+
+  if (result.matchedCount === 0) {
+    throw new ApiError(409, 'Ownership changed. Refresh and try again.');
+  }
 }

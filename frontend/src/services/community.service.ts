@@ -1,6 +1,5 @@
 import { api } from './api'
-import type { Community, CreateCommunityPayload } from '../types/community'
-
+import type { Community, CommunityMember, CreateCommunityPayload } from '../types/community'
 export async function getCommunities(): Promise<Community[]> {
   const { data } = await api.get<{ communities: Community[] }>('/communities')
   return data.communities
@@ -27,4 +26,27 @@ export async function getInviteCode(communityId: string): Promise<string> {
     `/communities/${communityId}/invite-code`,
   )
   return data.inviteCode
+}
+
+export async function deleteCommunity(communityId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}`)
+}
+
+export async function getMembers(communityId: string): Promise<CommunityMember[]> {
+  const { data } = await api.get<{ members: CommunityMember[] }>(
+    `/communities/${communityId}/members`,
+  )
+  return data.members
+}
+
+export async function changeMemberRole(
+  communityId: string,
+  userId: string,
+  role: 'admin' | 'member',
+): Promise<void> {
+  await api.patch(`/communities/${communityId}/members/${userId}/role`, { role })
+}
+
+export async function transferOwnership(communityId: string, userId: string): Promise<void> {
+  await api.patch(`/communities/${communityId}/owner`, { userId })
 }

@@ -21,3 +21,7 @@ export const joinCommunitySchema = z.object({
 export const transferOwnershipSchema = z.object({
   userId: z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid user id'),
 });
+
+export const changeRoleSchema = z.object({
+  role: z.enum(['admin', 'member']),
+});

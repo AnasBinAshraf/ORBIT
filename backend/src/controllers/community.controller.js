@@ -5,6 +5,9 @@ import {
   leaveCommunity,
   transferOwnership,
   getInviteCode,
+  deleteCommunity,
+  getCommunityMembers,
+  changeMemberRole,
 } from '../services/community.service.js';
 
 export async function create(req, res) {
@@ -41,4 +44,27 @@ export async function showInviteCode(req, res) {
   const inviteCode = await getInviteCode(req.params.communityId);
 
   res.json({ inviteCode });
+}
+
+export async function remove(req, res) {
+  await deleteCommunity(req.params.communityId);
+
+  res.status(204).send();
+}
+
+export async function listMembers(req, res) {
+  const members = await getCommunityMembers(req.params.communityId);
+
+  res.json({ members });
+}
+
+export async function changeRole(req, res) {
+  await changeMemberRole(
+    req.params.communityId,
+    req.membership,
+    req.params.userId,
+    req.body.role,
+  );
+
+  res.status(204).send();
 }
