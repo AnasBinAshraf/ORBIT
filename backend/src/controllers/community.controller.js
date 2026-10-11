@@ -18,6 +18,8 @@ import {
   emitCommunityDeleted,
   removeUserFromCommunityRooms,
 } from '../sockets/member.events.js';
+import CommunityMember from '../models/CommunityMember.js';
+import { emitCommunityAdded, emitCommunityRemoved } from '../sockets/user.events.js';
 import { logActivity } from '../utils/logActivity.js';
 
 async function broadcastMemberUpdate(communityId, userId) {
@@ -32,6 +34,7 @@ async function broadcastMemberUpdate(communityId, userId) {
 export async function create(req, res) {
   const community = await createCommunity(req.body, req.user.id);
 
+  emitCommunityAdded(req.user.id, { ...community.toJSON(), role: 'owner' });
   res.status(201).json({ community });
 }
 
@@ -63,6 +66,7 @@ export async function leave(req, res) {
   await leaveCommunity(req.membership);
 
   emitMemberLeft(communityId, userId);
+  emitCommunityRemoved([userId], communityId);
   await logActivity(communityId, 'member_left', userId);
   await removeUserFromCommunityRooms(communityId, userId);
 
@@ -93,13 +97,20 @@ export async function showInviteCode(req, res) {
 
 export async function remove(req, res) {
   const { communityId } = req.params;
-  const channels = await getChannels(communityId);
+  const [channels, memberships] = await Promise.all([
+    getChannels(communityId),
+    CommunityMember.find({ community: communityId }).select('user'),
+  ]);
 
   await deleteCommunity(communityId);
 
   emitCommunityDeleted(
     communityId,
     channels.map((channel) => channel._id),
+  );
+  emitCommunityRemoved(
+    memberships.map((m) => m.user),
+    communityId,
   );
 
   res.status(204).send();
