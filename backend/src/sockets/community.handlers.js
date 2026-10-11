@@ -1,5 +1,6 @@
 import CommunityMember from '../models/CommunityMember.js';
 import { isId, reply } from './helpers.js';
+import { sendPresenceSync } from './presence.js';
 import { COMMUNITY_ROOM_PREFIX, communityRoom } from './rooms.js';
 
 export function registerCommunityHandlers(socket) {
@@ -30,6 +31,7 @@ export function registerCommunityHandlers(socket) {
 
       await socket.join(room);
       reply(ack, { ok: true });
+      await sendPresenceSync(socket, communityId);
     } catch (error) {
       console.error('community:join failed:', error.message);
       reply(ack, { ok: false, error: 'Something went wrong' });
