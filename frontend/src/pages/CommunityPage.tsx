@@ -201,7 +201,7 @@ export default function CommunityPage() {
               <p className={styles.placeholder}>Messaging is coming soon.</p>
             </main>
 
-            {communityId && <MembersPanel key={communityId} communityId={communityId} />}
+            {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
     </div>
   )
 }
