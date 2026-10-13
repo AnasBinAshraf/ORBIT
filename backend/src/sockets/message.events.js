@@ -1,25 +1,40 @@
 import { getIO } from './index.js';
-import { channelRoom } from './rooms.js';
+import { channelRoom, conversationRoom } from './rooms.js';
 
-function emitToChannel(channelId, event, payload) {
+function emitToRoom(room, event, payload) {
   try {
-    getIO().to(channelRoom(channelId)).emit(event, payload);
+    getIO().to(room).emit(event, payload);
   } catch (error) {
     console.error(`Failed to emit ${event}:`, error.message);
   }
 }
 
 export function emitMessageNew(message) {
-  emitToChannel(message.channel, 'message:new', { message });
+  emitToRoom(channelRoom(message.channel), 'message:new', { message });
 }
 
 export function emitMessageEdit(message) {
-  emitToChannel(message.channel, 'message:edit', { message });
+  emitToRoom(channelRoom(message.channel), 'message:edit', { message });
 }
 
 export function emitMessageDelete(channelId, messageId) {
-  emitToChannel(channelId, 'message:delete', {
+  emitToRoom(channelRoom(channelId), 'message:delete', {
     channelId: String(channelId),
+    messageId: String(messageId),
+  });
+}
+
+export function emitConversationMessageNew(message) {
+  emitToRoom(conversationRoom(message.conversation), 'message:new', { message });
+}
+
+export function emitConversationMessageEdit(message) {
+  emitToRoom(conversationRoom(message.conversation), 'message:edit', { message });
+}
+
+export function emitConversationMessageDelete(conversationId, messageId) {
+  emitToRoom(conversationRoom(conversationId), 'message:delete', {
+    conversationId: String(conversationId),
     messageId: String(messageId),
   });
 }

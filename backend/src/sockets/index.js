@@ -6,6 +6,7 @@ import { registerCommunityHandlers } from './community.handlers.js';
 import { registerTypingHandlers } from './typing.handlers.js';
 import { trackPresence } from './presence.js';
 import { userRoom } from './rooms.js';
+import { registerConversationHandlers } from './conversation.handlers.js';
 
 let io = null;
 
@@ -21,6 +22,7 @@ export function initSocket(httpServer) {
     trackPresence(io, socket);
     registerChannelHandlers(socket);
     registerCommunityHandlers(socket);
+    registerConversationHandlers(socket);
     registerTypingHandlers(socket);
   });
 
