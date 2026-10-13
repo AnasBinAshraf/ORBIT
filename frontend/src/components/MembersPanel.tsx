@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { usePresenceStore } from '../store/presence.store'
 import { changeMemberRole, getMembers } from '../services/community.service'
+import { startConversation } from '../services/conversation.service'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
+import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
 import Button from './Button'
 import { socket } from '../services/socket'
@@ -36,8 +39,10 @@ function getName(member: CommunityMember) {
 }
 
 export default function MembersPanel({ communityId, isOwner }: MembersPanelProps) {
+  const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?._id)
   const transferOwnership = useCommunityStore((s) => s.transferOwnership)
+  const addConversation = useConversationStore((s) => s.addConversation)
 
   const [members, setMembers] = useState<CommunityMember[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -46,9 +51,10 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
 
   const [openUserId, setOpenUserId] = useState<string | null>(null)
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
+  const [messagingUserId, setMessagingUserId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
 
-    const online = usePresenceStore((s) => s.online)
+  const online = usePresenceStore((s) => s.online)
 
   const sortedMembers = useMemo(
     () =>
@@ -83,7 +89,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     }
   }, [communityId, attempt])
 
-    useEffect(() => {
+  useEffect(() => {
     function upsert({ communityId: id, member }: { communityId: string; member: CommunityMember }) {
       if (id !== communityId) return
       setMembers((current) =>
@@ -153,6 +159,20 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     return runAction(member, () => transferOwnership(communityId, member.userId))
   }
 
+  async function handleMessage(member: CommunityMember) {
+    setActionError('')
+    setMessagingUserId(member.userId)
+
+    try {
+      const conversation = await startConversation(member.userId)
+      addConversation(conversation)
+      navigate(`/dms/${conversation._id}`)
+    } catch (err) {
+      setActionError(getApiError(err).message)
+      setMessagingUserId(null)
+    }
+  }
+
   return (
     <aside className={styles.panel}>
       <h2 className={styles.heading}>
@@ -181,15 +201,17 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       )}
 
       <ul className={styles.list}>
-          {sortedMembers.map((member) => {
-          const canManage = isOwner && member.userId !== currentUserId
+        {sortedMembers.map((member) => {
+          const isSelf = member.userId === currentUserId
+          const canManage = isOwner && !isSelf
           const isOpen = openUserId === member.userId
           const isPending = pendingUserId === member.userId
+          const isMessaging = messagingUserId === member.userId
 
           return (
             <li key={member.userId} className={styles.member}>
               <div className={styles.row}>
-                                <span className={styles.avatarWrap}>
+                <span className={styles.avatarWrap}>
                   {member.avatar ? (
                     <img className={styles.avatar} src={member.avatar} alt="" />
                   ) : (
@@ -213,6 +235,18 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
 
                 {member.role !== 'member' && (
                   <span className={styles.badge}>{ROLE_LABELS[member.role]}</span>
+                )}
+
+                {!isSelf && (
+                  <button
+                    type="button"
+                    className={styles.messageButton}
+                    disabled={isMessaging}
+                    onClick={() => handleMessage(member)}
+                    aria-label={`Message ${getName(member)}`}
+                  >
+                    {isMessaging ? '...' : 'Message'}
+                  </button>
                 )}
 
                 {canManage && (
