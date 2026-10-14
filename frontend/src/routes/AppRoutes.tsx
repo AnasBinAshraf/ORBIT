@@ -7,6 +7,7 @@ import NotFound from '../pages/NotFound'
 import ProtectedRoute from './ProtectedRoute'
 import GuestRoute from './GuestRoute'
 import CommunityPage from '../pages/CommunityPage'
+import DirectMessagePage from '../pages/DirectMessagePage'
 
 export default function AppRoutes() {
   return (
@@ -23,6 +24,7 @@ export default function AppRoutes() {
         <Route path="/communities/:communityId" element={<CommunityPage />} />
         <Route path="/communities/:communityId/channels/:channelId" element={<CommunityPage />} />
         <Route path="/communities/:communityId/activity" element={<CommunityPage />} />
+        <Route path="/dms/:conversationId" element={<DirectMessagePage />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
