@@ -4,11 +4,13 @@ import type { Message } from '../types/message'
 import styles from '../styles/components/TypingIndicator.module.css'
 
 interface TypingIndicatorProps {
-  channelId: string
+  // The channel or conversation this indicator belongs to.
+  scopeId: string
 }
 
 interface TypingUpdate {
-  channelId: string
+  channelId?: string
+  conversationId?: string
   userId: string
   displayName: string
   isTyping: boolean
@@ -23,7 +25,7 @@ function describe(names: string[]) {
   return 'Several people are typing...'
 }
 
-export default function TypingIndicator({ channelId }: TypingIndicatorProps) {
+export default function TypingIndicator({ scopeId }: TypingIndicatorProps) {
   const [typers, setTypers] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -40,8 +42,8 @@ export default function TypingIndicator({ channelId }: TypingIndicatorProps) {
       })
     }
 
-    function handleUpdate({ channelId: id, userId, displayName, isTyping }: TypingUpdate) {
-      if (id !== channelId) return
+    function handleUpdate({ channelId, conversationId, userId, displayName, isTyping }: TypingUpdate) {
+      if ((channelId ?? conversationId) !== scopeId) return
 
       if (!isTyping) {
         clear(userId)
@@ -54,7 +56,8 @@ export default function TypingIndicator({ channelId }: TypingIndicatorProps) {
     }
 
     function handleNewMessage({ message }: { message: Message }) {
-      if (message.channel === channelId && message.author) clear(message.author._id)
+      const messageScope = message.channel ?? message.conversation
+      if (messageScope === scopeId && message.author) clear(message.author._id)
     }
 
     socket.on('typing:update', handleUpdate)
@@ -65,7 +68,7 @@ export default function TypingIndicator({ channelId }: TypingIndicatorProps) {
       socket.off('message:new', handleNewMessage)
       timers.forEach((timer) => window.clearTimeout(timer))
     }
-  }, [channelId])
+  }, [scopeId])
 
   return (
     <p className={styles.typing} aria-live="polite">

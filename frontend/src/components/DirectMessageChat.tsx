@@ -1,0 +1,53 @@
+import { useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { useConversationRealtime } from '../hooks/useConversationRealtime'
+import { useTypingEmitter } from '../hooks/useTypingEmitter'
+import { conversationScope } from '../services/message.service'
+import { useConversationStore } from '../store/conversation.store'
+import { useMessageStore } from '../store/message.store'
+import MessageComposer from './MessageComposer'
+import MessageList from './MessageList'
+import TypingIndicator from './TypingIndicator'
+import styles from '../styles/components/DirectMessageChat.module.css'
+
+interface DirectMessageChatProps {
+  conversationId: string
+}
+
+export default function DirectMessageChat({ conversationId }: DirectMessageChatProps) {
+  const fetchMessages = useMessageStore((s) => s.fetchMessages)
+  const conversation = useConversationStore((s) =>
+    s.conversations.find((c) => c._id === conversationId),
+  )
+
+  const scope = useMemo(() => conversationScope(conversationId), [conversationId])
+
+  useEffect(() => {
+    fetchMessages(scope)
+  }, [scope, fetchMessages])
+
+  useConversationRealtime(conversationId)
+  const typing = useTypingEmitter('conversation', conversationId)
+
+  // The conversation record may still be loading; the chat itself doesn't need it.
+  const name = conversation ? (conversation.user?.displayName ?? 'Deleted user') : 'Conversation'
+
+  return (
+    <section className={styles.chat}>
+      <header className={styles.header}>
+        <Link to="/dashboard" className={styles.back}>
+          ← Dashboard
+        </Link>
+        <h2 className={styles.title}>{name}</h2>
+      </header>
+
+      <MessageList
+        scope={scope}
+        isStaff={false}
+        emptyText={`No messages yet. Say hi to ${name}.`}
+      />
+      <TypingIndicator scopeId={conversationId} />
+      <MessageComposer scope={scope} placeholder={`Message ${name}`} typing={typing} />
+    </section>
+  )
+}
