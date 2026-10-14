@@ -37,3 +37,18 @@ export async function editMessage(
 export async function deleteMessage(basePath: string, messageId: string): Promise<void> {
   await api.delete(`${basePath}/${messageId}`)
 }
+
+export async function sendAttachment(
+  basePath: string,
+  file: File,
+  content: string,
+): Promise<Message> {
+  const form = new FormData()
+  form.append('file', file)
+  if (content) form.append('content', content)
+
+  const { data } = await api.post<{ message: Message }>(`${basePath}/upload`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data.message
+}

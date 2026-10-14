@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import type { Message, MessageScope } from '../types/message'
+import AttachmentList from './AttachmentList'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -161,9 +162,11 @@ export default function MessageItem({
               </div>
             </div>
           </div>
-        ) : (
+        ) : message.content ? (
           <p className={styles.content}>{message.content}</p>
-        )}
+        ) : null}
+
+        {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
 
         {error && (
           <p className={styles.error} role="alert">

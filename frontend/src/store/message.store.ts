@@ -14,6 +14,7 @@ interface MessageState {
   fetchMessages: (scope: MessageScope) => Promise<void>
   loadOlder: () => Promise<void>
   sendMessage: (scope: MessageScope, content: string) => Promise<void>
+  sendAttachment: (scope: MessageScope, file: File, content: string) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   receiveNew: (message: Message) => void
@@ -79,6 +80,17 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
   async sendMessage(scope, content) {
     const message = await messageService.sendMessage(scope.basePath, content)
+
+    if (get().scopeId !== scope.id) return
+    set((state) =>
+      state.messages.some((m) => m._id === message._id)
+        ? state
+        : { messages: [...state.messages, message] },
+    )
+  },
+
+  async sendAttachment(scope, file, content) {
+    const message = await messageService.sendAttachment(scope.basePath, file, content)
 
     if (get().scopeId !== scope.id) return
     set((state) =>
