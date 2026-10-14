@@ -1,17 +1,19 @@
 import Conversation from '../models/Conversation.js';
 import CommunityMember from '../models/CommunityMember.js';
+import Message from '../models/Message.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 
 const USER_FIELDS = 'username displayName avatar';
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
-function toConversationResponse(conversation, userId) {
+function toConversationResponse(conversation, userId, unreadCount = 0) {
   const other = conversation.participants.find((p) => String(p._id) !== String(userId));
 
   return {
     _id: conversation._id,
     lastMessageAt: conversation.lastMessageAt,
+    unreadCount,
     user: other
       ? {
           userId: other._id,
@@ -21,6 +23,16 @@ function toConversationResponse(conversation, userId) {
         }
       : null,
   };
+}
+
+// Messages from the other person that are newer than this user's read marker.
+function countUnread(conversation, userId) {
+  const marker = conversation.lastRead?.get(String(userId));
+  const filter = { conversation: conversation._id, author: { $ne: userId } };
+
+  if (marker) filter._id = { $gt: marker };
+
+  return Message.countDocuments(filter);
 }
 
 async function shareCommunity(userId, otherId) {
@@ -48,7 +60,8 @@ export async function findOrCreateConversation(userId, otherId) {
 
   const existing = await findByPairKey(pairKey);
   if (existing) {
-    return { conversation: toConversationResponse(existing, userId), created: false };
+    const unread = await countUnread(existing, userId);
+    return { conversation: toConversationResponse(existing, userId, unread), created: false };
   }
 
   const [otherExists, allowed] = await Promise.all([
@@ -66,11 +79,12 @@ export async function findOrCreateConversation(userId, otherId) {
     // Both people started the conversation at the same moment: the other request won.
     if (error.code !== 11000) throw error;
     const winner = await findByPairKey(pairKey);
-    return { conversation: toConversationResponse(winner, userId), created: false };
+    const unread = await countUnread(winner, userId);
+    return { conversation: toConversationResponse(winner, userId, unread), created: false };
   }
 
   const created = await findByPairKey(pairKey);
-  return { conversation: toConversationResponse(created, userId), created: true };
+  return { conversation: toConversationResponse(created, userId, 0), created: true };
 }
 
 export async function getUserConversations(userId) {
@@ -78,7 +92,11 @@ export async function getUserConversations(userId) {
     .sort({ lastMessageAt: -1 })
     .populate('participants', USER_FIELDS);
 
-  return conversations.map((conversation) => toConversationResponse(conversation, userId));
+  const counts = await Promise.all(conversations.map((c) => countUnread(c, userId)));
+
+  return conversations.map((conversation, index) =>
+    toConversationResponse(conversation, userId, counts[index]),
+  );
 }
 
 // One payload per participant, since "user" is always the other person.
@@ -90,8 +108,28 @@ export async function getConversationUpdates(conversationId) {
 
   if (!conversation) return [];
 
-  return conversation.participants.map((participant) => ({
-    userId: String(participant._id),
-    conversation: toConversationResponse(conversation, participant._id),
-  }));
+  return Promise.all(
+    conversation.participants.map(async (participant) => ({
+      userId: String(participant._id),
+      conversation: toConversationResponse(
+        conversation,
+        participant._id,
+        await countUnread(conversation, participant._id),
+      ),
+    })),
+  );
+}
+
+// Moves this user's read marker to the newest message in the conversation.
+export async function markConversationRead(conversation, userId) {
+  const latest = await Message.findOne({ conversation: conversation._id })
+    .sort({ _id: -1 })
+    .select('_id');
+
+  if (!latest) return;
+
+  await Conversation.updateOne(
+    { _id: conversation._id },
+    { $set: { [`lastRead.${userId}`]: latest._id } },
+  );
 }

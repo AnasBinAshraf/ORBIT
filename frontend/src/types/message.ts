@@ -7,7 +7,8 @@ export interface MessageAuthor {
 
 export interface Message {
   _id: string
-  channel: string
+  channel: string | null
+  conversation?: string | null
   content: string
   createdAt: string
   editedAt: string | null
@@ -17,4 +18,10 @@ export interface Message {
 export interface MessagePage {
   messages: Message[]
   hasMore: boolean
+}
+
+// Where a list of messages lives: a channel or a direct conversation.
+export interface MessageScope {
+  id: string
+  basePath: string
 }

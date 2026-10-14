@@ -11,6 +11,7 @@ const conversationSchema = new mongoose.Schema(
     },
     pairKey: { type: String, unique: true, sparse: true },
     lastMessageAt: { type: Date, default: Date.now },
+    lastRead: { type: Map, of: mongoose.Schema.Types.ObjectId, default: {} },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

@@ -1,49 +1,39 @@
 import { api } from './api'
-import type { Message, MessagePage } from '../types/message'
+import type { Message, MessagePage, MessageScope } from '../types/message'
 
-function messagesUrl(communityId: string, channelId: string) {
-  return `/communities/${communityId}/channels/${channelId}/messages`
+export function channelScope(communityId: string, channelId: string): MessageScope {
+  return {
+    id: channelId,
+    basePath: `/communities/${communityId}/channels/${channelId}/messages`,
+  }
 }
 
-export async function getMessages(
-  communityId: string,
-  channelId: string,
-  before?: string,
-): Promise<MessagePage> {
-  const { data } = await api.get<MessagePage>(messagesUrl(communityId, channelId), {
-    params: { before },
-  })
+export function conversationScope(conversationId: string): MessageScope {
+  return {
+    id: conversationId,
+    basePath: `/conversations/${conversationId}/messages`,
+  }
+}
+
+export async function getMessages(basePath: string, before?: string): Promise<MessagePage> {
+  const { data } = await api.get<MessagePage>(basePath, { params: { before } })
   return data
 }
 
-export async function sendMessage(
-  communityId: string,
-  channelId: string,
-  content: string,
-): Promise<Message> {
-  const { data } = await api.post<{ message: Message }>(messagesUrl(communityId, channelId), {
-    content,
-  })
+export async function sendMessage(basePath: string, content: string): Promise<Message> {
+  const { data } = await api.post<{ message: Message }>(basePath, { content })
   return data.message
 }
 
 export async function editMessage(
-  communityId: string,
-  channelId: string,
+  basePath: string,
   messageId: string,
   content: string,
 ): Promise<Message> {
-  const { data } = await api.patch<{ message: Message }>(
-    `${messagesUrl(communityId, channelId)}/${messageId}`,
-    { content },
-  )
+  const { data } = await api.patch<{ message: Message }>(`${basePath}/${messageId}`, { content })
   return data.message
 }
 
-export async function deleteMessage(
-  communityId: string,
-  channelId: string,
-  messageId: string,
-): Promise<void> {
-  await api.delete(`${messagesUrl(communityId, channelId)}/${messageId}`)
+export async function deleteMessage(basePath: string, messageId: string): Promise<void> {
+  await api.delete(`${basePath}/${messageId}`)
 }
