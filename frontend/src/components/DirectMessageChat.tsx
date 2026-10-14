@@ -9,6 +9,8 @@ import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import TypingIndicator from './TypingIndicator'
 import styles from '../styles/components/DirectMessageChat.module.css'
+import { useDirectPresence } from '../hooks/useDirectPresence'
+import { usePresenceStore } from '../store/presence.store'
 
 interface DirectMessageChatProps {
   conversationId: string
@@ -28,7 +30,10 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
 
   useConversationRealtime(conversationId)
   const typing = useTypingEmitter('conversation', conversationId)
+  useDirectPresence(conversationId)
 
+  const otherUserId = conversation?.user?.userId
+  const isOnline = usePresenceStore((s) => (otherUserId ? Boolean(s.online[otherUserId]) : false))
   // The conversation record may still be loading; the chat itself doesn't need it.
   const name = conversation ? (conversation.user?.displayName ?? 'Deleted user') : 'Conversation'
 
@@ -38,7 +43,16 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         <Link to="/dashboard" className={styles.back}>
           ← Dashboard
         </Link>
-        <h2 className={styles.title}>{name}</h2>
+                <h2 className={styles.title}>{name}</h2>
+        {conversation?.user && (
+          <span className={styles.presence}>
+            <span
+              className={isOnline ? `${styles.dot} ${styles.dotOnline}` : styles.dot}
+              aria-hidden="true"
+            />
+            {isOnline ? 'Online' : 'Offline'}
+          </span>
+        )}
       </header>
 
       <MessageList
