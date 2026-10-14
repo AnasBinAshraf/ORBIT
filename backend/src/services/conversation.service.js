@@ -80,3 +80,18 @@ export async function getUserConversations(userId) {
 
   return conversations.map((conversation) => toConversationResponse(conversation, userId));
 }
+
+// One payload per participant, since "user" is always the other person.
+export async function getConversationUpdates(conversationId) {
+  const conversation = await Conversation.findById(conversationId).populate(
+    'participants',
+    USER_FIELDS,
+  );
+
+  if (!conversation) return [];
+
+  return conversation.participants.map((participant) => ({
+    userId: String(participant._id),
+    conversation: toConversationResponse(conversation, participant._id),
+  }));
+}
