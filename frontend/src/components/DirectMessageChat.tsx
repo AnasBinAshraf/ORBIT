@@ -23,10 +23,17 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   )
 
   const scope = useMemo(() => conversationScope(conversationId), [conversationId])
+  const markRead = useConversationStore((s) => s.markRead)
+  const unreadCount = conversation?.unreadCount ?? 0
 
   useEffect(() => {
     fetchMessages(scope)
   }, [scope, fetchMessages])
+
+    // Anything that arrives while this chat is on screen counts as read.
+  useEffect(() => {
+    if (unreadCount > 0) markRead(conversationId)
+  }, [conversationId, unreadCount, markRead])
 
   useConversationRealtime(conversationId)
   const typing = useTypingEmitter('conversation', conversationId)

@@ -1,0 +1,82 @@
+import { create } from 'zustand'
+import * as conversationService from '../services/conversation.service'
+import { getApiError } from '../utils/getApiError'
+import type { Conversation } from '../types/conversation'
+
+interface ConversationState {
+  conversations: Conversation[]
+  isLoading: boolean
+  error: string
+  fetchConversations: () => Promise<void>
+  addConversation: (conversation: Conversation) => void
+  upsertConversation: (conversation: Conversation) => void
+  patchConversation: (conversationId: string, patch: Partial<Conversation>) => void
+  markRead: (conversationId: string) => Promise<void>
+  reset: () => void
+}
+
+function byNewest(a: Conversation, b: Conversation) {
+  return (
+    new Date(b.lastMessageAt ?? 0).getTime() - new Date(a.lastMessageAt ?? 0).getTime()
+  )
+}
+
+export const useConversationStore = create<ConversationState>()((set) => ({
+  conversations: [],
+  isLoading: false,
+  error: '',
+
+  async fetchConversations() {
+    set({ isLoading: true, error: '' })
+
+    try {
+      const conversations = await conversationService.getConversations()
+      set({ conversations, isLoading: false })
+    } catch (error) {
+      set({ error: getApiError(error).message, isLoading: false })
+    }
+  },
+
+  addConversation(conversation) {
+    set((state) =>
+      state.conversations.some((c) => c._id === conversation._id)
+        ? state
+        : { conversations: [conversation, ...state.conversations] },
+    )
+  },
+
+    upsertConversation(conversation) {
+    set((state) => ({
+      conversations: [
+        conversation,
+        ...state.conversations.filter((c) => c._id !== conversation._id),
+      ].sort(byNewest),
+    }))
+  },
+
+  patchConversation(conversationId, patch) {
+    set((state) => ({
+      conversations: state.conversations.map((c) =>
+        c._id === conversationId ? { ...c, ...patch } : c,
+      ),
+    }))
+  },
+
+    async markRead(conversationId) {
+    set((state) => ({
+      conversations: state.conversations.map((c) =>
+        c._id === conversationId ? { ...c, unreadCount: 0 } : c,
+      ),
+    }))
+
+    try {
+      await conversationService.markConversationRead(conversationId)
+    } catch {
+      // Not critical: the next list refresh or live update corrects the count.
+    }
+  },
+
+  reset() {
+    set({ conversations: [], isLoading: false, error: '' })
+  },
+}))
