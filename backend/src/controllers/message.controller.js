@@ -9,6 +9,7 @@ import {
   emitMessageEdit,
   emitMessageDelete,
 } from '../sockets/message.events.js';
+import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 
 export async function list(req, res) {
   const { before, limit } = req.query;
@@ -41,4 +42,20 @@ export async function remove(req, res) {
 
   emitMessageDelete(req.channel._id, req.params.messageId);
   res.status(204).send();
+}
+
+export async function upload(req, res) {
+  const attachment = await uploadAttachment(req.file);
+
+  let message;
+  try {
+    message = await createMessage(req.channel, req.user.id, req.body.content ?? '', [attachment]);
+  } catch (error) {
+    // Don't leave an orphaned file behind if the message could not be saved.
+    await deleteAttachments([attachment]);
+    throw error;
+  }
+
+  emitMessageNew(message);
+  res.status(201).json({ message });
 }

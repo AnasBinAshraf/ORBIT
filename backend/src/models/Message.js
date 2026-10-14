@@ -23,9 +23,23 @@ const messageSchema = new mongoose.Schema(
     },
     content: {
       type: String,
-      required: true,
       trim: true,
       maxlength: MAX_MESSAGE_LENGTH,
+      default: '',
+    },
+    attachments: {
+      type: [
+        {
+          _id: false,
+          url: { type: String, required: true },
+          publicId: { type: String, required: true },
+          fileName: { type: String, required: true },
+          mimeType: { type: String, required: true },
+          size: { type: Number, required: true },
+          kind: { type: String, enum: ['image', 'pdf'], required: true },
+        },
+      ],
+      default: [],
     },
     editedAt: {
       type: Date,
@@ -54,6 +68,10 @@ messageSchema.pre('validate', function () {
 
   if (inChannel && !this.community) {
     throw new Error('A channel message needs a community');
+  }
+
+  if (!this.content && this.attachments.length === 0) {
+    throw new Error('A message needs text or an attachment');
   }
 });
 

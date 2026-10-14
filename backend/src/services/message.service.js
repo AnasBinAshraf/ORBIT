@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Message from '../models/Message.js';
 import Conversation from '../models/Conversation.js';
 import ApiError from '../utils/ApiError.js';
+import { deleteAttachments } from './upload.service.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -13,6 +14,13 @@ function toMessageResponse(message) {
     channel: message.channel ?? null,
     conversation: message.conversation ?? null,
     content: message.content,
+    attachments: (message.attachments ?? []).map((file) => ({
+      url: file.url,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      size: file.size,
+      kind: file.kind,
+    })),
     createdAt: message.createdAt,
     editedAt: message.editedAt,
     author: message.author
@@ -84,12 +92,13 @@ export function getMessages(channelId, options) {
   return listMessages({ channel: channelId }, options);
 }
 
-export async function createMessage(channel, userId, content) {
+export async function createMessage(channel, userId, content, attachments = []) {
   const message = await Message.create({
     community: channel.community,
     channel: channel._id,
     author: userId,
     content,
+    attachments,
   });
 
   await message.populate('author', AUTHOR_FIELDS);
@@ -112,6 +121,7 @@ export async function deleteMessage(channelId, messageId, membership) {
   }
 
   await message.deleteOne();
+  await deleteAttachments(message.attachments);
 }
 
 // Direct messages
@@ -120,11 +130,12 @@ export function getConversationMessages(conversationId, options) {
   return listMessages({ conversation: conversationId }, options);
 }
 
-export async function createConversationMessage(conversation, userId, content) {
+export async function createConversationMessage(conversation, userId, content, attachments = []) {
   const message = await Message.create({
     conversation: conversation._id,
     author: userId,
     content,
+    attachments,
   });
 
   await Conversation.updateOne({ _id: conversation._id }, { lastMessageAt: message.createdAt });
@@ -145,4 +156,5 @@ export async function deleteConversationMessage(conversationId, messageId, userI
   }
 
   await message.deleteOne();
+  await deleteAttachments(message.attachments);
 }
