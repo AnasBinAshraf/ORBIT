@@ -2,13 +2,12 @@ import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
-import type { Message } from '../types/message'
+import type { Message, MessageScope } from '../types/message'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
   message: Message
-  communityId: string
-  channelId: string
+  scope: MessageScope
   canEdit: boolean
   canDelete: boolean
 }
@@ -21,8 +20,7 @@ function formatTime(iso: string) {
 
 export default function MessageItem({
   message,
-  communityId,
-  channelId,
+  scope,
   canEdit,
   canDelete,
 }: MessageItemProps) {
@@ -63,7 +61,7 @@ export default function MessageItem({
     setError('')
 
     try {
-      await editMessage(communityId, channelId, message._id, text)
+      await editMessage(scope, message._id, text)
       setIsEditing(false)
     } catch (err) {
       setError(getApiError(err).message)
@@ -80,7 +78,7 @@ export default function MessageItem({
     setError('')
 
     try {
-      await deleteMessage(communityId, channelId, message._id)
+            await deleteMessage(scope, message._id)
     } catch (err) {
       setError(getApiError(err).message)
       setIsBusy(false)

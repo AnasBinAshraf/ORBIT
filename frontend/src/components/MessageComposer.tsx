@@ -1,26 +1,25 @@
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
-import { useTypingEmitter } from '../hooks/useTypingEmitter'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
+import type { MessageScope } from '../types/message'
 import Button from './Button'
 import styles from '../styles/components/MessageComposer.module.css'
 
 interface MessageComposerProps {
-  communityId: string
-  channelId: string
-  channelName: string
+  scope: MessageScope
+  placeholder: string
+  // Optional: only channels have typing indicators for now.
+  typing?: {
+    notifyTyping: () => void
+    stopTyping: () => void
+  }
 }
 
 const MAX_LENGTH = 2000
 
-export default function MessageComposer({
-  communityId,
-  channelId,
-  channelName,
-}: MessageComposerProps) {
+export default function MessageComposer({ scope, placeholder, typing }: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
-  const { notifyTyping, stopTyping } = useTypingEmitter(channelId)
 
   const [content, setContent] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -32,12 +31,12 @@ export default function MessageComposer({
     const text = content.trim()
     if (!text || isSending || isTooLong) return
 
-    stopTyping()
+    typing?.stopTyping()
     setIsSending(true)
     setError('')
 
     try {
-      await sendMessage(communityId, channelId, text)
+      await sendMessage(scope, text)
       setContent('')
     } catch (err) {
       setError(getApiError(err).message)
@@ -50,8 +49,8 @@ export default function MessageComposer({
     const value = event.target.value
     setContent(value)
 
-    if (value.trim()) notifyTyping()
-    else stopTyping()
+    if (value.trim()) typing?.notifyTyping()
+    else typing?.stopTyping()
   }
 
   function handleSubmit(event: FormEvent) {
@@ -80,8 +79,8 @@ export default function MessageComposer({
           value={content}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          placeholder={`Message #${channelName}`}
-          aria-label={`Message #${channelName}`}
+          placeholder={placeholder}
+          aria-label={placeholder}
           rows={1}
         />
         <Button type="submit" loading={isSending} disabled={!content.trim() || isTooLong}>
