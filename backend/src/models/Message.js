@@ -7,12 +7,14 @@ const messageSchema = new mongoose.Schema(
     community: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Community',
-      required: true,
     },
     channel: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Channel',
-      required: true,
+    },
+    conversation: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Conversation',
     },
     author: {
       type: mongoose.Schema.Types.ObjectId,
@@ -41,8 +43,26 @@ const messageSchema = new mongoose.Schema(
   },
 );
 
+// A message lives in exactly one place: a channel (with its community) or a conversation.
+messageSchema.pre('validate', function () {
+  const inChannel = Boolean(this.channel);
+  const inConversation = Boolean(this.conversation);
+
+  if (inChannel === inConversation) {
+    throw new Error('A message must belong to either a channel or a conversation');
+  }
+
+  if (inChannel && !this.community) {
+    throw new Error('A channel message needs a community');
+  }
+});
+
 messageSchema.index({ channel: 1, _id: -1 });
 messageSchema.index({ community: 1 });
+messageSchema.index(
+  { conversation: 1, _id: -1 },
+  { partialFilterExpression: { conversation: { $exists: true } } },
+);
 
 const Message = mongoose.model('Message', messageSchema);
 
