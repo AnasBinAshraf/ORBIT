@@ -4,6 +4,7 @@ import {
   editConversationMessage,
   deleteConversationMessage,
 } from '../services/message.service.js';
+import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 import {
   emitConversationMessageNew,
   emitConversationMessageEdit,
@@ -43,4 +44,25 @@ export async function remove(req, res) {
 
   emitConversationMessageDelete(req.conversation._id, req.params.messageId);
   res.status(204).send();
+}
+
+export async function upload(req, res) {
+  const attachment = await uploadAttachment(req.file);
+
+  let message;
+  try {
+    message = await createConversationMessage(
+      req.conversation,
+      req.user.id,
+      req.body.content ?? '',
+      [attachment],
+    );
+  } catch (error) {
+    await deleteAttachments([attachment]);
+    throw error;
+  }
+
+  emitConversationMessageNew(message);
+  emitConversationUpdated(req.conversation._id);
+  res.status(201).json({ message });
 }

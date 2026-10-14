@@ -5,11 +5,20 @@ export interface MessageAuthor {
   avatar: string
 }
 
+
+export interface Attachment {
+  url: string
+  fileName: string
+  mimeType: string
+  size: number
+  kind: 'image' | 'pdf'
+}
 export interface Message {
   _id: string
   channel: string | null
   conversation?: string | null
   content: string
+  attachments: Attachment[]
   createdAt: string
   editedAt: string | null
   author: MessageAuthor | null
