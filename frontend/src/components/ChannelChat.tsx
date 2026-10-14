@@ -1,5 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useChannelRealtime } from '../hooks/useChannelRealtime'
+import { useTypingEmitter } from '../hooks/useTypingEmitter'
+import { channelScope } from '../services/message.service'
+import { useCommunityStore } from '../store/community.store'
 import { useMessageStore } from '../store/message.store'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
@@ -14,10 +17,15 @@ interface ChannelChatProps {
 
 export default function ChannelChat({ communityId, channelId, channelName }: ChannelChatProps) {
   const fetchMessages = useMessageStore((s) => s.fetchMessages)
+  const role = useCommunityStore((s) => s.communities.find((c) => c._id === communityId)?.role)
+
+  const scope = useMemo(() => channelScope(communityId, channelId), [communityId, channelId])
+  const typing = useTypingEmitter('channel', channelId)
+  const isStaff = role === 'owner' || role === 'admin'
 
   useEffect(() => {
-    fetchMessages(communityId, channelId)
-  }, [communityId, channelId, fetchMessages])
+    fetchMessages(scope)
+  }, [scope, fetchMessages])
 
   useChannelRealtime(communityId, channelId)
 
@@ -30,9 +38,17 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
         </h2>
       </header>
 
-      <MessageList communityId={communityId} channelId={channelId} channelName={channelName} />
-      <TypingIndicator channelId={channelId} />
-      <MessageComposer communityId={communityId} channelId={channelId} channelName={channelName} />
+      <MessageList
+        scope={scope}
+        isStaff={isStaff}
+        emptyText={`No messages yet. Start the conversation in #${channelName}.`}
+      />
+      <TypingIndicator scopeId={channelId} />
+      <MessageComposer
+        scope={scope}
+        placeholder={`Message #${channelName}`}
+        typing={typing}
+      />
     </section>
   )
 }

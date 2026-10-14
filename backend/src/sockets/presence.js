@@ -1,4 +1,6 @@
 import CommunityMember from '../models/CommunityMember.js';
+import Conversation from '../models/Conversation.js';
+import { isId, reply } from './helpers.js';
 import { communityRoom, userRoom } from './rooms.js';
 
 const OFFLINE_GRACE_MS = 5000;
@@ -12,10 +14,22 @@ function hasOpenSockets(io, userId) {
 
 async function announce(io, userId, status) {
   try {
-    const memberships = await CommunityMember.find({ user: userId }).select('community');
+    const [memberships, conversations] = await Promise.all([
+      CommunityMember.find({ user: userId }).select('community'),
+      Conversation.find({ participants: userId }).select('participants'),
+    ]);
 
     for (const membership of memberships) {
       io.to(communityRoom(membership.community)).emit('presence:update', { userId, status });
+    }
+
+    // People in a DM with this user may not share a community room with them.
+    for (const conversation of conversations) {
+      for (const participant of conversation.participants) {
+        if (String(participant) !== String(userId)) {
+          io.to(userRoom(participant)).emit('presence:update', { userId, status });
+        }
+      }
     }
   } catch (error) {
     console.error('Failed to announce presence:', error.message);
@@ -33,6 +47,37 @@ export function trackPresence(io, socket) {
     onlineUsers.add(userId);
     announce(io, userId, 'online');
   }
+
+  // Lets a DM ask whether the other participant is online right now.
+  socket.on('presence:check', async (payload, ack) => {
+    try {
+      const { conversationId } = payload ?? {};
+
+      if (!isId(conversationId)) {
+        return reply(ack, { ok: false, error: 'Conversation not found' });
+      }
+
+      const conversation = await Conversation.findOne({
+        _id: conversationId,
+        participants: userId,
+      }).select('participants');
+
+      if (!conversation) {
+        return reply(ack, { ok: false, error: 'Conversation not found' });
+      }
+
+      const other = conversation.participants.find((p) => String(p) !== String(userId));
+
+      reply(ack, {
+        ok: true,
+        userId: other ? String(other) : null,
+        online: other ? onlineUsers.has(String(other)) : false,
+      });
+    } catch (error) {
+      console.error('presence:check failed:', error.message);
+      reply(ack, { ok: false, error: 'Something went wrong' });
+    }
+  });
 
   socket.on('disconnect', () => {
     clearTimeout(offlineTimers.get(userId));

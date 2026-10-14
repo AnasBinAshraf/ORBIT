@@ -1,6 +1,6 @@
 import User from '../models/User.js';
 import { isId } from './helpers.js';
-import { channelRoom } from './rooms.js';
+import { channelRoom, conversationRoom } from './rooms.js';
 
 async function getDisplayName(socket) {
   if (!socket.data.displayName) {
@@ -10,23 +10,35 @@ async function getDisplayName(socket) {
   return socket.data.displayName;
 }
 
+// Typing can happen in a channel or a conversation; the payload says which.
+function resolveTarget(payload) {
+  const { channelId, conversationId } = payload ?? {};
+
+  if (isId(channelId)) {
+    return { key: 'channelId', id: channelId, room: channelRoom(channelId) };
+  }
+
+  if (isId(conversationId)) {
+    return { key: 'conversationId', id: conversationId, room: conversationRoom(conversationId) };
+  }
+
+  return null;
+}
+
 function registerTypingEvent(socket, event, isTyping) {
   socket.on(event, async (payload) => {
     try {
-      const { channelId } = payload ?? {};
+      const target = resolveTarget(payload);
+      if (!target) return;
 
-      if (!isId(channelId)) return;
-
-      const room = channelRoom(channelId);
-
-      // Only sockets that already joined this channel (membership was checked then) may broadcast.
-      if (!socket.rooms.has(room)) return;
+      // Only sockets that already joined this room (membership was checked then) may broadcast.
+      if (!socket.rooms.has(target.room)) return;
 
       const displayName = await getDisplayName(socket);
       if (!displayName) return;
 
-      socket.to(room).emit('typing:update', {
-        channelId,
+      socket.to(target.room).emit('typing:update', {
+        [target.key]: target.id,
         userId: socket.data.userId,
         displayName,
         isTyping,

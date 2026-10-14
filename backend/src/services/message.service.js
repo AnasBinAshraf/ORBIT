@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Message from '../models/Message.js';
+import Conversation from '../models/Conversation.js';
 import ApiError from '../utils/ApiError.js';
 
 const DEFAULT_LIMIT = 30;
@@ -9,7 +10,8 @@ const AUTHOR_FIELDS = 'username displayName avatar';
 function toMessageResponse(message) {
   return {
     _id: message._id,
-    channel: message.channel,
+    channel: message.channel ?? null,
+    conversation: message.conversation ?? null,
     content: message.content,
     createdAt: message.createdAt,
     editedAt: message.editedAt,
@@ -24,12 +26,13 @@ function toMessageResponse(message) {
   };
 }
 
-async function findMessage(channelId, messageId) {
+// A scope says where a message lives: { channel: id } or { conversation: id }.
+async function findMessage(scope, messageId) {
   if (!mongoose.isValidObjectId(messageId)) {
     throw new ApiError(404, 'Message not found');
   }
 
-  const message = await Message.findOne({ _id: messageId, channel: channelId });
+  const message = await Message.findOne({ _id: messageId, ...scope });
 
   if (!message) {
     throw new ApiError(404, 'Message not found');
@@ -38,9 +41,9 @@ async function findMessage(channelId, messageId) {
   return message;
 }
 
-export async function getMessages(channelId, { before, limit }) {
+async function listMessages(scope, { before, limit }) {
   const pageSize = Math.min(Math.max(Number(limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const filter = { channel: channelId };
+  const filter = { ...scope };
 
   if (before !== undefined) {
     if (typeof before !== 'string' || !mongoose.isValidObjectId(before)) {
@@ -60,21 +63,8 @@ export async function getMessages(channelId, { before, limit }) {
   };
 }
 
-export async function createMessage(channel, userId, content) {
-  const message = await Message.create({
-    community: channel.community,
-    channel: channel._id,
-    author: userId,
-    content,
-  });
-
-  await message.populate('author', AUTHOR_FIELDS);
-
-  return toMessageResponse(message);
-}
-
-export async function editMessage(channelId, messageId, userId, content) {
-  const message = await findMessage(channelId, messageId);
+async function editInScope(scope, messageId, userId, content) {
+  const message = await findMessage(scope, messageId);
 
   if (String(message.author) !== String(userId)) {
     throw new ApiError(403, 'You can only edit your own messages');
@@ -88,14 +78,70 @@ export async function editMessage(channelId, messageId, userId, content) {
   return toMessageResponse(message);
 }
 
+// Channels
+
+export function getMessages(channelId, options) {
+  return listMessages({ channel: channelId }, options);
+}
+
+export async function createMessage(channel, userId, content) {
+  const message = await Message.create({
+    community: channel.community,
+    channel: channel._id,
+    author: userId,
+    content,
+  });
+
+  await message.populate('author', AUTHOR_FIELDS);
+
+  return toMessageResponse(message);
+}
+
+export function editMessage(channelId, messageId, userId, content) {
+  return editInScope({ channel: channelId }, messageId, userId, content);
+}
+
 export async function deleteMessage(channelId, messageId, membership) {
-  const message = await findMessage(channelId, messageId);
+  const message = await findMessage({ channel: channelId }, messageId);
 
   const isAuthor = String(message.author) === String(membership.user);
   const isStaff = membership.role === 'owner' || membership.role === 'admin';
 
   if (!isAuthor && !isStaff) {
     throw new ApiError(403, 'You cannot delete this message');
+  }
+
+  await message.deleteOne();
+}
+
+// Direct messages
+
+export function getConversationMessages(conversationId, options) {
+  return listMessages({ conversation: conversationId }, options);
+}
+
+export async function createConversationMessage(conversation, userId, content) {
+  const message = await Message.create({
+    conversation: conversation._id,
+    author: userId,
+    content,
+  });
+
+  await Conversation.updateOne({ _id: conversation._id }, { lastMessageAt: message.createdAt });
+  await message.populate('author', AUTHOR_FIELDS);
+
+  return toMessageResponse(message);
+}
+
+export function editConversationMessage(conversationId, messageId, userId, content) {
+  return editInScope({ conversation: conversationId }, messageId, userId, content);
+}
+
+export async function deleteConversationMessage(conversationId, messageId, userId) {
+  const message = await findMessage({ conversation: conversationId }, messageId);
+
+  if (String(message.author) !== String(userId)) {
+    throw new ApiError(403, 'You can only delete your own messages');
   }
 
   await message.deleteOne();
