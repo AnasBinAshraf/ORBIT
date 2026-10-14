@@ -1,42 +1,45 @@
 import { create } from 'zustand'
 import * as messageService from '../services/message.service'
 import { getApiError } from '../utils/getApiError'
-import type { Message } from '../types/message'
+import type { Message, MessageScope } from '../types/message'
 
 interface MessageState {
-  channelId: string | null
+  scopeId: string | null
+  basePath: string | null
   messages: Message[]
   hasMore: boolean
   isLoading: boolean
   isLoadingOlder: boolean
   error: string
-  fetchMessages: (communityId: string, channelId: string) => Promise<void>
-  loadOlder: (communityId: string) => Promise<void>
-  sendMessage: (communityId: string, channelId: string, content: string) => Promise<void>
-  editMessage: (
-    communityId: string,
-    channelId: string,
-    messageId: string,
-    content: string,
-  ) => Promise<void>
-  deleteMessage: (communityId: string, channelId: string, messageId: string) => Promise<void>
+  fetchMessages: (scope: MessageScope) => Promise<void>
+  loadOlder: () => Promise<void>
+  sendMessage: (scope: MessageScope, content: string) => Promise<void>
+  editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
+  deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   receiveNew: (message: Message) => void
   receiveEdit: (message: Message) => void
-  receiveDelete: (channelId: string, messageId: string) => void
+  receiveDelete: (scopeId: string, messageId: string) => void
   reset: () => void
 }
 
+// A message belongs to exactly one place: a channel or a conversation.
+function getScopeId(message: Message) {
+  return message.channel ?? message.conversation ?? null
+}
+
 export const useMessageStore = create<MessageState>()((set, get) => ({
-  channelId: null,
+  scopeId: null,
+  basePath: null,
   messages: [],
   hasMore: false,
   isLoading: false,
   isLoadingOlder: false,
   error: '',
 
-  async fetchMessages(communityId, channelId) {
+  async fetchMessages(scope) {
     set({
-      channelId,
+      scopeId: scope.id,
+      basePath: scope.basePath,
       messages: [],
       hasMore: false,
       isLoading: true,
@@ -45,39 +48,39 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     })
 
     try {
-      const page = await messageService.getMessages(communityId, channelId)
-      if (get().channelId !== channelId) return
+      const page = await messageService.getMessages(scope.basePath)
+      if (get().scopeId !== scope.id) return
       set({ messages: [...page.messages].reverse(), hasMore: page.hasMore, isLoading: false })
     } catch (error) {
-      if (get().channelId !== channelId) return
+      if (get().scopeId !== scope.id) return
       set({ error: getApiError(error).message, isLoading: false })
     }
   },
 
-  async loadOlder(communityId) {
-    const { channelId, messages, hasMore, isLoadingOlder } = get()
-    if (!channelId || !hasMore || isLoadingOlder || messages.length === 0) return
+  async loadOlder() {
+    const { scopeId, basePath, messages, hasMore, isLoadingOlder } = get()
+    if (!scopeId || !basePath || !hasMore || isLoadingOlder || messages.length === 0) return
 
     set({ isLoadingOlder: true, error: '' })
 
     try {
-      const page = await messageService.getMessages(communityId, channelId, messages[0]._id)
-      if (get().channelId !== channelId) return
+      const page = await messageService.getMessages(basePath, messages[0]._id)
+      if (get().scopeId !== scopeId) return
       set((state) => ({
         messages: [...[...page.messages].reverse(), ...state.messages],
         hasMore: page.hasMore,
         isLoadingOlder: false,
       }))
     } catch (error) {
-      if (get().channelId !== channelId) return
+      if (get().scopeId !== scopeId) return
       set({ error: getApiError(error).message, isLoadingOlder: false })
     }
   },
 
-  async sendMessage(communityId, channelId, content) {
-    const message = await messageService.sendMessage(communityId, channelId, content)
+  async sendMessage(scope, content) {
+    const message = await messageService.sendMessage(scope.basePath, content)
 
-    if (get().channelId !== channelId) return
+    if (get().scopeId !== scope.id) return
     set((state) =>
       state.messages.some((m) => m._id === message._id)
         ? state
@@ -85,41 +88,45 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     )
   },
 
-  async editMessage(communityId, channelId, messageId, content) {
-    const updated = await messageService.editMessage(communityId, channelId, messageId, content)
+  async editMessage(scope, messageId, content) {
+    const updated = await messageService.editMessage(scope.basePath, messageId, content)
 
-    if (get().channelId !== channelId) return
+    if (get().scopeId !== scope.id) return
     set((state) => ({
       messages: state.messages.map((m) => (m._id === messageId ? updated : m)),
     }))
   },
 
-  async deleteMessage(communityId, channelId, messageId) {
-    await messageService.deleteMessage(communityId, channelId, messageId)
+  async deleteMessage(scope, messageId) {
+    await messageService.deleteMessage(scope.basePath, messageId)
 
-    if (get().channelId !== channelId) return
+    if (get().scopeId !== scope.id) return
     set((state) => ({ messages: state.messages.filter((m) => m._id !== messageId) }))
   },
 
   receiveNew(message) {
+    const target = getScopeId(message)
+
     set((state) =>
-      state.channelId !== message.channel || state.messages.some((m) => m._id === message._id)
+      !target || state.scopeId !== target || state.messages.some((m) => m._id === message._id)
         ? state
         : { messages: [...state.messages, message] },
     )
   },
 
   receiveEdit(message) {
+    const target = getScopeId(message)
+
     set((state) =>
-      state.channelId !== message.channel
+      !target || state.scopeId !== target
         ? state
         : { messages: state.messages.map((m) => (m._id === message._id ? message : m)) },
     )
   },
 
-  receiveDelete(channelId, messageId) {
+  receiveDelete(scopeId, messageId) {
     set((state) =>
-      state.channelId !== channelId
+      state.scopeId !== scopeId
         ? state
         : { messages: state.messages.filter((m) => m._id !== messageId) },
     )
@@ -127,7 +134,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
   reset() {
     set({
-      channelId: null,
+      scopeId: null,
+      basePath: null,
       messages: [],
       hasMore: false,
       isLoading: false,

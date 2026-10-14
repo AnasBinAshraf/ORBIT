@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { socket } from '../services/socket'
+import { channelScope } from '../services/message.service'
 import { useMessageStore } from '../store/message.store'
 import type { Message } from '../types/message'
 
@@ -18,7 +19,7 @@ export function useChannelRealtime(communityId: string, channelId: string) {
 
         // Back after a dropped connection: reload to pick up what we missed.
         if (hasJoinedBefore) {
-          useMessageStore.getState().fetchMessages(communityId, channelId)
+          useMessageStore.getState().fetchMessages(channelScope(communityId, channelId))
         }
         hasJoinedBefore = true
       })

@@ -9,6 +9,7 @@ import {
   emitConversationMessageEdit,
   emitConversationMessageDelete,
 } from '../sockets/message.events.js';
+import { emitConversationUpdated } from '../sockets/conversation.events.js';
 
 export async function list(req, res) {
   const { before, limit } = req.query;
@@ -21,6 +22,7 @@ export async function create(req, res) {
   const message = await createConversationMessage(req.conversation, req.user.id, req.body.content);
 
   emitConversationMessageNew(message);
+  emitConversationUpdated(req.conversation._id);
   res.status(201).json({ message });
 }
 

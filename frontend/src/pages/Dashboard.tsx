@@ -5,6 +5,7 @@ import CreateCommunityForm from '../components/CreateCommunityForm'
 import JoinCommunityForm from '../components/JoinCommunityForm'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
+import { useConversationStore } from '../store/conversation.store'
 import styles from '../styles/Dashboard.module.css'
 
 type FormMode = 'create' | 'join' | null
@@ -19,11 +20,17 @@ export default function Dashboard() {
   const error = useCommunityStore((s) => s.error)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
 
+  const conversations = useConversationStore((s) => s.conversations)
+  const conversationsLoading = useConversationStore((s) => s.isLoading)
+  const conversationsError = useConversationStore((s) => s.error)
+  const fetchConversations = useConversationStore((s) => s.fetchConversations)
+
   const [mode, setMode] = useState<FormMode>(null)
 
   useEffect(() => {
     fetchCommunities()
-  }, [fetchCommunities])
+    fetchConversations()
+  }, [fetchCommunities, fetchConversations])
 
   function handleLogout() {
     logout()
@@ -100,6 +107,60 @@ export default function Dashboard() {
                 {community.description && (
                   <p className={styles.cardDescription}>{community.description}</p>
                 )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>Direct messages</h2>
+        </div>
+
+        {conversationsLoading && conversations.length === 0 && (
+          <p className={styles.status}>Loading your conversations...</p>
+        )}
+
+        {conversationsError && (
+          <div className={styles.errorBox} role="alert">
+            <p>{conversationsError}</p>
+            <div className={styles.headerAction}>
+              <Button type="button" variant="ghost" onClick={fetchConversations}>
+                Try again
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!conversationsLoading && !conversationsError && conversations.length === 0 && (
+          <p className={styles.status}>
+            No conversations yet. Open a community and message a member to start one.
+          </p>
+        )}
+
+        <ul className={styles.list}>
+          {conversations.map((conversation) => (
+            <li key={conversation._id} className={styles.card}>
+              <Link to={`/dms/${conversation._id}`} className={styles.cardLink}>
+                  <div className={styles.cardTop}>
+                    <h3 className={styles.cardName}>
+                      {conversation.user?.displayName ?? 'Deleted user'}
+                    </h3>
+                    <div className={styles.cardMeta}>
+                      {conversation.unreadCount > 0 && (
+                        <span
+                          className={styles.unread}
+                          aria-label={`${conversation.unreadCount} unread messages`}
+                        >
+                          {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                        </span>
+                      )}
+                      {conversation.user && (
+                        <span className={styles.role}>@{conversation.user.username}</span>
+                      )}
+                    </div>
+                  </div>
               </Link>
             </li>
           ))}
