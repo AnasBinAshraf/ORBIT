@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 export const MAX_MESSAGE_LENGTH = 2000;
+export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🙏', '💯', '🚀'];
 
 const messageSchema = new mongoose.Schema(
   {
@@ -41,6 +42,18 @@ const messageSchema = new mongoose.Schema(
       ],
       default: [],
     },
+
+    reactions: {
+      type: [
+        {
+          _id: false,
+          emoji: { type: String, enum: ALLOWED_REACTIONS, required: true },
+          users: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+        },
+      ],
+      default: [],
+    },
+
     editedAt: {
       type: Date,
       default: null,

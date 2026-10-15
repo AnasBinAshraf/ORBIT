@@ -6,6 +6,7 @@ import {
   createMessageSchema,
   editMessageSchema,
   uploadMessageSchema,
+  reactionSchema,
 } from '../validators/message.validator.js';
 import {
   list,
@@ -13,14 +14,15 @@ import {
   edit,
   remove,
   upload,
+  react,
 } from '../controllers/conversationMessage.controller.js';
-
 const router = Router({ mergeParams: true });
 
 router.get('/', list);
 router.post('/', validate(createMessageSchema), create);
 router.post('/upload', uploadRateLimiter, receiveFile, validate(uploadMessageSchema), upload);
 router.patch('/:messageId', validate(editMessageSchema), edit);
+router.put('/:messageId/reactions', validate(reactionSchema), react);
 router.delete('/:messageId', remove);
 
 export default router;
