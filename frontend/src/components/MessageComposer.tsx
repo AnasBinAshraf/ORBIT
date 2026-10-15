@@ -5,6 +5,7 @@ import { FILE_INPUT_ACCEPT, formatFileSize, getFileError } from '../utils/attach
 import { getApiError } from '../utils/getApiError'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
+import EmojiPicker from './EmojiPicker'
 import styles from '../styles/components/MessageComposer.module.css'
 
 interface MessageComposerProps {
@@ -24,6 +25,7 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
   const sendAttachment = useMessageStore((s) => s.sendAttachment)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const [content, setContent] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -60,6 +62,22 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
 
     if (value.trim()) typing?.notifyTyping()
     else typing?.stopTyping()
+  }
+
+  // Insert at the caret (or replace the selection), then put the caret after the emoji.
+  function insertEmoji(emoji: string) {
+    const input = textareaRef.current
+    const start = input?.selectionStart ?? content.length
+    const end = input?.selectionEnd ?? content.length
+    const caret = start + emoji.length
+
+    setContent(content.slice(0, start) + emoji + content.slice(end))
+    typing?.notifyTyping()
+
+    requestAnimationFrame(() => {
+      input?.focus()
+      input?.setSelectionRange(caret, caret)
+    })
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -132,7 +150,9 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
         >
           +
         </button>
+        <EmojiPicker onSelect={insertEmoji} disabled={isSending} />
         <textarea
+          ref={textareaRef}
           className={styles.input}
           value={content}
           onChange={handleChange}
