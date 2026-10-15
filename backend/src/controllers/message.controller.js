@@ -3,11 +3,13 @@ import {
   createMessage,
   editMessage,
   deleteMessage,
+  toggleReaction,
 } from '../services/message.service.js';
 import {
   emitMessageNew,
   emitMessageEdit,
   emitMessageDelete,
+  emitMessageReaction,
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 
@@ -34,6 +36,18 @@ export async function edit(req, res) {
   );
 
   emitMessageEdit(message);
+  res.json({ message });
+}
+
+export async function react(req, res) {
+  const message = await toggleReaction(
+    req.channel._id,
+    req.params.messageId,
+    req.user.id,
+    req.body.emoji,
+  );
+
+  emitMessageReaction(message);
   res.json({ message });
 }
 

@@ -38,3 +38,19 @@ export function emitConversationMessageDelete(conversationId, messageId) {
     messageId: String(messageId),
   });
 }
+
+export function emitMessageReaction(message) {
+  emitToRoom(channelRoom(message.channel), 'message:reaction', {
+    channelId: String(message.channel),
+    messageId: String(message._id),
+    reactions: message.reactions,
+  });
+}
+
+export function emitConversationMessageReaction(message) {
+  emitToRoom(conversationRoom(message.conversation), 'message:reaction', {
+    conversationId: String(message.conversation),
+    messageId: String(message._id),
+    reactions: message.reactions,
+  });
+}

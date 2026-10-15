@@ -3,12 +3,14 @@ import {
   createConversationMessage,
   editConversationMessage,
   deleteConversationMessage,
+  toggleConversationReaction,
 } from '../services/message.service.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 import {
   emitConversationMessageNew,
   emitConversationMessageEdit,
   emitConversationMessageDelete,
+  emitConversationMessageReaction,
 } from '../sockets/message.events.js';
 import { emitConversationUpdated } from '../sockets/conversation.events.js';
 
@@ -36,6 +38,18 @@ export async function edit(req, res) {
   );
 
   emitConversationMessageEdit(message);
+  res.json({ message });
+}
+
+export async function react(req, res) {
+  const message = await toggleConversationReaction(
+    req.conversation._id,
+    req.params.messageId,
+    req.user.id,
+    req.body.emoji,
+  );
+
+  emitConversationMessageReaction(message);
   res.json({ message });
 }
 

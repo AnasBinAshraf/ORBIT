@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_MESSAGE_LENGTH } from '../models/Message.js';
+import { MAX_MESSAGE_LENGTH, ALLOWED_REACTIONS } from '../models/Message.js';
 
 const content = z
   .string()
@@ -18,4 +18,8 @@ export const uploadMessageSchema = z.object({
     .max(MAX_MESSAGE_LENGTH, `Message must be at most ${MAX_MESSAGE_LENGTH} characters`)
     .optional()
     .default(''),
+});
+
+export const reactionSchema = z.object({
+  emoji: z.enum(ALLOWED_REACTIONS, { error: 'Unsupported reaction' }),
 });
