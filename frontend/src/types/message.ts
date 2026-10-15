@@ -13,12 +13,18 @@ export interface Attachment {
   size: number
   kind: 'image' | 'pdf'
 }
+
+export interface Reaction {
+  emoji: string
+  users: string[]
+}
 export interface Message {
   _id: string
   channel: string | null
   conversation?: string | null
   content: string
   attachments: Attachment[]
+  reactions: Reaction[]
   createdAt: string
   editedAt: string | null
   author: MessageAuthor | null

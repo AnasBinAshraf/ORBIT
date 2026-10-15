@@ -21,6 +21,10 @@ function toMessageResponse(message) {
       size: file.size,
       kind: file.kind,
     })),
+    reactions: (message.reactions ?? []).map((reaction) => ({
+      emoji: reaction.emoji,
+      users: reaction.users.map(String),
+    })),
     createdAt: message.createdAt,
     editedAt: message.editedAt,
     author: message.author
@@ -86,6 +90,29 @@ async function editInScope(scope, messageId, userId, content) {
   return toMessageResponse(message);
 }
 
+async function toggleReactionInScope(scope, messageId, userId, emoji) {
+  const message = await findMessage(scope, messageId);
+  const reacted = (id) => String(id) === String(userId);
+  const entry = message.reactions.find((reaction) => reaction.emoji === emoji);
+
+  if (!entry) {
+    message.reactions.push({ emoji, users: [userId] });
+  } else if (entry.users.some(reacted)) {
+    entry.users = entry.users.filter((id) => !reacted(id));
+
+    if (entry.users.length === 0) {
+      message.reactions = message.reactions.filter((reaction) => reaction.emoji !== emoji);
+    }
+  } else {
+    entry.users.push(userId);
+  }
+
+  await message.save();
+  await message.populate('author', AUTHOR_FIELDS);
+
+  return toMessageResponse(message);
+}
+
 // Channels
 
 export function getMessages(channelId, options) {
@@ -108,6 +135,10 @@ export async function createMessage(channel, userId, content, attachments = []) 
 
 export function editMessage(channelId, messageId, userId, content) {
   return editInScope({ channel: channelId }, messageId, userId, content);
+}
+
+export function toggleReaction(channelId, messageId, userId, emoji) {
+  return toggleReactionInScope({ channel: channelId }, messageId, userId, emoji);
 }
 
 export async function deleteMessage(channelId, messageId, membership) {
@@ -146,6 +177,10 @@ export async function createConversationMessage(conversation, userId, content, a
 
 export function editConversationMessage(conversationId, messageId, userId, content) {
   return editInScope({ conversation: conversationId }, messageId, userId, content);
+}
+
+export function toggleConversationReaction(conversationId, messageId, userId, emoji) {
+  return toggleReactionInScope({ conversation: conversationId }, messageId, userId, emoji);
 }
 
 export async function deleteConversationMessage(conversationId, messageId, userId) {
