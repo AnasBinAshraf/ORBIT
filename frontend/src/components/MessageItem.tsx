@@ -4,6 +4,7 @@ import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import type { Message, MessageScope } from '../types/message'
 import AttachmentList from './AttachmentList'
+import ReactionBar from './ReactionBar'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -167,7 +168,7 @@ export default function MessageItem({
         ) : null}
 
         {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
-
+        <ReactionBar message={message} scope={scope} onError={setError} />
         {error && (
           <p className={styles.error} role="alert">
             {error}

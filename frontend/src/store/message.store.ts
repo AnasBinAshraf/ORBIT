@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as messageService from '../services/message.service'
 import { getApiError } from '../utils/getApiError'
-import type { Message, MessageScope } from '../types/message'
+import type { Message, MessageScope, Reaction } from '../types/message'
 
 interface MessageState {
   scopeId: string | null
@@ -16,10 +16,12 @@ interface MessageState {
   sendMessage: (scope: MessageScope, content: string) => Promise<void>
   sendAttachment: (scope: MessageScope, file: File, content: string) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
-  deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
+  deleteMessage: (scope: MessageScope, messageId:string) => Promise<void>
+  toggleReaction: (scope: MessageScope, messageId: string, emoji: string) => Promise<void>
   receiveNew: (message: Message) => void
   receiveEdit: (message: Message) => void
   receiveDelete: (scopeId: string, messageId: string) => void
+  receiveReaction: (scopeId: string, messageId: string, reactions: Reaction[]) => void
   reset: () => void
 }
 
@@ -59,7 +61,7 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
   },
 
   async loadOlder() {
-    const { scopeId, basePath, messages, hasMore, isLoadingOlder } = get()
+    const { scopeId, basePath, messages, hasMore,isLoadingOlder } = get()
     if (!scopeId || !basePath || !hasMore || isLoadingOlder || messages.length === 0) return
 
     set({ isLoadingOlder: true, error: '' })
@@ -116,6 +118,12 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     set((state) => ({ messages: state.messages.filter((m) => m._id !== messageId) }))
   },
 
+  async toggleReaction(scope, messageId, emoji) {
+    const updated = await messageService.toggleReaction(scope.basePath, messageId, emoji)
+
+    get().receiveReaction(scope.id, messageId, updated.reactions)
+  },
+
   receiveNew(message) {
     const target = getScopeId(message)
 
@@ -141,6 +149,17 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
       state.scopeId !== scopeId
         ? state
         : { messages: state.messages.filter((m) => m._id !== messageId) },
+    )
+  },
+
+  // Only the reactions change, so the rest of the message is left untouched.
+  receiveReaction(scopeId, messageId, reactions) {
+    set((state) =>
+      state.scopeId !== scopeId
+        ? state
+        : {
+            messages: state.messages.map((m) => (m._id === messageId ? { ...m, reactions } : m)),
+          },
     )
   },
 

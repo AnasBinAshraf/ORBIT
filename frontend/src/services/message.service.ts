@@ -52,3 +52,14 @@ export async function sendAttachment(
   })
   return data.message
 }
+
+export async function toggleReaction(
+  basePath: string,
+  messageId: string,
+  emoji: string,
+): Promise<Message> {
+  const { data } = await api.put<{ message: Message }>(`${basePath}/${messageId}/reactions`, {
+    emoji,
+  })
+  return data.message
+}
