@@ -3,10 +3,40 @@ import Message from '../models/Message.js';
 import Conversation from '../models/Conversation.js';
 import ApiError from '../utils/ApiError.js';
 import { deleteAttachments } from './upload.service.js';
+import User from '../models/User.js';
+import CommunityMember from '../models/CommunityMember.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
 const AUTHOR_FIELDS = 'username displayName avatar';
+const MENTION_PATTERN = /(?:^|\s)@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
+const MAX_MENTIONS = 10;
+
+// Turns "@name" tokens into mentions: real users who belong to this community, minus the author.
+async function findMentions(communityId, content, authorId) {
+  const usernames = [
+    ...new Set([...content.matchAll(MENTION_PATTERN)].map((match) => match[1].toLowerCase())),
+  ].slice(0, MAX_MENTIONS);
+
+  if (usernames.length === 0) return [];
+
+  const users = await User.find({
+    username: { $in: usernames },
+    _id: { $ne: authorId },
+  }).select('username');
+
+  if (users.length === 0) return [];
+
+  const memberIds = await CommunityMember.distinct('user', {
+    community: communityId,
+    user: { $in: users.map((user) => user._id) },
+  });
+  const members = new Set(memberIds.map(String));
+
+  return users
+    .filter((user) => members.has(String(user._id)))
+    .map((user) => ({ user: user._id, username: user.username }));
+}
 
 function toMessageResponse(message) {
   return {
@@ -24,6 +54,10 @@ function toMessageResponse(message) {
     reactions: (message.reactions ?? []).map((reaction) => ({
       emoji: reaction.emoji,
       users: reaction.users.map(String),
+    })),
+        mentions: (message.mentions ?? []).map((mention) => ({
+      userId: String(mention.user),
+      username: mention.username,
     })),
     createdAt: message.createdAt,
     editedAt: message.editedAt,
@@ -83,6 +117,9 @@ async function editInScope(scope, messageId, userId, content) {
   }
 
   message.content = content;
+    if (message.community) {
+    message.mentions = await findMentions(message.community, content, userId);
+  }
   message.editedAt = new Date();
   await message.save();
   await message.populate('author', AUTHOR_FIELDS);
@@ -120,12 +157,15 @@ export function getMessages(channelId, options) {
 }
 
 export async function createMessage(channel, userId, content, attachments = []) {
+    const mentions = await findMentions(channel.community, content, userId);
+
   const message = await Message.create({
     community: channel.community,
     channel: channel._id,
     author: userId,
     content,
     attachments,
+    mentions,
   });
 
   await message.populate('author', AUTHOR_FIELDS);

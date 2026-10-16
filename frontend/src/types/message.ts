@@ -18,6 +18,11 @@ export interface Reaction {
   emoji: string
   users: string[]
 }
+
+export interface Mention {
+  userId: string
+  username: string
+}
 export interface Message {
   _id: string
   channel: string | null
@@ -25,6 +30,7 @@ export interface Message {
   content: string
   attachments: Attachment[]
   reactions: Reaction[]
+  mentions: Mention[]
   createdAt: string
   editedAt: string | null
   author: MessageAuthor | null

@@ -50,6 +50,7 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       <MessageComposer
         scope={scope}
         placeholder={`Message #${channelName}`}
+        communityId={communityId}
         typing={typing}
       />
     </section>

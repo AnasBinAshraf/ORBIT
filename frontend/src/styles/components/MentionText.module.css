@@ -1,0 +1,16 @@
+.mention,
+.self {
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+.mention {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+}
+
+.self {
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  color: var(--color-text);
+}
