@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import * as communityService from '../services/community.service'
 import { getApiError } from '../utils/getApiError'
 import type { Community, CreateCommunityPayload } from '../types/community'
+import { UNREAD_CAP } from '../utils/unread'
 
 interface CommunityState {
   communities: Community[]
@@ -16,6 +17,7 @@ interface CommunityState {
   addCommunity: (community: Community) => void
   patchCommunity: (communityId: string, patch: Partial<Community>) => void
   removeCommunity: (communityId: string) => void
+  bumpUnread: (communityId: string) => void
   reset: () => void
 }
 
@@ -85,6 +87,16 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
   removeCommunity(communityId) {
     set((state) => ({
       communities: state.communities.filter((c) => c._id !== communityId),
+    }))
+  },
+
+    bumpUnread(communityId) {
+    set((state) => ({
+      communities: state.communities.map((c) =>
+        c._id === communityId
+          ? { ...c, unreadCount: Math.min((c.unreadCount ?? 0) + 1, UNREAD_CAP + 1) }
+          : c,
+      ),
     }))
   },
 

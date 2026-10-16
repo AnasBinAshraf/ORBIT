@@ -25,6 +25,7 @@ export async function create(req, res) {
   const message = await createMessage(req.channel, req.user.id, req.body.content);
 
   emitMessageNew(message);
+  emitChannelActivity(req.channel, req.user.id);
   res.status(201).json({ message });
 }
 

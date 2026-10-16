@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import styles from '../styles/Dashboard.module.css'
+import UnreadBadge from '../components/UnreadBadge'
 
 type FormMode = 'create' | 'join' | null
 
@@ -102,7 +103,10 @@ export default function Dashboard() {
               <Link to={`/communities/${community._id}`} className={styles.cardLink}>
                 <div className={styles.cardTop}>
                   <h3 className={styles.cardName}>{community.name}</h3>
-                  <span className={styles.role}>{community.role}</span>
+                  <div className={styles.cardMeta}>
+                    <UnreadBadge count={community.unreadCount} />
+                    <span className={styles.role}>{community.role}</span>
+                  </div>
                 </div>
                 {community.description && (
                   <p className={styles.cardDescription}>{community.description}</p>

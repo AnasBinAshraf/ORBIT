@@ -7,6 +7,7 @@ export interface Community {
   icon: string
   owner: string
   role: CommunityRole
+  unreadCount?: number
   createdAt: string
   updatedAt: string
 }

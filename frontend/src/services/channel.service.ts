@@ -25,3 +25,7 @@ export async function deleteChannel(
 ): Promise<void> {
   await api.delete(`/communities/${communityId}/channels/${channelId}`)
 }
+
+export async function markChannelRead(communityId: string, channelId: string): Promise<void> {
+  await api.post(`/communities/${communityId}/channels/${channelId}/read`)
+}
