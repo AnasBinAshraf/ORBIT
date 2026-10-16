@@ -12,6 +12,7 @@ import {
   emitMessageReaction,
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
+import { emitChannelActivity } from '../sockets/unread.events.js';
 
 export async function list(req, res) {
   const { before, limit } = req.query;
@@ -24,6 +25,7 @@ export async function create(req, res) {
   const message = await createMessage(req.channel, req.user.id, req.body.content);
 
   emitMessageNew(message);
+  emitChannelActivity(req.channel, req.user.id);
   res.status(201).json({ message });
 }
 
@@ -71,5 +73,6 @@ export async function upload(req, res) {
   }
 
   emitMessageNew(message);
+  emitChannelActivity(req.channel, req.user.id);
   res.status(201).json({ message });
 }

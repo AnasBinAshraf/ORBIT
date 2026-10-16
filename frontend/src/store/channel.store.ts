@@ -1,22 +1,29 @@
 import { create } from 'zustand'
 import * as channelService from '../services/channel.service'
 import { getApiError } from '../utils/getApiError'
+import { UNREAD_CAP } from '../utils/unread'
 import type { Channel, CreateChannelPayload } from '../types/channel'
 
 interface ChannelState {
   communityId: string | null
   channels: Channel[]
+  // The channel currently open on screen. It never collects unread badges.
+  activeChannelId: string | null
   isLoading: boolean
   error: string
   fetchChannels: (communityId: string) => Promise<void>
   createChannel: (communityId: string, payload: CreateChannelPayload) => Promise<Channel>
-  deleteChannel: (communityId: string, channelId: string) => Promise<void>
+  deleteChannel: (communityId: string, channelId:string) => Promise<void>
+  setActiveChannel: (channelId: string | null) => void
+  bumpUnread: (communityId: string, channelId: string) => void
+  markRead: (communityId: string, channelId: string) => Promise<void>
   reset: () => void
 }
 
 export const useChannelStore = create<ChannelState>()((set, get) => ({
   communityId: null,
   channels: [],
+  activeChannelId: null,
   isLoading: false,
   error: '',
 
@@ -47,7 +54,44 @@ export const useChannelStore = create<ChannelState>()((set, get) => ({
     set((state) => ({ channels: state.channels.filter((c) => c._id !== channelId) }))
   },
 
+  setActiveChannel(channelId) {
+    set({ activeChannelId: channelId })
+  },
+
+  // One more unread message arrived. Stops one past the cap, matching the server.
+  bumpUnread(communityId, channelId) {
+    set((state) =>
+      state.communityId !== communityId
+        ? state
+        : {
+            channels: state.channels.map((c) =>
+              c._id === channelId
+                ? { ...c, unreadCount: Math.min((c.unreadCount ?? 0) + 1, UNREAD_CAP + 1) }
+                : c,
+            ),
+          },
+    )
+  },
+
+  async markRead(communityId, channelId) {
+    set((state) =>
+      state.communityId !== communityId
+        ? state
+        : {
+            channels: state.channels.map((c) =>
+              c._id === channelId ? { ...c, unreadCount: 0 } : c,
+            ),
+          },
+    )
+
+    try {
+      await channelService.markChannelRead(communityId, channelId)
+    } catch {
+      // Not critical: the next channel list fetch corrects the count.
+    }
+  },
+
   reset() {
-    set({ communityId: null, channels: [], isLoading: false, error: '' })
+    set({ communityId: null, channels: [], activeChannelId: null, isLoading: false, error: '' })
   },
 }))

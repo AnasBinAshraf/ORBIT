@@ -7,6 +7,7 @@ import { useMessageStore } from '../store/message.store'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import TypingIndicator from './TypingIndicator'
+import { useChannelRead } from '../hooks/useChannelRead'
 import styles from '../styles/components/ChannelChat.module.css'
 
 interface ChannelChatProps {
@@ -28,6 +29,8 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
   }, [scope, fetchMessages])
 
   useChannelRealtime(communityId, channelId)
+
+  useChannelRead(communityId, channelId)
 
   return (
     <section className={styles.chat}>

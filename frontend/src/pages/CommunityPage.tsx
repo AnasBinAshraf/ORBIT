@@ -10,6 +10,7 @@ import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
 import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
+import UnreadBadge from '../components/UnreadBadge'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
@@ -164,10 +165,11 @@ export default function CommunityPage() {
                 <Link
                   to={`/communities/${communityId}/channels/${channel._id}`}
                   className={styles.channelLink}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? 'page': undefined}
                 >
                   <span className={styles.hash}>#</span>
                   {channel.name}
+                  <UnreadBadge count={isActive ? 0 : channel.unreadCount} />
                 </Link>
                 {canManage && channels.length > 1 && (
                   <button
