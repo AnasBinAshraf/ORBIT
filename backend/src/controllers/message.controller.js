@@ -13,6 +13,10 @@ import {
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 import { emitChannelActivity } from '../sockets/unread.events.js';
+import {
+  publishMentionNotifications,
+  publishMessageRemoval,
+} from '../sockets/notification.events.js';
 
 export async function list(req, res) {
   const { before, limit } = req.query;
@@ -26,6 +30,7 @@ export async function create(req, res) {
 
   emitMessageNew(message);
   emitChannelActivity(req.channel, req.user.id);
+  publishMentionNotifications(req.channel, message);
   res.status(201).json({ message });
 }
 
@@ -38,6 +43,7 @@ export async function edit(req, res) {
   );
 
   emitMessageEdit(message);
+  publishMentionNotifications(req.channel, message);
   res.json({ message });
 }
 
@@ -57,6 +63,7 @@ export async function remove(req, res) {
   await deleteMessage(req.channel._id, req.params.messageId, req.membership);
 
   emitMessageDelete(req.channel._id, req.params.messageId);
+  publishMessageRemoval(req.params.messageId);
   res.status(204).send();
 }
 
@@ -74,5 +81,6 @@ export async function upload(req, res) {
 
   emitMessageNew(message);
   emitChannelActivity(req.channel, req.user.id);
+  publishMentionNotifications(req.channel, message);
   res.status(201).json({ message });
 }
