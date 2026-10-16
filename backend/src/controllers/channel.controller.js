@@ -1,8 +1,9 @@
-import { getChannels, createChannel, deleteChannel } from '../services/channel.service.js';
+import { createChannel, deleteChannel } from '../services/channel.service.js';
+import { getChannelsWithUnread, markChannelRead } from '../services/unread.service.js';
 import { logActivity } from '../utils/logActivity.js';
 
 export async function list(req, res) {
-  const channels = await getChannels(req.params.communityId);
+  const channels = await getChannelsWithUnread(req.params.communityId, req.membership);
 
   res.json({ channels });
 }
@@ -25,6 +26,12 @@ export async function remove(req, res) {
   await logActivity(communityId, 'channel_deleted', req.user.id, {
     meta: { channelName: channel.name },
   });
+
+  res.status(204).send();
+}
+
+export async function markRead(req, res) {
+  await markChannelRead(req.channel, req.membership);
 
   res.status(204).send();
 }

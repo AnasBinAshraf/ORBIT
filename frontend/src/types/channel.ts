@@ -5,6 +5,7 @@ export interface Channel {
   description: string
   type: 'text'
   createdBy: string
+  unreadCount?: number
   createdAt: string
   updatedAt: string
 }
