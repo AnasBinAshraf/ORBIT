@@ -5,6 +5,7 @@ import { getApiError } from '../utils/getApiError'
 import type { Message, MessageScope } from '../types/message'
 import AttachmentList from './AttachmentList'
 import ReactionBar from './ReactionBar'
+import MentionText from './MentionText'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -164,7 +165,9 @@ export default function MessageItem({
             </div>
           </div>
         ) : message.content ? (
-          <p className={styles.content}>{message.content}</p>
+          <p className={styles.content}>
+            <MentionText content={message.content} mentions={message.mentions} />
+          </p>
         ) : null}
 
         {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
