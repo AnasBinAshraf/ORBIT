@@ -54,6 +54,18 @@ const messageSchema = new mongoose.Schema(
       default: [],
     },
 
+        // Community members named with @username. Resolved by the server, never trusted from the client.
+    mentions: {
+      type: [
+        {
+          _id: false,
+          user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+          username: { type: String, required: true },
+        },
+      ],
+      default: [],
+    },
+
     editedAt: {
       type: Date,
       default: null,

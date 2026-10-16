@@ -1,16 +1,24 @@
-import { useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
+import { useCommunityMembers } from '../hooks/useCommunityMembers'
+import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { FILE_INPUT_ACCEPT, formatFileSize, getFileError } from '../utils/attachments'
 import { getApiError } from '../utils/getApiError'
+import { getMentionQuery } from '../utils/mentions'
+import type { MentionQuery } from '../utils/mentions'
+import type { CommunityMember } from '../types/community'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import EmojiPicker from './EmojiPicker'
+import MentionSuggestions from './MentionSuggestions'
 import styles from '../styles/components/MessageComposer.module.css'
 
 interface MessageComposerProps {
   scope: MessageScope
   placeholder: string
+  // Only channels pass this: it turns on @mention suggestions.
+  communityId?: string
   // Optional: only channels and DMs that pass this get typing indicators.
   typing?: {
     notifyTyping: () => void
@@ -19,10 +27,18 @@ interface MessageComposerProps {
 }
 
 const MAX_LENGTH = 2000
+const MAX_SUGGESTIONS = 6
 
-export default function MessageComposer({ scope, placeholder, typing }: MessageComposerProps) {
+export default function MessageComposer({
+  scope,
+  placeholder,
+  communityId,
+  typing,
+}: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
   const sendAttachment = useMessageStore((s) => s.sendAttachment)
+  const currentUserId = useAuthStore((s) => s.user?._id)
+  const members = useCommunityMembers(communityId)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -31,9 +47,25 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
   const [file, setFile] = useState<File | null>(null)
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
+  const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+
   const remaining = MAX_LENGTH - content.length
   const isTooLong = remaining < 0
   const canSend = (content.trim().length > 0 || file !== null) && !isTooLong
+
+  const suggestions = useMemo(() => {
+    if (!mentionQuery) return []
+    const query = mentionQuery.query.toLowerCase()
+
+    return members
+      .filter(
+        (member) =>
+          member.userId !== currentUserId &&
+          (member.username.startsWith(query) || member.displayName.toLowerCase().includes(query)),
+      )
+      .slice(0, MAX_SUGGESTIONS)
+  }, [members, mentionQuery, currentUserId])
 
   async function submit() {
     const text = content.trim()
@@ -49,6 +81,7 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
 
       setContent('')
       setFile(null)
+      setMentionQuery(null)
     } catch (err) {
       setError(getApiError(err).message)
     } finally {
@@ -62,6 +95,65 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
 
     if (value.trim()) typing?.notifyTyping()
     else typing?.stopTyping()
+  }
+
+  // Runs whenever the caret or text changes, so the suggestions follow the cursor.
+  function updateMention(event: SyntheticEvent<HTMLTextAreaElement>) {
+    if (!communityId) return
+
+    const { value, selectionStart } = event.currentTarget
+    const next = getMentionQuery(value, selectionStart)
+    const unchanged =
+      next?.start === mentionQuery?.start && next?.query === mentionQuery?.query
+
+    if (unchanged) return
+
+    setMentionQuery(next)
+    setActiveIndex(0)
+  }
+
+  function pickMention(member: CommunityMember) {
+    const input = textareaRef.current
+    if (!input || !mentionQuery) return
+
+    const before = content.slice(0, mentionQuery.start)
+    const after = content.slice(input.selectionStart)
+    const inserted = `@${member.username} `
+    const caret = before.length + inserted.length
+
+    setContent(before + inserted + after)
+    setMentionQuery(null)
+    typing?.notifyTyping()
+
+    requestAnimationFrame(() => {
+      input.focus()
+      input.setSelectionRange(caret, caret)
+    })
+  }
+
+  // Returns true when the key was used by the suggestion list.
+  function handleMentionKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (suggestions.length === 0 || event.nativeEvent.isComposing) return false
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      event.preventDefault()
+      setActiveIndex((index) => (index + step + suggestions.length) % suggestions.length)
+      return true
+    }
+
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault()
+      pickMention(suggestions[activeIndex])
+      return true
+    }
+
+    if (event.key === 'Escape') {
+      setMentionQuery(null)
+      return true
+    }
+
+    return false
   }
 
   // Insert at the caret (or replace the selection), then put the caret after the emoji.
@@ -102,6 +194,8 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (handleMentionKey(event)) return
+
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
       submit()
@@ -132,6 +226,13 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
         </div>
       )}
 
+      <MentionSuggestions
+        members={suggestions}
+        activeIndex={activeIndex}
+        onPick={pickMention}
+        onHover={setActiveIndex}
+      />
+
       <div className={styles.row}>
         <input
           ref={fileInputRef}
@@ -156,6 +257,7 @@ export default function MessageComposer({ scope, placeholder, typing }: MessageC
           className={styles.input}
           value={content}
           onChange={handleChange}
+          onSelect={updateMention}
           onKeyDown={handleKeyDown}
           placeholder={file ? 'Add a caption (optional)' : placeholder}
           aria-label={placeholder}
