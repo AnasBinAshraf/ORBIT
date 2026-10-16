@@ -20,12 +20,19 @@ const communityMemberSchema = new mongoose.Schema(
       enum: ROLES,
       default: 'member',
     },
+        // channelId -> id of the last message this member has seen there.
+    lastRead: {
+      type: Map,
+      of: mongoose.Schema.Types.ObjectId,
+      default: {},
+    },
   },
   {
     timestamps: { createdAt: 'joinedAt', updatedAt: false },
     toJSON: {
       transform(doc, ret) {
         delete ret.__v;
+        delete ret.lastRead;
         return ret;
       },
     },

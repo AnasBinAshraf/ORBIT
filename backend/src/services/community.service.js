@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import ActivityLog from '../models/ActivityLog.js';
 import { generateInviteCode } from '../utils/inviteCode.js';
 import Message from '../models/Message.js';
+import { getCommunityUnread } from './unread.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -44,12 +45,16 @@ export async function getUserCommunities(userId) {
     .populate('community')
     .sort({ joinedAt: 1 });
 
-  return memberships
-    .filter((membership) => membership.community)
-    .map((membership) => ({
-      ...membership.community.toJSON(),
-      role: membership.role,
-    }));
+  const active = memberships.filter((membership) => membership.community);
+  const counts = await Promise.all(
+    active.map((membership) => getCommunityUnread(membership.community._id, membership)),
+  );
+
+  return active.map((membership, index) => ({
+    ...membership.community.toJSON(),
+    role: membership.role,
+    unreadCount: counts[index],
+  }));
 }
 
 export async function joinCommunity(code, userId) {
