@@ -8,6 +8,7 @@ import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import styles from '../styles/Dashboard.module.css'
 import UnreadBadge from '../components/UnreadBadge'
+import NotificationBell from '../components/NotificationBell'
 
 type FormMode = 'create' | 'join' | null
 
@@ -49,10 +50,13 @@ export default function Dashboard() {
           <p className={styles.greeting}>Welcome back,</p>
           <h1 className={styles.name}>{user?.displayName}</h1>
         </div>
-        <div className={styles.headerAction}>
-          <Button type="button" variant="ghost" onClick={handleLogout}>
-            Log out
-          </Button>
+                <div className={styles.headerTools}>
+          <NotificationBell />
+          <div className={styles.headerAction}>
+            <Button type="button" variant="ghost" onClick={handleLogout}>
+              Log out
+            </Button>
+          </div>
         </div>
       </header>
 
