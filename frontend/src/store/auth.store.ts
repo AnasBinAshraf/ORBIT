@@ -9,6 +9,7 @@ import { useMessageStore } from './message.store'
 import { useActivityStore } from './activity.store'
 import { usePresenceStore } from './presence.store'
 import { useConversationStore } from './conversation.store'
+import { useNotificationStore } from './notification.store'
 
 interface AuthState {
   user: User | null
@@ -59,6 +60,7 @@ export const useAuthStore = create<AuthState>()(
               useActivityStore.getState().reset()
               usePresenceStore.getState().reset()
               useConversationStore.getState().reset()
+              useNotificationStore.getState().reset()
               set({ user: null, token: null, isCheckingAuth: false })
             } else {
               set({ isCheckingAuth: false })
@@ -73,6 +75,7 @@ export const useAuthStore = create<AuthState>()(
         useActivityStore.getState().reset()
         usePresenceStore.getState().reset()
         useConversationStore.getState().reset()
+        useNotificationStore.getState().reset()
         set({
           user: null,
           token: null,
