@@ -13,6 +13,7 @@ interface MessageItemProps {
   scope: MessageScope
   canEdit: boolean
   canDelete: boolean
+  highlighted?: boolean
 }
 
 const MAX_LENGTH = 2000
@@ -26,6 +27,7 @@ export default function MessageItem({
   scope,
   canEdit,
   canDelete,
+  highlighted = false,
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
   const deleteMessage = useMessageStore((s) => s.deleteMessage)
@@ -98,7 +100,10 @@ export default function MessageItem({
   }
 
   return (
-    <li className={styles.message}>
+        <li
+      className={highlighted ? `${styles.message} ${styles.highlighted}` : styles.message}
+      data-message-id={message._id}
+    >
       <span className={styles.avatar} aria-hidden="true">
         {authorName.charAt(0).toUpperCase()}
       </span>

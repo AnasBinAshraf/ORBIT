@@ -167,3 +167,25 @@
   font-size: 0.8125rem;
   color: var(--color-danger);
 }
+/* The message a search result jumped to; the colour fades out on its own. */
+.highlighted {
+  animation: jumpFlash 2.5s ease-out;
+}
+
+@keyframes jumpFlash {
+  0%,
+  60% {
+    background-color: rgb(255 200 0 / 22%);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlighted {
+    animation: none;
+    background-color: rgb(255 200 0 / 22%);
+  }
+}

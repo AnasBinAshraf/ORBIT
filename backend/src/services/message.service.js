@@ -87,16 +87,62 @@ async function findMessage(scope, messageId) {
   return message;
 }
 
-async function listMessages(scope, { before, limit }) {
+function checkCursor(value) {
+  if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
+    throw new ApiError(400, 'Invalid cursor');
+  }
+
+  return value;
+}
+
+// Newer page, used after jumping into the middle of history. Returned newest first,
+// like every other page, so the client can treat them all the same way.
+async function listAfter(scope, after, pageSize) {
+  const found = await Message.find({ ...scope, _id: { $gt: checkCursor(after) } })
+    .sort({ _id: 1 })
+    .limit(pageSize + 1)
+    .populate('author', AUTHOR_FIELDS);
+
+  return {
+    messages: found.slice(0, pageSize).reverse().map(toMessageResponse),
+    hasMore: true,
+    hasNewer: found.length > pageSize,
+  };
+}
+
+// A window of messages centred on one message (for jumping to a search result).
+async function listAround(scope, around, pageSize) {
+  const target = await findMessage(scope, around);
+  const half = Math.ceil(pageSize / 2);
+
+  const [older, newer] = await Promise.all([
+    Message.find({ ...scope, _id: { $lt: target._id } })
+      .sort({ _id: -1 })
+      .limit(half + 1),
+    Message.find({ ...scope, _id: { $gt: target._id } })
+      .sort({ _id: 1 })
+      .limit(half + 1),
+  ]);
+
+  const window = [...newer.slice(0, half).reverse(), target, ...older.slice(0, half)];
+  await Message.populate(window, { path: 'author', select: AUTHOR_FIELDS });
+
+  return {
+    messages: window.map(toMessageResponse),
+    hasMore: older.length > half,
+    hasNewer: newer.length > half,
+  };
+}
+
+async function listMessages(scope, { before, after, around, limit }) {
   const pageSize = Math.min(Math.max(Number(limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+
+  if (around !== undefined) return listAround(scope, around, pageSize);
+  if (after !== undefined) return listAfter(scope, after, pageSize);
+
   const filter = { ...scope };
 
-  if (before !== undefined) {
-    if (typeof before !== 'string' || !mongoose.isValidObjectId(before)) {
-      throw new ApiError(400, 'Invalid cursor');
-    }
-    filter._id = { $lt: before };
-  }
+  if (before !== undefined) filter._id = { $lt: checkCursor(before) };
 
   const found = await Message.find(filter)
     .sort({ _id: -1 })
@@ -106,6 +152,7 @@ async function listMessages(scope, { before, limit }) {
   return {
     messages: found.slice(0, pageSize).map(toMessageResponse),
     hasMore: found.length > pageSize,
+    hasNewer: false,
   };
 }
 

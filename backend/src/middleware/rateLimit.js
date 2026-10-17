@@ -45,3 +45,13 @@ export const uploadRateLimiter = rateLimit({
     message: 'Too many uploads. Please try again later.',
   },
 });
+export const searchRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many searches. Please slow down.',
+  },
+});
