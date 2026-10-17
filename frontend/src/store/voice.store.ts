@@ -9,12 +9,15 @@ interface VoiceState {
   activeChannelId: string | null
   activeChannelName: string
   muted: boolean
+  //userId -> loudness level 1 to 3. Missing means silent.
+  speaking: Record<string, number>
   error: string
   syncParticipants: (channels: VoiceChannelSnapshot[]) => void
   setParticipants: (channelId: string, participants: VoiceParticipant[]) => void
   startConnecting: (communityId: string, channelId: string, channelName: string) => void
   setConnected: () => void
   setMuted: (muted: boolean) => void
+  setSpeaking: (userId: string, level: number) => void
   setError: (error: string) => void
   endSession: () => void
   reset: () => void
@@ -26,6 +29,7 @@ const idleSession = {
   activeChannelId: null,
   activeChannelName: '',
   muted: false,
+  speaking: {} as Record<string, number>,
 }
 
 export const useVoiceStore = create<VoiceState>()((set) => ({
@@ -67,6 +71,17 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
 
   setMuted(muted) {
     set({ muted })
+  },
+
+    setSpeaking(userId, level) {
+    set((state) => {
+      const next = { ...state.speaking }
+
+      if (level === 0) delete next[userId]
+      else next[userId] = level
+
+      return { speaking: next }
+    })
   },
 
   setError(error) {

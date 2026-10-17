@@ -1,6 +1,8 @@
 import { socket } from './socket'
 import { useVoiceStore } from '../store/voice.store'
 import type { VoiceParticipant } from '../types/voice'
+import { useAuthStore } from '../store/auth.store'
+import { stopWatchingAll, stopWatchingSpeaker, watchSpeaking } from './voiceActivity'
 
 // STUN is enough on localhost and most home networks.
 // Strict NATs need a TURN relay, which we add at deployment.
@@ -86,13 +88,14 @@ function removePeer(userId: string) {
   peer.audio.pause()
   peer.audio.srcObject = null
   peers.delete(userId)
+  stopWatchingSpeaker(userId)
 }
 
 function teardown() {
   attempt++
 
   for (const userId of [...peers.keys()]) removePeer(userId)
-
+  stopWatchingAll()
   stopStream(localStream)
   localStream = null
   currentChannelId = null
@@ -115,9 +118,10 @@ function createPeer(userId: string): Peer {
     if (candidate) sendSignal(userId, { type: 'candidate', candidate: candidate.toJSON() })
   }
 
-  connection.ontrack = ({ streams }) => {
+    connection.ontrack = ({ streams }) => {
     audio.srcObject = streams[0]
     audio.play().catch(() => {})
+    watchSpeaking(userId, streams[0])
   }
 
   connection.onconnectionstatechange = () => {
@@ -267,7 +271,8 @@ async function join({ communityId, channelId, channelName }: JoinOptions) {
   localStream = stream
   currentChannelId = channelId
   store().setConnected()
-
+  const me = useAuthStore.getState().user?._id
+  if (me) watchSpeaking(me, stream)
   for (const peer of response.peers ?? []) {
     connectToPeer(peer.userId)
   }

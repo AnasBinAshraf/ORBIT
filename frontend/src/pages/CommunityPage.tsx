@@ -37,6 +37,7 @@ export default function CommunityPage() {
   const deleteChannel = useChannelStore((s) => s.deleteChannel)
   const voiceParticipants = useVoiceStore((s) => s.participants)
   const activeVoiceChannelId = useVoiceStore((s) => s.activeChannelId)
+  const speaking = useVoiceStore((s) => s.speaking)
 
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -235,9 +236,21 @@ export default function CommunityPage() {
                     </div>
                     {people.length > 0 && (
                       <ul className={styles.voiceParticipants}>
-                        {people.map((person) => (
-                          <li key={person.userId}>{person.displayName}</li>
-                        ))}
+                        {people.map((person) => {
+                          const level = speaking[person.userId] ?? 0
+                          const className =
+                            level > 0
+                              ? `${styles.voicePerson} ${styles.speaking} ${styles[`level${level}`]}`
+                              : styles.voicePerson
+
+                          return (
+                            <li key={person.userId} className={className}>
+                              <span className={styles.voiceDot} aria-hidden="true" />
+                              {person.displayName}
+                              {level > 0 && <span className={styles.srOnly}> (speaking)</span>}
+                            </li>
+                          )
+                        })}
                       </ul>
                     )}
                   </li>
