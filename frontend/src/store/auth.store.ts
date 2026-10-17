@@ -10,6 +10,8 @@ import { useActivityStore } from './activity.store'
 import { usePresenceStore } from './presence.store'
 import { useConversationStore } from './conversation.store'
 import { useNotificationStore } from './notification.store'
+import { useVoiceStore } from './voice.store'
+import { voiceClient } from '../services/voice.service'
 
 interface AuthState {
   user: User | null
@@ -61,6 +63,8 @@ export const useAuthStore = create<AuthState>()(
               usePresenceStore.getState().reset()
               useConversationStore.getState().reset()
               useNotificationStore.getState().reset()
+              useVoiceStore.getState().reset()
+              voiceClient.leave()
               set({ user: null, token: null, isCheckingAuth: false })
             } else {
               set({ isCheckingAuth: false })
@@ -76,6 +80,8 @@ export const useAuthStore = create<AuthState>()(
         usePresenceStore.getState().reset()
         useConversationStore.getState().reset()
         useNotificationStore.getState().reset()
+        useVoiceStore.getState().reset()
+        voiceClient.leave()
         set({
           user: null,
           token: null,

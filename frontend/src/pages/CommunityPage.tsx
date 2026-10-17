@@ -14,6 +14,8 @@ import UnreadBadge from '../components/UnreadBadge'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
+import { voiceClient } from '../services/voice.service'
+import { useVoiceStore } from '../store/voice.store'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
@@ -33,6 +35,9 @@ export default function CommunityPage() {
   const error = useChannelStore((s) => s.error)
   const fetchChannels = useChannelStore((s) => s.fetchChannels)
   const deleteChannel = useChannelStore((s) => s.deleteChannel)
+  const voiceParticipants = useVoiceStore((s) => s.participants)
+  const activeVoiceChannelId = useVoiceStore((s) => s.activeChannelId)
+  const speaking = useVoiceStore((s) => s.speaking)
 
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState('')
@@ -67,6 +72,12 @@ export default function CommunityPage() {
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
+  }
+
+  function handleJoinVoice(channel: Channel) {
+    if (!communityId) return
+
+    voiceClient.join({ communityId, channelId: channel._id, channelName: channel.name })
   }
 
   async function handleDelete(channel: Channel) {
@@ -189,35 +200,62 @@ export default function CommunityPage() {
             )
           })}
         </ul>
-                {voiceChannels.length > 0 && (
+                        {voiceChannels.length > 0 && (
           <>
             <div className={`${styles.sectionHeader} ${styles.voiceHeader}`}>
               <h2 className={styles.sectionLabel}>Voice</h2>
             </div>
             <ul className={styles.channelList}>
-              {voiceChannels.map((channel) => (
-                <li key={channel._id} className={styles.channel}>
-                  <span
-                    className={`${styles.channelLink} ${styles.voiceChannel}`}
-                    title="Joining voice arrives in the next update"
-                  >
-                    <span className={styles.hash} aria-hidden="true">
-                      🔊
-                    </span>
-                    {channel.name}
-                  </span>
-                  {canManage && (
-                    <button
-                      type="button"
-                      className={styles.deleteButton}
-                      onClick={() => handleDelete(channel)}
-                      aria-label={`Delete ${channel.name}`}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </li>
-              ))}
+              {voiceChannels.map((channel) => {
+                const people = voiceParticipants[channel._id] ?? []
+
+                return (
+                  <li key={channel._id}>
+                    <div className={styles.channel}>
+                      <button
+                        type="button"
+                        className={`${styles.channelLink} ${styles.voiceButton}`}
+                        onClick={() => handleJoinVoice(channel)}
+                        disabled={activeVoiceChannelId === channel._id}
+                      >
+                        <span className={styles.hash} aria-hidden="true">
+                          🔊
+                        </span>
+                        {channel.name}
+                      </button>
+                      {canManage && (
+                        <button
+                          type="button"
+                          className={styles.deleteButton}
+                          onClick={() => handleDelete(channel)}
+                          aria-label={`Delete ${channel.name}`}
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                    {people.length > 0 && (
+                      <ul className={styles.voiceParticipants}>
+                        {people.map((person) => {
+                          const level = speaking[person.userId] ?? 0
+                          const className =
+                            level > 0
+                              ? `${styles.voicePerson} ${styles.speaking} ${styles[`level${level}`]}`
+                              : styles.voicePerson
+
+                          return (
+                            <li key={person.userId} className={className}>
+                              <span className={styles.voiceDot} aria-hidden="true" />
+                              {person.displayName}
+                              {level > 0 && <span className={styles.srOnly}> (speaking)</span>}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}

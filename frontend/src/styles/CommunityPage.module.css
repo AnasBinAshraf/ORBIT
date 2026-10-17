@@ -5,7 +5,7 @@
 }
 
 .sidebar {
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-6) var(--space-4) 6rem;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -221,7 +221,72 @@
   margin-top: var(--space-6);
 }
 
-.voiceChannel {
-  color: var(--color-text-muted);
+.voiceButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voiceButton:disabled {
+  color: var(--color-accent);
   cursor: default;
+}
+
+.voiceParticipants {
+  margin: 0 0 var(--space-2);
+  padding: 0 0 0 calc(var(--space-3) + 1.5rem);
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.voicePerson {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 0;
+  transition: color 0.15s;
+}
+
+.voiceDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.speaking {
+  color: var(--color-text);
+}
+
+.speaking .voiceDot {
+  background: var(--color-success);
+}
+
+.level1 .voiceDot {
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
+}
+
+.level2 .voiceDot {
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.45);
+}
+
+.level3 .voiceDot {
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.7);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
