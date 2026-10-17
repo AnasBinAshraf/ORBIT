@@ -16,7 +16,7 @@ export function registerChannelHandlers(socket) {
 
       const [membership, channel] = await Promise.all([
         CommunityMember.exists({ community: communityId, user: socket.data.userId }),
-        Channel.exists({ _id: channelId, community: communityId }),
+        Channel.exists({ _id: channelId, community: communityId, type: { $ne: 'voice' } }),
       ]);
 
       if (!membership || !channel) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHANNEL_TYPES } from '../models/Channel.js';
 
 export const createChannelSchema = z.object({
   name: z
@@ -14,4 +15,5 @@ export const createChannelSchema = z.object({
     .max(200, 'Description must be at most 200 characters')
     .optional()
     .default(''),
+  type: z.enum(CHANNEL_TYPES, { error: 'Unsupported channel type' }).optional().default('text'),
 });

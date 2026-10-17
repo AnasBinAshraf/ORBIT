@@ -7,12 +7,13 @@ export async function getChannels(communityId) {
   return Channel.find({ community: communityId }).sort({ createdAt: 1 });
 }
 
-export async function createChannel(communityId, { name, description }, userId) {
+export async function createChannel(communityId, { name, description, type }, userId) {
   try {
     return await Channel.create({
       community: communityId,
       name,
       description,
+      type,
       createdBy: userId,
     });
   } catch (error) {
@@ -34,10 +35,16 @@ export async function deleteChannel(communityId, channelId) {
     throw new ApiError(404, 'Channel not found');
   }
 
-  const channelCount = await Channel.countDocuments({ community: communityId });
+    // Voice channels can always go; the last text channel is protected.
+  if (channel.type !== 'voice') {
+    const textCount = await Channel.countDocuments({
+      community: communityId,
+      type: { $ne: 'voice' },
+    });
 
-  if (channelCount <= 1) {
-    throw new ApiError(400, 'A community must have at least one channel');
+    if (textCount <= 1) {
+      throw new ApiError(400, 'A community must have at least one text channel');
+    }
   }
 
     const session = await mongoose.startSession();
