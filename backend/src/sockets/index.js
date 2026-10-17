@@ -4,6 +4,7 @@ import { authenticateSocket } from './auth.js';
 import { registerChannelHandlers } from './channel.handlers.js';
 import { registerCommunityHandlers } from './community.handlers.js';
 import { registerTypingHandlers } from './typing.handlers.js';
+import { registerVoiceHandlers } from './voice.handlers.js';
 import { trackPresence } from './presence.js';
 import { userRoom } from './rooms.js';
 import { registerConversationHandlers } from './conversation.handlers.js';
@@ -24,6 +25,7 @@ export function initSocket(httpServer) {
     registerCommunityHandlers(socket);
     registerConversationHandlers(socket);
     registerTypingHandlers(socket);
+    registerVoiceHandlers(io, socket);
   });
 
   return io;
