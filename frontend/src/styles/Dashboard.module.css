@@ -150,3 +150,25 @@
   align-items: center;
   gap: var(--space-3);
 }
+.profileLink {
+  display: inline-flex;
+  border-radius: 50%;
+}
+
+.settingsLink {
+  color: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.settingsLink:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
+.profileLink:focus-visible,
+.settingsLink:focus-visible {
+  outline: 2px solid #5b8def;
+  outline-offset: 2px;
+}

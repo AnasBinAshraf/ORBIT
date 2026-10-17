@@ -4,6 +4,7 @@ import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import type { Message, MessageScope } from '../types/message'
 import AttachmentList from './AttachmentList'
+import Avatar from './Avatar'
 import ReactionBar from './ReactionBar'
 import MentionText from './MentionText'
 import styles from '../styles/components/MessageItem.module.css'
@@ -104,9 +105,7 @@ export default function MessageItem({
       className={highlighted ? `${styles.message} ${styles.highlighted}` : styles.message}
       data-message-id={message._id}
     >
-      <span className={styles.avatar} aria-hidden="true">
-        {authorName.charAt(0).toUpperCase()}
-      </span>
+      <Avatar name={authorName} src={message.author?.avatar} size="md" />
 
       <div className={styles.body}>
         <div className={styles.meta}>

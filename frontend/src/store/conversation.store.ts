@@ -11,6 +11,7 @@ interface ConversationState {
   addConversation: (conversation: Conversation) => void
   upsertConversation: (conversation: Conversation) => void
   patchConversation: (conversationId: string, patch: Partial<Conversation>) => void
+  patchPartner: (userId: string, displayName: string) => void
   markRead: (conversationId: string) => Promise<void>
   reset: () => void
 }
@@ -59,6 +60,18 @@ export const useConversationStore = create<ConversationState>()((set) => ({
       conversations: state.conversations.map((c) =>
         c._id === conversationId ? { ...c, ...patch } : c,
       ),
+    }))
+  },
+
+    patchPartner(userId, displayName) {
+    set((state) => ({
+      conversations: state.conversations.map((c) => {
+        const partner = c.user
+
+        return partner && partner.userId === userId
+          ? { ...c, user: { ...partner, displayName } }
+          : c
+      }),
     }))
   },
 

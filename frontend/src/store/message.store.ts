@@ -31,6 +31,7 @@ interface MessageState {
   receiveDelete: (scopeId: string, messageId: string) => void
   receiveReaction: (scopeId: string, messageId: string, reactions: Reaction[]) => void
   clearFocus: () => void
+  patchAuthor: (userId: string, patch: { displayName: string; avatar: string }) => void
   reset: () => void
 }
 
@@ -241,6 +242,16 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
   clearFocus() {
     set({ focusId: null })
+  },
+
+    patchAuthor(userId, patch) {
+    set((state) => ({
+      messages: state.messages.map((m) => {
+        const author = m.author
+
+        return author && author._id === userId ? { ...m, author: { ...author, ...patch } } : m
+      }),
+    }))
   },
 
   reset() {
