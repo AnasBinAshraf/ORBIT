@@ -39,6 +39,7 @@ export interface Message {
 export interface MessagePage {
   messages: Message[]
   hasMore: boolean
+  hasNewer?: boolean
 }
 
 // Where a list of messages lives: a channel or a direct conversation.
