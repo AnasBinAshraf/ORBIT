@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePresenceStore } from '../store/presence.store'
 import { changeMemberRole, getMembers } from '../services/community.service'
 import { startConversation } from '../services/conversation.service'
@@ -8,6 +8,7 @@ import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
 import Button from './Button'
+import Avatar from './Avatar'
 import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import styles from '../styles/components/MembersPanel.module.css'
@@ -212,13 +213,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
             <li key={member.userId} className={styles.member}>
               <div className={styles.row}>
                 <span className={styles.avatarWrap}>
-                  {member.avatar ? (
-                    <img className={styles.avatar} src={member.avatar} alt="" />
-                  ) : (
-                    <span className={styles.avatarFallback} aria-hidden="true">
-                      {getName(member).charAt(0).toUpperCase()}
-                    </span>
-                  )}
+                  <Avatar name={getName(member)} src={member.avatar} size="md" />
                   <span
                     className={
                       online[member.userId] ? `${styles.dot} ${styles.dotOnline}` : styles.dot
@@ -229,7 +224,9 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
                 </span>
 
                 <div className={styles.info}>
-                  <span className={styles.name}>{getName(member)}</span>
+                  <Link to={`/users/${member.userId}`} className={styles.name}>
+                    {getName(member)}
+                  </Link>
                   <span className={styles.username}>@{member.username}</span>
                 </div>
 
