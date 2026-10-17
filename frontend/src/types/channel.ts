@@ -1,9 +1,11 @@
+export type ChannelType = 'text' | 'voice'
+
 export interface Channel {
   _id: string
   community: string
   name: string
   description: string
-  type: 'text'
+  type: ChannelType
   createdBy: string
   unreadCount?: number
   createdAt: string
@@ -13,4 +15,5 @@ export interface Channel {
 export interface CreateChannelPayload {
   name: string
   description?: string
+  type?: ChannelType
 }

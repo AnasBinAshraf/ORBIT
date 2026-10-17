@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const CHANNEL_TYPES = ['text'];
+export const CHANNEL_TYPES = ['text','voice'];
 
 const channelSchema = new mongoose.Schema(
   {
