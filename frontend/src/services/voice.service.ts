@@ -32,6 +32,11 @@ interface Peer {
   audio: HTMLAudioElement
   // ICE candidates can arrive before the offer is applied; they wait here.
   pendingCandidates: RTCIceCandidateInit[]
+  // Perfect negotiation: when two offers collide, the polite side backs down.
+  polite: boolean
+  makingOffer: boolean
+  ignoreOffer: boolean
+  hasLocalTracks: boolean
 }
 
 export interface JoinOptions {
@@ -84,6 +89,7 @@ function removePeer(userId: string) {
   const peer = peers.get(userId)
   if (!peer) return
 
+  peer.connection.onnegotiationneeded = null
   peer.connection.close()
   peer.audio.pause()
   peer.audio.srcObject = null
@@ -107,85 +113,136 @@ function fail(message: string) {
   store().setError(message)
 }
 
+// The browser fires negotiationneeded whenever tracks are added or removed.
+// Right now that only happens when we first connect to someone; camera and
+// screen share will trigger it mid-call later.
+async function negotiate(userId: string, peer: Peer) {
+  const { connection } = peer
+
+  try {
+    peer.makingOffer = true
+    await connection.setLocalDescription()
+    sendSignal(userId, { type: 'offer', sdp: connection.localDescription?.sdp ?? '' })
+  } catch (error) {
+    console.error('Failed to create voice offer:', error)
+    if (peers.get(userId) === peer) removePeer(userId)
+  } finally {
+    peer.makingOffer = false
+  }
+}
+
 function createPeer(userId: string): Peer {
   const connection = new RTCPeerConnection(RTC_CONFIG)
   const audio = new Audio()
   audio.autoplay = true
 
-  localStream?.getTracks().forEach((track) => connection.addTrack(track, localStream!))
+  const me = useAuthStore.getState().user?._id ?? ''
+
+  const peer: Peer = {
+    connection,
+    audio,
+    pendingCandidates: [],
+    // Both sides compare the same two ids, so exactly one of them is polite.
+    polite: me < userId,
+    makingOffer: false,
+    ignoreOffer: false,
+    hasLocalTracks: false,
+  }
 
   connection.onicecandidate = ({ candidate }) => {
     if (candidate) sendSignal(userId, { type: 'candidate', candidate: candidate.toJSON() })
   }
 
-    connection.ontrack = ({ streams }) => {
+  connection.ontrack = ({ streams }) => {
     audio.srcObject = streams[0]
     audio.play().catch(() => {})
     watchSpeaking(userId, streams[0])
   }
 
+  connection.onnegotiationneeded = () => void negotiate(userId, peer)
+
   connection.onconnectionstatechange = () => {
     if (connection.connectionState === 'failed') removePeer(userId)
   }
 
-  const peer: Peer = { connection, audio, pendingCandidates: [] }
   peers.set(userId, peer)
   return peer
+}
+
+// Safe to call more than once; the tracks are only attached the first time.
+function addLocalTracks(peer: Peer) {
+  const stream = localStream
+
+  if (peer.hasLocalTracks || !stream) return
+
+  peer.hasLocalTracks = true
+  stream.getTracks().forEach((track) => peer.connection.addTrack(track, stream))
 }
 
 async function flushCandidates(peer: Peer) {
   const queued = peer.pendingCandidates.splice(0)
 
   for (const candidate of queued) {
-    await peer.connection.addIceCandidate(candidate)
+    try {
+      await peer.connection.addIceCandidate(candidate)
+    } catch (error) {
+      // Candidates that belong to an offer we ignored are expected to fail.
+      if (!peer.ignoreOffer) throw error
+    }
   }
 }
 
-// We only send offers to people who were already in the channel when we joined.
-// They only answer, which avoids both sides offering at once.
-async function connectToPeer(userId: string) {
-  const peer = createPeer(userId)
-
-  try {
-    const offer = await peer.connection.createOffer()
-    await peer.connection.setLocalDescription(offer)
-    sendSignal(userId, { type: 'offer', sdp: offer.sdp ?? '' })
-  } catch (error) {
-    console.error('Failed to create voice offer:', error)
-    removePeer(userId)
-  }
+// We only start the conversation with people who were already in the channel
+// when we joined. Adding our tracks makes the browser fire negotiationneeded,
+// which sends the offer.
+function connectToPeer(userId: string) {
+  addLocalTracks(createPeer(userId))
 }
 
 async function handleSignal({ channelId, from, data }: SignalEvent) {
   if (channelId !== currentChannelId) return
 
   try {
-    if (data.type === 'offer') {
-      // Create the peer before any await so early candidates have somewhere to wait.
-      const peer = peers.get(from) ?? createPeer(from)
+    if (data.type === 'candidate') {
+      const existing = peers.get(from)
+      if (!existing) return
 
-      await peer.connection.setRemoteDescription({ type: 'offer', sdp: data.sdp })
-      await flushCandidates(peer)
+      if (!existing.connection.remoteDescription) {
+        existing.pendingCandidates.push(data.candidate)
+        return
+      }
 
-      const answer = await peer.connection.createAnswer()
-      await peer.connection.setLocalDescription(answer)
-      sendSignal(from, { type: 'answer', sdp: answer.sdp ?? '' })
+      try {
+        await existing.connection.addIceCandidate(data.candidate)
+      } catch (error) {
+        if (!existing.ignoreOffer) throw error
+      }
       return
     }
 
-    const peer = peers.get(from)
+    // Offers may create a peer; an answer only makes sense for someone we offered to.
+    // The peer is created before any await so early candidates have somewhere to wait.
+    const peer = peers.get(from) ?? (data.type === 'offer' ? createPeer(from) : null)
     if (!peer) return
 
-    if (data.type === 'answer') {
-      await peer.connection.setRemoteDescription({ type: 'answer', sdp: data.sdp })
-      await flushCandidates(peer)
-      return
-    }
+    const { connection } = peer
+    const collision =
+      data.type === 'offer' && (peer.makingOffer || connection.signalingState !== 'stable')
 
-    if (peer.connection.remoteDescription) {
-      await peer.connection.addIceCandidate(data.candidate)
-    } else {
-      peer.pendingCandidates.push(data.candidate)
+    // On a collision the impolite side keeps its own offer and drops the incoming one.
+    peer.ignoreOffer = collision && !peer.polite
+    if (peer.ignoreOffer) return
+
+    // For the polite side this also rolls back its own pending offer.
+    await connection.setRemoteDescription({ type: data.type, sdp: data.sdp })
+    await flushCandidates(peer)
+
+    if (data.type === 'offer') {
+      // Added after the offer is applied so the browser reuses its m-lines
+      // instead of asking for a second negotiation.
+      addLocalTracks(peer)
+      await connection.setLocalDescription()
+      sendSignal(from, { type: 'answer', sdp: connection.localDescription?.sdp ?? '' })
     }
   } catch (error) {
     console.error('Failed to handle voice signal:', error)
