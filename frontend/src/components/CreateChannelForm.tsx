@@ -4,6 +4,7 @@ import Input from './Input'
 import Button from './Button'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
+import type { ChannelType } from '../types/channel'
 import styles from '../styles/components/CreateChannelForm.module.css'
 
 interface CreateChannelFormProps {
@@ -11,10 +12,16 @@ interface CreateChannelFormProps {
   onClose: () => void
 }
 
+const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
+  { value: 'text', label: '# Text' },
+  { value: 'voice', label: '🔊 Voice' },
+]
+
 export default function CreateChannelForm({ communityId, onClose }: CreateChannelFormProps) {
   const createChannel = useChannelStore((s) => s.createChannel)
 
   const [name, setName] = useState('')
+  const [type, setType] = useState<ChannelType>('text')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -35,7 +42,7 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
     setSubmitting(true)
 
     try {
-      await createChannel(communityId, { name: trimmed })
+      await createChannel(communityId, { name: trimmed, type })
       onClose()
     } catch (err) {
       const { message, fieldErrors } = getApiError(err)
@@ -47,10 +54,25 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <fieldset className={styles.types}>
+        <legend className={styles.legend}>Channel type</legend>
+        {TYPE_OPTIONS.map((option) => (
+          <label key={option.value} className={styles.typeOption}>
+            <input
+              type="radio"
+              name="type"
+              value={option.value}
+              checked={type === option.value}
+              onChange={() => setType(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </fieldset>
       <Input
         label="Channel name"
         name="name"
-        placeholder="e.g. announcements"
+        placeholder={type === 'voice' ? 'e.g. lounge' : 'e.g. announcements'}
         value={name}
         onChange={handleChange}
         error={error}

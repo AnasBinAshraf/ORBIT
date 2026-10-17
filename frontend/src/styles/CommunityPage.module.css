@@ -216,3 +216,12 @@
 .navLinkActive {
   background: var(--color-border);
 }
+
+.voiceHeader {
+  margin-top: var(--space-6);
+}
+
+.voiceChannel {
+  color: var(--color-text-muted);
+  cursor: default;
+}
