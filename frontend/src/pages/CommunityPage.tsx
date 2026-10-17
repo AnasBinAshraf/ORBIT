@@ -42,7 +42,9 @@ export default function CommunityPage() {
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
   const isOwner = community?.role === 'owner'
-  const activeChannel = channels.find((c) => c._id === channelId)
+  const textChannels = channels.filter((c) => c.type !== 'voice')
+  const voiceChannels = channels.filter((c) => c.type === 'voice')
+  const activeChannel = textChannels.find((c) => c._id === channelId)
 
   useEffect(() => {
     if (communityId) fetchChannels(communityId)
@@ -55,10 +57,12 @@ export default function CommunityPage() {
   useEffect(() => {
     if (!communityId || isLoading || channels.length === 0) return
     if (channelsCommunityId !== communityId) return
-    if (channels.some((c) => c._id === channelId)) return
+    const firstText = channels.find((c) => c.type !== 'voice')
+    if (!firstText) return
+    if (channels.some((c) => c._id === channelId && c.type !== 'voice')) return
     if (isActivityView) return
 
-    navigate(`/communities/${communityId}/channels/${channels[0]._id}`, { replace: true })
+    navigate(`/communities/${communityId}/channels/${firstText._id}`, { replace: true })
   }, [isActivityView,communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
@@ -154,7 +158,7 @@ export default function CommunityPage() {
         )}
 
         <ul className={styles.channelList}>
-          {channels.map((channel) => {
+          {textChannels.map((channel) => {
             const isActive = channel._id === channelId
 
             return (
@@ -171,7 +175,7 @@ export default function CommunityPage() {
                   {channel.name}
                   <UnreadBadge count={isActive ? 0 : channel.unreadCount} />
                 </Link>
-                {canManage && channels.length > 1 && (
+                {canManage && textChannels.length > 1 && (
                   <button
                     type="button"
                     className={styles.deleteButton}
@@ -185,7 +189,38 @@ export default function CommunityPage() {
             )
           })}
         </ul>
-
+                {voiceChannels.length > 0 && (
+          <>
+            <div className={`${styles.sectionHeader} ${styles.voiceHeader}`}>
+              <h2 className={styles.sectionLabel}>Voice</h2>
+            </div>
+            <ul className={styles.channelList}>
+              {voiceChannels.map((channel) => (
+                <li key={channel._id} className={styles.channel}>
+                  <span
+                    className={`${styles.channelLink} ${styles.voiceChannel}`}
+                    title="Joining voice arrives in the next update"
+                  >
+                    <span className={styles.hash} aria-hidden="true">
+                      🔊
+                    </span>
+                    {channel.name}
+                  </span>
+                  {canManage && (
+                    <button
+                      type="button"
+                      className={styles.deleteButton}
+                      onClick={() => handleDelete(channel)}
+                      aria-label={`Delete ${channel.name}`}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {communityId && (
           <Link
             to={`/communities/${communityId}/activity`}
