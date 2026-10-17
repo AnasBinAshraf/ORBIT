@@ -55,3 +55,14 @@ export const searchRateLimiter = rateLimit({
     message: 'Too many searches. Please slow down.',
   },
 });
+
+export const passwordRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many password attempts. Please try again later.',
+  },
+});

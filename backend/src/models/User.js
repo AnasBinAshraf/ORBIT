@@ -38,12 +38,18 @@ const userSchema = new mongoose.Schema(
       default: '',
       maxlength: 160,
     },
+        avatarPublicId: {
+      type: String,
+      default: '',
+      select: false,
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.avatarPublicId;
         delete ret.__v;
         return ret;
       },
