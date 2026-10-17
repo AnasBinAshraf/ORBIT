@@ -1,11 +1,9 @@
-
-
 export const MAX_VOICE_PARTICIPANTS = 6;
 
 const channels = new Map();
 
-function toPublic({ userId, username, displayName, avatar }) {
-  return { userId, username, displayName, avatar };
+function toPublic({ userId, username, displayName, avatar, video }) {
+  return { userId, username, displayName, avatar, video };
 }
 
 export function listParticipants(channelId) {
@@ -49,7 +47,19 @@ export function addParticipant(communityId, channelId, participant) {
     channels.set(channelId, entry);
   }
 
-  entry.participants.set(participant.userId, participant);
+  entry.participants.set(participant.userId, { video: null, ...participant });
+}
+
+// Records which video source (if any) a participant is sharing.
+// Returns the community id, or null if they are not in the channel.
+export function setVideo(channelId, userId, video) {
+  const entry = channels.get(channelId);
+  const participant = entry?.participants.get(userId);
+
+  if (!participant) return null;
+
+  participant.video = video;
+  return entry.communityId;
 }
 
 export function removeParticipant(channelId, userId) {
