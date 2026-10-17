@@ -11,6 +11,7 @@ import Button from './Button'
 import Avatar from './Avatar'
 import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
+import type { ProfileUpdate } from '../types/user'
 import styles from '../styles/components/MembersPanel.module.css'
 
 interface MembersPanelProps {
@@ -120,6 +121,24 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       socket.off('connect', reload)
     }
   }, [communityId])
+
+    useEffect(() => {
+    function patch({ user }: { user: ProfileUpdate }) {
+      setMembers((current) =>
+        current.map((m) =>
+          m.userId === user.userId
+            ? { ...m, displayName: user.displayName, avatar: user.avatar }
+            : m,
+        ),
+      )
+    }
+
+    socket.on('user:updated', patch)
+
+    return () => {
+      socket.off('user:updated', patch)
+    }
+  }, [])
 
   function handleRetry() {
     setError('')

@@ -6,3 +6,9 @@ export interface PublicProfile {
   bio: string
   createdAt: string
 }
+export interface ProfileUpdate {
+  userId: string
+  displayName: string
+  avatar: string
+  bio: string
+}
