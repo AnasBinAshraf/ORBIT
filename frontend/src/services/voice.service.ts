@@ -9,7 +9,8 @@ const RTC_CONFIG: RTCConfiguration = {
 }
 
 type SignalData =
-  | { type: 'offer' | 'answer'; sdp: string }
+  | { type: 'offer'; sdp: string }
+  | { type: 'answer'; sdp: string }
   | { type: 'candidate'; candidate: RTCIceCandidateInit }
 
 interface SignalEvent {
