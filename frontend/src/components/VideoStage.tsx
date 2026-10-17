@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDraggable } from '../hooks/useDraggable'
+import { useFullscreen } from '../hooks/useFullscreen'
 import { useAuthStore } from '../store/auth.store'
 import { useVoiceStore } from '../store/voice.store'
 import type { VoiceVideoSource } from '../types/voice'
@@ -51,7 +53,11 @@ export default function VideoStage() {
   const localStream = useVoiceStore((s) => s.localVideoStream)
   const remoteStreams = useVoiceStore((s) => s.remoteVideoStreams)
   const me = useAuthStore((s) => s.user?._id)
-  const [collapsed, setCollapsed] = useState(false)
+
+  const stageRef = useRef<HTMLElement>(null)
+  const [minimized, setMinimized] = useState(false)
+  const { position, dragProps } = useDraggable(stageRef)
+  const { isFullscreen, supported, toggleFullscreen } = useFullscreen(stageRef)
 
   if (status !== 'connected' || !channelId) return null
 
@@ -83,20 +89,42 @@ export default function VideoStage() {
 
   if (tiles.length === 0) return null
 
+  // Full screen always shows the videos; minimizing only applies to the floating window.
+  const collapsed = minimized && !isFullscreen
+  const stageClass = collapsed ? `${styles.stage} ${styles.minimized}` : styles.stage
+  // The stored position only applies to the floating window, not to full screen.
+  const stageStyle =
+    position && !isFullscreen ? { left: position.x, top: position.y, right: 'auto' } : undefined
+
   return (
-    <section className={styles.stage} aria-label="Video">
-      <header className={styles.header}>
+    <section ref={stageRef} className={stageClass} style={stageStyle} aria-label="Video">
+      <header
+        className={styles.header}
+        title={isFullscreen ? undefined : 'Drag to move'}
+        tabIndex={isFullscreen ? undefined : 0}
+        {...(isFullscreen ? {} : dragProps)}
+      >
         <h2 className={styles.title}>
           {channelName} · {tiles.length === 1 ? '1 video' : `${tiles.length} videos`}
         </h2>
-        <button
-          type="button"
-          className={styles.toggle}
-          onClick={() => setCollapsed((value) => !value)}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? 'Show' : 'Hide'}
-        </button>
+
+        <div className={styles.actions}>
+          {!isFullscreen && (
+            <button
+              type="button"
+              className={styles.control}
+              onClick={() => setMinimized((value) => !value)}
+              aria-expanded={!minimized}
+            >
+              {minimized ? 'Expand' : 'Minimize'}
+            </button>
+          )}
+          {supported && (
+            <button type="button" className={styles.control} onClick={toggleFullscreen}>
+              {isFullscreen ? 'Exit full screen' : 'Full screen'}
+            </button>
+          )}
+        </div>
       </header>
 
       {!collapsed && (
