@@ -8,6 +8,7 @@ import conversationRoutes from './routes/conversation.routes.js';
 import communityRoutes from './routes/community.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import searchRoutes from './routes/search.routes.js';
+import userRoutes from './routes/user.routes.js';
 import { protect } from './middleware/protect.js';
 import { requireMember } from './middleware/requireMember.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -24,6 +25,7 @@ app.use('/api/communities/:communityId/search', protect, requireMember, searchRo
 app.use('/api/communities', communityRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/users', protect, userRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -9,6 +9,7 @@ import { useConversationStore } from '../store/conversation.store'
 import styles from '../styles/Dashboard.module.css'
 import UnreadBadge from '../components/UnreadBadge'
 import NotificationBell from '../components/NotificationBell'
+import Avatar from '../components/Avatar'
 
 type FormMode = 'create' | 'join' | null
 
@@ -50,7 +51,14 @@ export default function Dashboard() {
           <p className={styles.greeting}>Welcome back,</p>
           <h1 className={styles.name}>{user?.displayName}</h1>
         </div>
-                <div className={styles.headerTools}>
+        <div className={styles.headerTools}>
+
+          <Link to={`/users/${user?._id}`} className={styles.profileLink} aria-label="Your profile">
+            <Avatar name={user?.displayName ?? ''} src={user?.avatar} size="md" />
+          </Link>
+          <Link to="/settings" className={styles.settingsLink}>
+            Settings
+          </Link>
           <NotificationBell />
           <div className={styles.headerAction}>
             <Button type="button" variant="ghost" onClick={handleLogout}>

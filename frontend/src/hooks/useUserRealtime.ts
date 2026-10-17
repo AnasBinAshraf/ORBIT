@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import { socket } from '../services/socket'
+import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
+import { useMessageStore } from '../store/message.store'
 import type { Community } from '../types/community'
 import type { Conversation } from '../types/conversation'
+import type { ProfileUpdate } from '../types/user'
 import { useChannelStore } from '../store/channel.store'
 
 export function useUserRealtime() {
@@ -34,6 +37,24 @@ export function useUserRealtime() {
       useCommunityStore.getState().bumpUnread(communityId)
     }
 
+    function handleUserUpdated({ user }: { user: ProfileUpdate }) {
+      const auth = useAuthStore.getState()
+
+      if (auth.user?._id === user.userId) {
+        auth.setUser({
+          ...auth.user,
+          displayName: user.displayName,
+          avatar: user.avatar,
+          bio: user.bio,
+        })
+      }
+
+      useMessageStore
+        .getState()
+        .patchAuthor(user.userId, { displayName: user.displayName, avatar: user.avatar })
+      useConversationStore.getState().patchPartner(user.userId, user.displayName)
+    }
+
     function handleConnect() {
       useCommunityStore.getState().fetchCommunities()
       useConversationStore.getState().fetchConversations()
@@ -43,6 +64,7 @@ export function useUserRealtime() {
     socket.on('community:removed', handleRemoved)
     socket.on('conversation:updated', handleConversationUpdated)
     socket.on('channel:activity', handleChannelActivity)
+    socket.on('user:updated', handleUserUpdated)
     socket.on('connect', handleConnect)
 
     return () => {
@@ -50,6 +72,7 @@ export function useUserRealtime() {
       socket.off('community:removed', handleRemoved)
       socket.off('conversation:updated', handleConversationUpdated)
       socket.off('channel:activity', handleChannelActivity)
+      socket.off('user:updated', handleUserUpdated)
       socket.off('connect', handleConnect)
     }
   }, [])

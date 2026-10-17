@@ -21,6 +21,7 @@ interface AuthState {
   register: (payload: RegisterPayload) => Promise<void>
   checkAuth: () => Promise<void>
   logout: () => void
+  setUser: (user: User) => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -87,6 +88,9 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           isCheckingAuth: false,
         })
+      },
+            setUser(user) {
+        set({ user })
       },
     }),
     {
