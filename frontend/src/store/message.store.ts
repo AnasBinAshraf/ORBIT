@@ -7,23 +7,45 @@ interface MessageState {
   scopeId: string | null
   basePath: string | null
   messages: Message[]
+  // Older messages exist above the first loaded one.
   hasMore: boolean
+  // Newer messages exist below the last loaded one (we jumped into the middle of history).
+  hasNewer: boolean
+  // The message a search result pointed at; shown highlighted until it is cleared.
+  focusId: string | null
   isLoading: boolean
   isLoadingOlder: boolean
+  isLoadingNewer: boolean
   error: string
   fetchMessages: (scope: MessageScope) => Promise<void>
+  fetchAround: (scope: MessageScope, messageId: string) => Promise<void>
   loadOlder: () => Promise<void>
+  loadNewer: () => Promise<void>
   sendMessage: (scope: MessageScope, content: string) => Promise<void>
   sendAttachment: (scope: MessageScope, file: File, content: string) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
-  deleteMessage: (scope: MessageScope, messageId:string) => Promise<void>
+  deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   toggleReaction: (scope: MessageScope, messageId: string, emoji: string) => Promise<void>
   receiveNew: (message: Message) => void
   receiveEdit: (message: Message) => void
   receiveDelete: (scopeId: string, messageId: string) => void
   receiveReaction: (scopeId: string, messageId: string, reactions: Reaction[]) => void
+  clearFocus: () => void
   reset: () => void
 }
+
+const emptyList = {
+  messages: [] as Message[],
+  hasMore: false,
+  hasNewer: false,
+  focusId: null as string | null,
+  isLoading: false,
+  isLoadingOlder: false,
+  isLoadingNewer: false,
+  error: '',
+}
+
+let latestRequest = 0
 
 // A message belongs to exactly one place: a channel or a conversation.
 function getScopeId(message: Message) {
@@ -33,50 +55,89 @@ function getScopeId(message: Message) {
 export const useMessageStore = create<MessageState>()((set, get) => ({
   scopeId: null,
   basePath: null,
-  messages: [],
-  hasMore: false,
-  isLoading: false,
-  isLoadingOlder: false,
-  error: '',
+  ...emptyList,
 
   async fetchMessages(scope) {
-    set({
-      scopeId: scope.id,
-      basePath: scope.basePath,
-      messages: [],
-      hasMore: false,
-      isLoading: true,
-      isLoadingOlder: false,
-      error: '',
-    })
+    const request = ++latestRequest
+    set({ scopeId: scope.id, basePath: scope.basePath, ...emptyList, isLoading: true })
 
     try {
       const page = await messageService.getMessages(scope.basePath)
-      if (get().scopeId !== scope.id) return
+      if (request !== latestRequest) return
       set({ messages: [...page.messages].reverse(), hasMore: page.hasMore, isLoading: false })
     } catch (error) {
-      if (get().scopeId !== scope.id) return
+      if (request !== latestRequest) return
+      set({ error: getApiError(error).message, isLoading: false })
+    }
+  },
+
+  // Opens the history around one message (used when jumping to a search result).
+  async fetchAround(scope, messageId) {
+    const request = ++latestRequest
+    set({ scopeId: scope.id, basePath: scope.basePath, ...emptyList, isLoading: true })
+
+    try {
+      const page = await messageService.getMessagesAround(scope.basePath, messageId)
+      if (request !== latestRequest) return
+      set({
+        messages: [...page.messages].reverse(),
+        hasMore: page.hasMore,
+        hasNewer: page.hasNewer ?? false,
+        focusId: messageId,
+        isLoading: false,
+      })
+    } catch (error) {
+      if (request !== latestRequest) return
       set({ error: getApiError(error).message, isLoading: false })
     }
   },
 
   async loadOlder() {
-    const { scopeId, basePath, messages, hasMore,isLoadingOlder } = get()
+    const { scopeId, basePath, messages, hasMore, isLoadingOlder } = get()
     if (!scopeId || !basePath || !hasMore || isLoadingOlder || messages.length === 0) return
 
+    const request = latestRequest
     set({ isLoadingOlder: true, error: '' })
 
     try {
       const page = await messageService.getMessages(basePath, messages[0]._id)
-      if (get().scopeId !== scopeId) return
+      if (request !== latestRequest) return
       set((state) => ({
         messages: [...[...page.messages].reverse(), ...state.messages],
         hasMore: page.hasMore,
         isLoadingOlder: false,
       }))
     } catch (error) {
-      if (get().scopeId !== scopeId) return
+      if (request !== latestRequest) return
       set({ error: getApiError(error).message, isLoadingOlder: false })
+    }
+  },
+
+  // The other direction: only used after jumping into the middle of history.
+  async loadNewer() {
+    const { scopeId, basePath, messages, hasNewer, isLoadingNewer } = get()
+    const last = messages[messages.length - 1]
+    if (!scopeId || !basePath || !hasNewer || isLoadingNewer || !last) return
+
+    const request = latestRequest
+    set({ isLoadingNewer: true, error: '' })
+
+    try {
+      const page = await messageService.getMessagesAfter(basePath, last._id)
+      if (request !== latestRequest) return
+      set((state) => {
+        const known = new Set(state.messages.map((m) => m._id))
+        const fresh = [...page.messages].reverse().filter((m) => !known.has(m._id))
+
+        return {
+          messages: [...state.messages, ...fresh],
+          hasNewer: page.hasNewer ?? false,
+          isLoadingNewer: false,
+        }
+      })
+    } catch (error) {
+      if (request !== latestRequest) return
+      set({ error: getApiError(error).message, isLoadingNewer: false })
     }
   },
 
@@ -84,6 +145,13 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     const message = await messageService.sendMessage(scope.basePath, content)
 
     if (get().scopeId !== scope.id) return
+
+    // Appending here would leave a gap in old history, so show the latest page instead.
+    if (get().hasNewer) {
+      await get().fetchMessages(scope)
+      return
+    }
+
     set((state) =>
       state.messages.some((m) => m._id === message._id)
         ? state
@@ -95,6 +163,12 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     const message = await messageService.sendAttachment(scope.basePath, file, content)
 
     if (get().scopeId !== scope.id) return
+
+    if (get().hasNewer) {
+      await get().fetchMessages(scope)
+      return
+    }
+
     set((state) =>
       state.messages.some((m) => m._id === message._id)
         ? state
@@ -128,7 +202,10 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     const target = getScopeId(message)
 
     set((state) =>
-      !target || state.scopeId !== target || state.messages.some((m) => m._id === message._id)
+      !target ||
+      state.scopeId !== target ||
+      state.hasNewer ||
+      state.messages.some((m) => m._id === message._id)
         ? state
         : { messages: [...state.messages, message] },
     )
@@ -152,7 +229,6 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     )
   },
 
-  // Only the reactions change, so the rest of the message is left untouched.
   receiveReaction(scopeId, messageId, reactions) {
     set((state) =>
       state.scopeId !== scopeId
@@ -163,15 +239,12 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     )
   },
 
+  clearFocus() {
+    set({ focusId: null })
+  },
+
   reset() {
-    set({
-      scopeId: null,
-      basePath: null,
-      messages: [],
-      hasMore: false,
-      isLoading: false,
-      isLoadingOlder: false,
-      error: '',
-    })
+    latestRequest++
+    set({ scopeId: null, basePath: null, ...emptyList })
   },
 }))

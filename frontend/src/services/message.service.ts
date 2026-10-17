@@ -63,3 +63,12 @@ export async function toggleReaction(
   })
   return data.message
 }
+export async function getMessagesAround(basePath: string, messageId: string): Promise<MessagePage> {
+  const { data } = await api.get<MessagePage>(basePath, { params: { around: messageId } })
+  return data
+}
+
+export async function getMessagesAfter(basePath: string, messageId: string): Promise<MessagePage> {
+  const { data } = await api.get<MessagePage>(basePath, { params: { after: messageId } })
+  return data
+}
