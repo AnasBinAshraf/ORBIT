@@ -11,15 +11,18 @@ import {
   listCommunityVoice,
   listParticipants,
   removeParticipant,
+  setVideo,
 } from './voice.state.js';
 
 const SIGNAL_TYPES = new Set(['offer', 'answer', 'candidate']);
-const MAX_SIGNAL_BYTES = 16 * 1024;
+const VIDEO_SOURCES = new Set(['camera', 'screen']);
+// Video SDPs are much larger than audio-only ones.
+const MAX_SIGNAL_BYTES = 64 * 1024;
 
 function isValidSignal(data) {
   if (!data || typeof data !== 'object' || !SIGNAL_TYPES.has(data.type)) return false;
 
-  return JSON.stringify(data).length <= MAX_SIGNAL_BYTES;
+  return Buffer.byteLength(JSON.stringify(data)) <= MAX_SIGNAL_BYTES;
 }
 
 // Keeps every open sidebar in this community up to date.
@@ -120,6 +123,7 @@ export function registerVoiceHandlers(io, socket) {
           username: user.username,
           displayName: user.displayName,
           avatar: user.avatar,
+          video: null,
         },
       });
       announceParticipants(io, communityId, channelId);
@@ -157,6 +161,29 @@ export function registerVoiceHandlers(io, socket) {
     }
 
     io.to(target.socketId).emit('voice:signal', { channelId, from: userId, data });
+    reply(ack, { ok: true });
+  });
+
+  // A participant turned their camera or screen share on or off.
+  socket.on('voice:media-state', (payload, ack) => {
+    const { channelId, video } = payload ?? {};
+
+    if (!channelId || socket.data.voiceChannelId !== channelId) {
+      return reply(ack, { ok: false, error: 'You are not in this voice channel' });
+    }
+
+    if (video !== null && !VIDEO_SOURCES.has(video)) {
+      return reply(ack, { ok: false, error: 'Invalid media state' });
+    }
+
+    const communityId = setVideo(channelId, userId, video);
+
+    if (!communityId) {
+      return reply(ack, { ok: false, error: 'You are not in this voice channel' });
+    }
+
+    socket.to(voiceRoom(channelId)).emit('voice:media-state', { channelId, userId, video });
+    announceParticipants(io, communityId, channelId);
     reply(ack, { ok: true });
   });
 

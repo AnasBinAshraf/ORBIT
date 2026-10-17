@@ -1,5 +1,10 @@
 import { create } from 'zustand'
-import type { VoiceChannelSnapshot, VoiceParticipant, VoiceStatus } from '../types/voice'
+import type {
+  VoiceChannelSnapshot,
+  VoiceParticipant,
+  VoiceStatus,
+  VoiceVideoSource,
+} from '../types/voice'
 
 interface VoiceState {
   // channelId -> people currently inside (everyone in the open community)
@@ -9,15 +14,27 @@ interface VoiceState {
   activeChannelId: string | null
   activeChannelName: string
   muted: boolean
-  //userId -> loudness level 1 to 3. Missing means silent.
+  // userId -> loudness level 1 to 3. Missing means silent.
   speaking: Record<string, number>
+  // What we are sharing right now, and the stream behind our own preview.
+  video: VoiceVideoSource | null
+  localVideoStream: MediaStream | null
+  // userId -> incoming video. participants[].video decides whether it is shown.
+  remoteVideoStreams: Record<string, MediaStream>
   error: string
   syncParticipants: (channels: VoiceChannelSnapshot[]) => void
   setParticipants: (channelId: string, participants: VoiceParticipant[]) => void
+  setParticipantVideo: (
+    channelId: string,
+    userId: string,
+    video: VoiceVideoSource | null,
+  ) => void
   startConnecting: (communityId: string, channelId: string, channelName: string) => void
   setConnected: () => void
   setMuted: (muted: boolean) => void
   setSpeaking: (userId: string, level: number) => void
+  setLocalVideo: (video: VoiceVideoSource | null, stream: MediaStream | null) => void
+  setRemoteVideo: (userId: string, stream: MediaStream | null) => void
   setError: (error: string) => void
   endSession: () => void
   reset: () => void
@@ -30,6 +47,9 @@ const idleSession = {
   activeChannelName: '',
   muted: false,
   speaking: {} as Record<string, number>,
+  video: null as VoiceVideoSource | null,
+  localVideoStream: null as MediaStream | null,
+  remoteVideoStreams: {} as Record<string, MediaStream>,
 }
 
 export const useVoiceStore = create<VoiceState>()((set) => ({
@@ -54,6 +74,21 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
     })
   },
 
+  setParticipantVideo(channelId, userId, video) {
+    set((state) => {
+      const people = state.participants[channelId]
+
+      if (!people) return state
+
+      return {
+        participants: {
+          ...state.participants,
+          [channelId]: people.map((p) => (p.userId === userId ? { ...p, video } : p)),
+        },
+      }
+    })
+  },
+
   startConnecting(communityId, channelId, channelName) {
     set({
       status: 'connecting',
@@ -73,7 +108,7 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
     set({ muted })
   },
 
-    setSpeaking(userId, level) {
+  setSpeaking(userId, level) {
     set((state) => {
       const next = { ...state.speaking }
 
@@ -81,6 +116,21 @@ export const useVoiceStore = create<VoiceState>()((set) => ({
       else next[userId] = level
 
       return { speaking: next }
+    })
+  },
+
+  setLocalVideo(video, stream) {
+    set({ video, localVideoStream: stream })
+  },
+
+  setRemoteVideo(userId, stream) {
+    set((state) => {
+      const next = { ...state.remoteVideoStreams }
+
+      if (stream) next[userId] = stream
+      else delete next[userId]
+
+      return { remoteVideoStreams: next }
     })
   },
 
