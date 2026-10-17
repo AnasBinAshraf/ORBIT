@@ -1,0 +1,72 @@
+
+
+export const MAX_VOICE_PARTICIPANTS = 6;
+
+const channels = new Map();
+
+function toPublic({ userId, username, displayName, avatar }) {
+  return { userId, username, displayName, avatar };
+}
+
+export function listParticipants(channelId) {
+  const entry = channels.get(channelId);
+  return entry ? [...entry.participants.values()].map(toPublic) : [];
+}
+
+export function listCommunityVoice(communityId) {
+  const result = [];
+
+  for (const [channelId, entry] of channels) {
+    if (entry.communityId === communityId) {
+      result.push({ channelId, participants: listParticipants(channelId) });
+    }
+  }
+
+  return result;
+}
+
+export function getParticipant(channelId, userId) {
+  return channels.get(channelId)?.participants.get(userId) ?? null;
+}
+
+export function findChannelOfUser(userId) {
+  for (const [channelId, entry] of channels) {
+    if (entry.participants.has(userId)) return channelId;
+  }
+
+  return null;
+}
+
+export function isFull(channelId) {
+  return (channels.get(channelId)?.participants.size ?? 0) >= MAX_VOICE_PARTICIPANTS;
+}
+
+export function addParticipant(communityId, channelId, participant) {
+  let entry = channels.get(channelId);
+
+  if (!entry) {
+    entry = { communityId, participants: new Map() };
+    channels.set(channelId, entry);
+  }
+
+  entry.participants.set(participant.userId, participant);
+}
+
+export function removeParticipant(channelId, userId) {
+  const entry = channels.get(channelId);
+
+  if (!entry || !entry.participants.delete(userId)) return null;
+
+  if (entry.participants.size === 0) channels.delete(channelId);
+
+  return entry.communityId;
+}
+
+export function dropChannel(channelId) {
+  const entry = channels.get(channelId);
+
+  if (!entry) return null;
+
+  channels.delete(channelId);
+  return entry.communityId;
+}

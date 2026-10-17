@@ -1,0 +1,164 @@
+import Channel from '../models/Channel.js';
+import CommunityMember from '../models/CommunityMember.js';
+import User from '../models/User.js';
+import { isId, reply } from './helpers.js';
+import { communityRoom, voiceRoom } from './rooms.js';
+import {
+  addParticipant,
+  findChannelOfUser,
+  getParticipant,
+  isFull,
+  listCommunityVoice,
+  listParticipants,
+  removeParticipant,
+} from './voice.state.js';
+
+const SIGNAL_TYPES = new Set(['offer', 'answer', 'candidate']);
+const MAX_SIGNAL_BYTES = 16 * 1024;
+
+function isValidSignal(data) {
+  if (!data || typeof data !== 'object' || !SIGNAL_TYPES.has(data.type)) return false;
+
+  return JSON.stringify(data).length <= MAX_SIGNAL_BYTES;
+}
+
+// Keeps every open sidebar in this community up to date.
+function announceParticipants(io, communityId, channelId) {
+  io.to(communityRoom(communityId)).emit('voice:participants', {
+    communityId,
+    channelId,
+    participants: listParticipants(channelId),
+  });
+}
+
+function leaveVoice(io, socket) {
+  const channelId = socket.data.voiceChannelId;
+
+  if (!channelId) return;
+
+  socket.data.voiceChannelId = null;
+  socket.leave(voiceRoom(channelId));
+
+  const communityId = removeParticipant(channelId, socket.data.userId);
+
+  if (!communityId) return;
+
+  io.to(voiceRoom(channelId)).emit('voice:peer-left', {
+    channelId,
+    userId: socket.data.userId,
+  });
+  announceParticipants(io, communityId, channelId);
+}
+
+// Tells a socket who is already in voice in this community.
+export function sendVoiceSync(socket, communityId) {
+  socket.emit('voice:sync', {
+    communityId: String(communityId),
+    channels: listCommunityVoice(String(communityId)),
+  });
+}
+
+export function registerVoiceHandlers(io, socket) {
+  const { userId } = socket.data;
+
+  socket.on('voice:join', async (payload, ack) => {
+    try {
+      const { communityId, channelId } = payload ?? {};
+
+      if (!isId(communityId) || !isId(channelId)) {
+        return reply(ack, { ok: false, error: 'Channel not found' });
+      }
+
+      const [membership, channel, user] = await Promise.all([
+        CommunityMember.exists({ community: communityId, user: userId }),
+        Channel.exists({ _id: channelId, community: communityId, type: 'voice' }),
+        User.findById(userId).select('username displayName avatar'),
+      ]);
+
+      if (!membership || !channel || !user) {
+        return reply(ack, { ok: false, error: 'Channel not found' });
+      }
+
+      // Switching channels from this socket: leave the old one first.
+      if (socket.data.voiceChannelId && socket.data.voiceChannelId !== channelId) {
+        leaveVoice(io, socket);
+      }
+
+      // Joining again from the same socket is harmless.
+      if (socket.data.voiceChannelId === channelId) {
+        const peers = listParticipants(channelId).filter((p) => p.userId !== userId);
+        return reply(ack, { ok: true, peers });
+      }
+
+      if (findChannelOfUser(userId)) {
+        return reply(ack, {
+          ok: false,
+          error: 'You are already in a voice channel on another tab or device',
+        });
+      }
+
+      if (isFull(channelId)) {
+        return reply(ack, { ok: false, error: 'This voice channel is full' });
+      }
+
+      const peers = listParticipants(channelId);
+
+      addParticipant(communityId, channelId, {
+        userId,
+        socketId: socket.id,
+        username: user.username,
+        displayName: user.displayName,
+        avatar: user.avatar,
+      });
+      socket.data.voiceChannelId = channelId;
+      await socket.join(voiceRoom(channelId));
+
+      socket.to(voiceRoom(channelId)).emit('voice:peer-joined', {
+        channelId,
+        user: {
+          userId,
+          username: user.username,
+          displayName: user.displayName,
+          avatar: user.avatar,
+        },
+      });
+      announceParticipants(io, communityId, channelId);
+
+      reply(ack, { ok: true, peers });
+    } catch (error) {
+      console.error('voice:join failed:', error.message);
+      reply(ack, { ok: false, error: 'Something went wrong' });
+    }
+  });
+
+  socket.on('voice:leave', (payload, ack) => {
+    const { channelId } = payload ?? {};
+
+    if (channelId === socket.data.voiceChannelId) leaveVoice(io, socket);
+
+    reply(ack, { ok: true });
+  });
+
+  socket.on('voice:signal', (payload, ack) => {
+    const { channelId, to, data } = payload ?? {};
+
+    if (!channelId || socket.data.voiceChannelId !== channelId) {
+      return reply(ack, { ok: false, error: 'You are not in this voice channel' });
+    }
+
+    const target = typeof to === 'string' ? getParticipant(channelId, to) : null;
+
+    if (!target || target.userId === userId) {
+      return reply(ack, { ok: false, error: 'That person is not in this voice channel' });
+    }
+
+    if (!isValidSignal(data)) {
+      return reply(ack, { ok: false, error: 'Invalid signal' });
+    }
+
+    io.to(target.socketId).emit('voice:signal', { channelId, from: userId, data });
+    reply(ack, { ok: true });
+  });
+
+  socket.on('disconnect', () => leaveVoice(io, socket));
+}
