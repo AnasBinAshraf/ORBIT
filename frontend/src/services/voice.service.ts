@@ -1,6 +1,6 @@
 import { socket } from './socket'
 import { useVoiceStore } from '../store/voice.store'
-import type { VoiceParticipant } from '../types/voice'
+import type { VoiceParticipant, VoiceVideoSource } from '../types/voice'
 import { useAuthStore } from '../store/auth.store'
 import { stopWatchingAll, stopWatchingSpeaker, watchSpeaking } from './voiceActivity'
 
@@ -9,6 +9,14 @@ import { stopWatchingAll, stopWatchingSpeaker, watchSpeaking } from './voiceActi
 const RTC_CONFIG: RTCConfiguration = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
 }
+
+// Every viewer gets their own copy of our video (mesh), so keep it modest.
+const CAMERA_CONSTRAINTS: MediaTrackConstraints = {
+  width: { ideal: 960 },
+  height: { ideal: 540 },
+  frameRate: { ideal: 24 },
+}
+const SCREEN_CONSTRAINTS: MediaTrackConstraints = { frameRate: { ideal: 15 } }
 
 type SignalData =
   | { type: 'offer'; sdp: string }
@@ -19,6 +27,12 @@ interface SignalEvent {
   channelId: string
   from: string
   data: SignalData
+}
+
+interface MediaStateEvent {
+  channelId: string
+  userId: string
+  video: VoiceVideoSource | null
 }
 
 interface JoinResponse {
@@ -37,6 +51,8 @@ interface Peer {
   makingOffer: boolean
   ignoreOffer: boolean
   hasLocalTracks: boolean
+  // The slot that carries our camera or screen to this person.
+  video: RTCRtpTransceiver | null
 }
 
 export interface JoinOptions {
@@ -46,11 +62,15 @@ export interface JoinOptions {
 }
 
 let localStream: MediaStream | null = null
+let videoTrack: MediaStreamTrack | null = null
 let currentChannelId: string | null = null
 const peers = new Map<string, Peer>()
 
 // Bumped on every join/teardown so a slow join that was cancelled can tell.
 let attempt = 0
+
+// Blocks a second camera or screen request while the browser prompt is open.
+let startingVideo = false
 
 function store() {
   return useVoiceStore.getState()
@@ -85,6 +105,22 @@ function describeMicError(error: unknown) {
   return 'Could not start your microphone.'
 }
 
+function describeVideoError(error: unknown, source: VoiceVideoSource) {
+  const screen = source === 'screen'
+
+  if (error instanceof DOMException) {
+    if (error.name === 'NotAllowedError') {
+      return screen
+        ? 'Screen sharing was cancelled or blocked.'
+        : 'Camera access was blocked. Allow it in your browser and try again.'
+    }
+    if (error.name === 'NotFoundError') return 'No camera was found.'
+    if (error.name === 'NotReadableError') return 'Your camera is being used by another app.'
+  }
+
+  return screen ? 'Could not start screen sharing.' : 'Could not start your camera.'
+}
+
 function removePeer(userId: string) {
   const peer = peers.get(userId)
   if (!peer) return
@@ -95,6 +131,16 @@ function removePeer(userId: string) {
   peer.audio.srcObject = null
   peers.delete(userId)
   stopWatchingSpeaker(userId)
+  store().setRemoteVideo(userId, null)
+}
+
+function releaseVideoTrack() {
+  if (!videoTrack) return
+
+  // Detach first: stopping a track by hand must not look like the browser ending it.
+  videoTrack.onended = null
+  videoTrack.stop()
+  videoTrack = null
 }
 
 function teardown() {
@@ -104,6 +150,7 @@ function teardown() {
   stopWatchingAll()
   stopStream(localStream)
   localStream = null
+  releaseVideoTrack()
   currentChannelId = null
   store().endSession()
 }
@@ -114,8 +161,8 @@ function fail(message: string) {
 }
 
 // The browser fires negotiationneeded whenever tracks are added or removed.
-// Right now that only happens when we first connect to someone; camera and
-// screen share will trigger it mid-call later.
+// Right now that only happens when we first connect to someone, because the
+// video slot is created up front and later toggles don't need a new offer.
 async function negotiate(userId: string, peer: Peer) {
   const { connection } = peer
 
@@ -147,13 +194,20 @@ function createPeer(userId: string): Peer {
     makingOffer: false,
     ignoreOffer: false,
     hasLocalTracks: false,
+    video: null,
   }
 
   connection.onicecandidate = ({ candidate }) => {
     if (candidate) sendSignal(userId, { type: 'candidate', candidate: candidate.toJSON() })
   }
 
-  connection.ontrack = ({ streams }) => {
+  connection.ontrack = ({ track, streams }) => {
+    if (track.kind === 'video') {
+      // The video slot has no stream attached, so wrap the track ourselves.
+      store().setRemoteVideo(userId, streams[0] ?? new MediaStream([track]))
+      return
+    }
+
     audio.srcObject = streams[0]
     audio.play().catch(() => {})
     watchSpeaking(userId, streams[0])
@@ -169,6 +223,13 @@ function createPeer(userId: string): Peer {
   return peer
 }
 
+// Puts the video (if we are sharing) into one peer's video slot.
+function sendVideoTrack(peer: Peer, track: MediaStreamTrack | null) {
+  peer.video?.sender.replaceTrack(track).catch((error) => {
+    console.error('Failed to update video track:', error)
+  })
+}
+
 // Safe to call more than once; the tracks are only attached the first time.
 function addLocalTracks(peer: Peer) {
   const stream = localStream
@@ -177,6 +238,18 @@ function addLocalTracks(peer: Peer) {
 
   peer.hasLocalTracks = true
   stream.getTracks().forEach((track) => peer.connection.addTrack(track, stream))
+
+  // One video slot per peer, negotiated up front. When we are answering, the
+  // offer already contains it, so we reuse it instead of adding a second one.
+  const slot =
+    peer.connection.getTransceivers().find((t) => t.receiver.track.kind === 'video') ??
+    peer.connection.addTransceiver('video')
+
+  slot.direction = 'sendrecv'
+  peer.video = slot
+
+  // Someone joining mid-share needs to see what we are already sending.
+  if (videoTrack) sendVideoTrack(peer, videoTrack)
 }
 
 async function flushCandidates(peer: Peer) {
@@ -252,6 +325,14 @@ async function handleSignal({ channelId, from, data }: SignalEvent) {
 
 function handlePeerLeft({ channelId, userId }: { channelId: string; userId: string }) {
   if (channelId === currentChannelId) removePeer(userId)
+}
+
+// Reaches everyone in the call, even if they have left the community page and
+// no longer get the community-wide participant updates.
+function handleMediaState({ channelId, userId, video }: MediaStateEvent) {
+  if (channelId !== currentChannelId) return
+
+  store().setParticipantVideo(channelId, userId, video)
 }
 
 function handleClosed({ channelId }: { channelId: string }) {
@@ -355,19 +436,114 @@ function toggleMute() {
   store().setMuted(muted)
 }
 
+function captureVideo(source: VoiceVideoSource) {
+  if (source === 'screen') {
+    return navigator.mediaDevices.getDisplayMedia({ video: SCREEN_CONSTRAINTS, audio: false })
+  }
+
+  return navigator.mediaDevices.getUserMedia({ video: CAMERA_CONSTRAINTS })
+}
+
+async function announceVideo(channelId: string, video: VoiceVideoSource | null) {
+  try {
+    const response = await emitWithAck<{ ok: boolean }>('voice:media-state', {
+      channelId,
+      video,
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+// Makes this track the one every peer receives, replacing the previous one.
+function publishVideoTrack(track: MediaStreamTrack, source: VoiceVideoSource) {
+  releaseVideoTrack()
+  videoTrack = track
+
+  // The browser's "Stop sharing" button (or unplugging the camera) ends the track.
+  track.onended = () => {
+    if (videoTrack === track) stopVideo()
+  }
+
+  for (const peer of peers.values()) sendVideoTrack(peer, track)
+  store().setLocalVideo(source, new MediaStream([track]))
+}
+
+function stopVideo() {
+  if (!videoTrack) return
+
+  releaseVideoTrack()
+  for (const peer of peers.values()) sendVideoTrack(peer, null)
+  store().setLocalVideo(null, null)
+
+  if (currentChannelId && socket.connected) {
+    socket.emit('voice:media-state', { channelId: currentChannelId, video: null })
+  }
+}
+
+async function startVideo(source: VoiceVideoSource) {
+  const channelId = currentChannelId
+
+  if (startingVideo || store().status !== 'connected' || !channelId) return
+
+  startingVideo = true
+  const thisAttempt = attempt
+
+  try {
+    const stream = await captureVideo(source)
+    const [track] = stream.getVideoTracks()
+
+    // The call ended while the browser prompt was open.
+    if (thisAttempt !== attempt || !track) {
+      stopStream(stream)
+      return
+    }
+
+    publishVideoTrack(track, source)
+
+    const announced = await announceVideo(channelId, source)
+
+    if (!announced && thisAttempt === attempt) {
+      stopVideo()
+      store().setError('Could not share your video. Try again.')
+    }
+  } catch (error) {
+    if (thisAttempt === attempt) store().setError(describeVideoError(error, source))
+  } finally {
+    startingVideo = false
+  }
+}
+
+// Clicking the active source turns it off; clicking the other one switches to it.
+function toggleVideo(source: VoiceVideoSource) {
+  if (store().video === source) stopVideo()
+  else void startVideo(source)
+}
+
+function toggleCamera() {
+  toggleVideo('camera')
+}
+
+function toggleScreenShare() {
+  toggleVideo('screen')
+}
+
 // Called once from useVoiceRealtime. Returns the cleanup function.
 export function bindVoiceSocket() {
   socket.on('voice:signal', handleSignal)
   socket.on('voice:peer-left', handlePeerLeft)
+  socket.on('voice:media-state', handleMediaState)
   socket.on('voice:closed', handleClosed)
   socket.on('disconnect', handleDisconnect)
 
   return () => {
     socket.off('voice:signal', handleSignal)
     socket.off('voice:peer-left', handlePeerLeft)
+    socket.off('voice:media-state', handleMediaState)
     socket.off('voice:closed', handleClosed)
     socket.off('disconnect', handleDisconnect)
   }
 }
 
-export const voiceClient = { join, leave, toggleMute }
+export const voiceClient = { join, leave, toggleMute, toggleCamera, toggleScreenShare }
