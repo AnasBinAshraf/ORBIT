@@ -102,6 +102,7 @@ messageSchema.pre('validate', function () {
 
 messageSchema.index({ channel: 1, _id: -1 });
 messageSchema.index({ community: 1 });
+messageSchema.index({ community: 1, content: 'text' });
 messageSchema.index(
   { conversation: 1, _id: -1 },
   { partialFilterExpression: { conversation: { $exists: true } } },

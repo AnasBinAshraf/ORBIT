@@ -7,6 +7,9 @@ import authRoutes from './routes/auth.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
 import communityRoutes from './routes/community.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import searchRoutes from './routes/search.routes.js';
+import { protect } from './middleware/protect.js';
+import { requireMember } from './middleware/requireMember.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -17,6 +20,7 @@ app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/communities/:communityId/search', protect, requireMember, searchRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/notifications', notificationRoutes);

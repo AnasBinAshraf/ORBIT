@@ -19,8 +19,8 @@ import {
 } from '../sockets/notification.events.js';
 
 export async function list(req, res) {
-  const { before, limit } = req.query;
-  const result = await getMessages(req.channel._id, { before, limit });
+  const { before, after, around, limit } = req.query;
+  const result = await getMessages(req.channel._id, { before, after, around, limit });
 
   res.json(result);
 }
