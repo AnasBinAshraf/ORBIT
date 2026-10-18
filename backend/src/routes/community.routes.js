@@ -12,6 +12,7 @@ import {
   joinCommunitySchema,
   transferOwnershipSchema,
   changeRoleSchema,
+  banMemberSchema,
 } from '../validators/community.validator.js';
 import {
   create,
@@ -24,6 +25,7 @@ import {
   listMembers,
   changeRole,
 } from '../controllers/community.controller.js';
+import { kick, ban, showBans, unban } from '../controllers/moderation.controller.js';
 
 const router = Router();
 
@@ -64,6 +66,30 @@ router.patch(
   requireRole('owner'),
   validate(changeRoleSchema),
   changeRole,
+);
+
+router.delete(
+  '/:communityId/members/:userId',
+  requireMember,
+  requirePermission('member:kick'),
+  kick,
+);
+
+router.post(
+  '/:communityId/bans',
+  requireMember,
+  requirePermission('member:ban'),
+  validate(banMemberSchema),
+  ban,
+);
+
+router.get('/:communityId/bans', requireMember, requirePermission('member:ban'), showBans);
+
+router.delete(
+  '/:communityId/bans/:userId',
+  requireMember,
+  requirePermission('member:ban'),
+  unban,
 );
 
 router.delete('/:communityId', requireMember, requireRole('owner'), remove);

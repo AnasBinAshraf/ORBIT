@@ -5,6 +5,9 @@ export type ActivityType =
   | 'ownership_transferred'
   | 'channel_created'
   | 'channel_deleted'
+  | 'member_kicked'
+  | 'member_banned'
+  | 'member_unbanned'
 
 export interface ActivityPerson {
   userId: string

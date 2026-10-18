@@ -1,0 +1,42 @@
+import { kickMember, banMember, listBans, unbanMember } from '../services/moderation.service.js';
+import { evictMember } from '../sockets/eviction.js';
+import { logActivity } from '../utils/logActivity.js';
+
+export async function kick(req, res) {
+  const { communityId, userId } = req.params;
+
+  await kickMember(communityId, req.membership, userId);
+  await evictMember(communityId, userId);
+  await logActivity(communityId, 'member_kicked', req.user.id, { targetId: userId });
+
+  res.status(204).send();
+}
+
+export async function ban(req, res) {
+  const { communityId } = req.params;
+  const { userId, reason } = req.body;
+
+  await banMember(communityId, req.membership, userId, reason);
+  await evictMember(communityId, userId);
+  await logActivity(communityId, 'member_banned', req.user.id, {
+    targetId: userId,
+    ...(reason && { meta: { reason } }),
+  });
+
+  res.status(204).send();
+}
+
+export async function showBans(req, res) {
+  const bans = await listBans(req.params.communityId);
+
+  res.json({ bans });
+}
+
+export async function unban(req, res) {
+  const { communityId, userId } = req.params;
+
+  await unbanMember(communityId, userId);
+  await logActivity(communityId, 'member_unbanned', req.user.id, { targetId: userId });
+
+  res.status(204).send();
+}

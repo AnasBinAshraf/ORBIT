@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePresenceStore } from '../store/presence.store'
-import { changeMemberRole, getMembers } from '../services/community.service'
+import {
+  banMember,
+  changeMemberRole,
+  getMembers,
+  kickMember,
+} from '../services/community.service'
 import { startConversation } from '../services/conversation.service'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
+import { canBan, canKick, canViewBans } from '../utils/permissions'
 import Button from './Button'
 import Avatar from './Avatar'
+import BannedList from './BannedList'
 import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import type { ProfileUpdate } from '../types/user'
@@ -16,7 +23,7 @@ import styles from '../styles/components/MembersPanel.module.css'
 
 interface MembersPanelProps {
   communityId: string
-  isOwner: boolean
+  role: CommunityRole
 }
 
 const ROLE_LABELS: Record<CommunityRole, string> = {
@@ -40,7 +47,7 @@ function getName(member: CommunityMember) {
   return member.displayName || member.username
 }
 
-export default function MembersPanel({ communityId, isOwner }: MembersPanelProps) {
+export default function MembersPanel({ communityId, role }: MembersPanelProps) {
   const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?._id)
   const transferOwnership = useCommunityStore((s) => s.transferOwnership)
@@ -55,6 +62,9 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
   const [messagingUserId, setMessagingUserId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
+  const [banTargetId, setBanTargetId] = useState<string | null>(null)
+  const [banReason, setBanReason] = useState('')
+  const [banVersion, setBanVersion] = useState(0)
 
   const online = usePresenceStore((s) => s.online)
 
@@ -103,6 +113,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       if (id !== communityId) return
       setMembers((current) => current.filter((m) => m.userId !== userId))
       setOpenUserId((open) => (open === userId ? null : open))
+      setBanTargetId((target) => (target === userId ? null : target))
     }
 
     function reload() {
@@ -122,7 +133,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     }
   }, [communityId])
 
-    useEffect(() => {
+  useEffect(() => {
     function patch({ user }: { user: ProfileUpdate }) {
       setMembers((current) =>
         current.map((m) =>
@@ -148,6 +159,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
 
   function toggleMenu(userId: string) {
     setActionError('')
+    setBanTargetId(null)
     setOpenUserId((current) => (current === userId ? null : userId))
   }
 
@@ -166,8 +178,8 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     }
   }
 
-   function handleRoleChange(member: CommunityMember, role: 'admin' | 'moderator' | 'member') {
-    return runAction(member, () => changeMemberRole(communityId, member.userId, role))
+  function handleRoleChange(member: CommunityMember, newRole: 'admin' | 'moderator' | 'member') {
+    return runAction(member, () => changeMemberRole(communityId, member.userId, newRole))
   }
 
   function handleTransfer(member: CommunityMember) {
@@ -177,6 +189,29 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     if (!confirmed) return
 
     return runAction(member, () => transferOwnership(communityId, member.userId))
+  }
+
+  function handleKick(member: CommunityMember) {
+    const confirmed = window.confirm(
+      `Remove ${getName(member)} from the community? They can rejoin with an invite code.`,
+    )
+    if (!confirmed) return
+
+    return runAction(member, () => kickMember(communityId, member.userId))
+  }
+
+  function openBanForm(member: CommunityMember) {
+    setActionError('')
+    setBanReason('')
+    setBanTargetId(member.userId)
+  }
+
+  function handleBan(member: CommunityMember) {
+    return runAction(member, async () => {
+      await banMember(communityId, member.userId, banReason.trim())
+      setBanTargetId(null)
+      setBanVersion((n) => n + 1)
+    })
   }
 
   async function handleMessage(member: CommunityMember) {
@@ -223,10 +258,14 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
       <ul className={styles.list}>
         {sortedMembers.map((member) => {
           const isSelf = member.userId === currentUserId
-          const canManage = isOwner && !isSelf
+          const canChangeRole = role === 'owner' && !isSelf
+          const showKick = !isSelf && canKick(role, member.role)
+          const showBan = !isSelf && canBan(role, member.role)
+          const canManage = canChangeRole || showKick || showBan
           const isOpen = openUserId === member.userId
           const isPending = pendingUserId === member.userId
           const isMessaging = messagingUserId === member.userId
+          const isBanning = banTargetId === member.userId
 
           return (
             <li key={member.userId} className={styles.member}>
@@ -280,7 +319,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
 
               {canManage && isOpen && (
                 <div className={styles.actions}>
-                  {member.role !== 'admin' && (
+                  {canChangeRole && member.role !== 'admin' && (
                     <button
                       type="button"
                       className={styles.actionButton}
@@ -290,7 +329,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
                       Make admin
                     </button>
                   )}
-                  {member.role !== 'moderator' && (
+                  {canChangeRole && member.role !== 'moderator' && (
                     <button
                       type="button"
                       className={styles.actionButton}
@@ -300,7 +339,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
                       Make moderator
                     </button>
                   )}
-                  {member.role !== 'member' && (
+                  {canChangeRole && member.role !== 'member' && (
                     <button
                       type="button"
                       className={styles.actionButton}
@@ -310,20 +349,81 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
                       Make member
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className={styles.actionButton}
-                    disabled={isPending}
-                    onClick={() => handleTransfer(member)}
-                  >
-                    Make owner
-                  </button>
+                  {canChangeRole && (
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      disabled={isPending}
+                      onClick={() => handleTransfer(member)}
+                    >
+                      Make owner
+                    </button>
+                  )}
+                  {showKick && (
+                    <button
+                      type="button"
+                      className={`${styles.actionButton} ${styles.dangerAction}`}
+                      disabled={isPending}
+                      onClick={() => handleKick(member)}
+                    >
+                      Kick
+                    </button>
+                  )}
+                  {showBan && !isBanning && (
+                    <button
+                      type="button"
+                      className={`${styles.actionButton} ${styles.dangerAction}`}
+                      disabled={isPending}
+                      onClick={() => openBanForm(member)}
+                    >
+                      Ban
+                    </button>
+                  )}
                 </div>
+              )}
+
+              {showBan && isOpen && isBanning && (
+                <form
+                  className={styles.banForm}
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    handleBan(member)
+                  }}
+                >
+                  <input
+                    className={styles.banInput}
+                    value={banReason}
+                    onChange={(event) => setBanReason(event.target.value)}
+                    maxLength={200}
+                    placeholder="Reason (optional)"
+                    aria-label={`Reason for banning ${getName(member)}`}
+                    autoFocus
+                  />
+                  <div className={styles.banActions}>
+                    <button
+                      type="submit"
+                      className={`${styles.actionButton} ${styles.dangerAction}`}
+                      disabled={isPending}
+                    >
+                      Confirm ban
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      disabled={isPending}
+                      onClick={() => setBanTargetId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               )}
             </li>
           )
         })}
       </ul>
+
+      {canViewBans(role) && <BannedList communityId={communityId} refreshKey={banVersion} />}
     </aside>
   )
 }

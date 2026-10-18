@@ -345,7 +345,9 @@ export default function CommunityPage() {
         )}
       </main>
 
-      {communityId && <MembersPanel key={communityId} communityId={communityId} isOwner={isOwner} />}
+            {communityId && (
+        <MembersPanel key={communityId} communityId={communityId} role={community?.role ?? 'member'} />
+      )}
     </div>
   )
 }

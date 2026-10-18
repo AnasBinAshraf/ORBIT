@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import ActivityLog from '../models/ActivityLog.js';
 import { generateInviteCode } from '../utils/inviteCode.js';
 import Message from '../models/Message.js';
+import CommunityBan from '../models/CommunityBan.js';
 import { getCommunityUnread } from './unread.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
@@ -63,7 +64,11 @@ export async function joinCommunity(code, userId) {
   if (!community) {
     throw new ApiError(404, 'Invalid invite code');
   }
+  const banned = await CommunityBan.exists({ community: community._id, user: userId });
 
+  if (banned) {
+    throw new ApiError(403, 'You are banned from this community');
+  }
   let membership;
   try {
     membership = await CommunityMember.create({
@@ -140,6 +145,7 @@ export async function deleteCommunity(communityId) {
       await Channel.deleteMany({ community: communityId }, { session });
       await CommunityMember.deleteMany({ community: communityId }, { session });
       await ActivityLog.deleteMany({ community: communityId }, { session });
+      await CommunityBan.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
     });
   } finally {

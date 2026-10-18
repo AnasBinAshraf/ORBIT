@@ -7,6 +7,9 @@ export const ACTIVITY_TYPES = [
   'ownership_transferred',
   'channel_created',
   'channel_deleted',
+  'member_kicked',
+  'member_banned',
+  'member_unbanned',
 ];
 
 const personSchema = new mongoose.Schema(
