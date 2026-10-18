@@ -7,6 +7,7 @@ import User from '../models/User.js';
 import CommunityMember from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import { rolesWithAccess } from '../utils/channelAccess.js';
+import { hasPermission } from '../utils/permissions.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -232,13 +233,23 @@ export function toggleReaction(channelId, messageId, userId, emoji) {
   return toggleReactionInScope({ channel: channelId }, messageId, userId, emoji);
 }
 
+async function canDeleteOthersMessage(message, role) {
+  if (hasPermission(role, 'message:delete-any')) return true;
+  if (!hasPermission(role, 'message:delete-member')) return false;
+
+  const author = await CommunityMember.findOne({
+    community: message.community,
+    user: message.author,
+  }).select('role');
+
+  return !author || author.role === 'member';
+}
+
 export async function deleteMessage(channelId, messageId, membership) {
   const message = await findMessage({ channel: channelId }, messageId);
-
   const isAuthor = String(message.author) === String(membership.user);
-  const isStaff = membership.role === 'owner' || membership.role === 'admin';
 
-  if (!isAuthor && !isStaff) {
+  if (!isAuthor && !(await canDeleteOthersMessage(message, membership.role))) {
     throw new ApiError(403, 'You cannot delete this message');
   }
 
