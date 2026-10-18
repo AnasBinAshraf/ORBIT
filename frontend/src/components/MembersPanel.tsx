@@ -166,7 +166,7 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
     }
   }
 
-  function handleRoleChange(member: CommunityMember, role: 'admin' | 'member') {
+   function handleRoleChange(member: CommunityMember, role: 'admin' | 'moderator' | 'member') {
     return runAction(member, () => changeMemberRole(communityId, member.userId, role))
   }
 
@@ -288,6 +288,16 @@ export default function MembersPanel({ communityId, isOwner }: MembersPanelProps
                       onClick={() => handleRoleChange(member, 'admin')}
                     >
                       Make admin
+                    </button>
+                  )}
+                  {member.role !== 'moderator' && (
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      disabled={isPending}
+                      onClick={() => handleRoleChange(member, 'moderator')}
+                    >
+                      Make moderator
                     </button>
                   )}
                   {member.role !== 'member' && (
