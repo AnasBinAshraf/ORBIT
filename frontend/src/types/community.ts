@@ -25,3 +25,13 @@ export interface CommunityMember {
   role: CommunityRole
   joinedAt: string
 }
+
+export interface BannedUser {
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+  reason: string
+  bannedAt: string
+  bannedBy: { userId: string; username: string } | null
+}

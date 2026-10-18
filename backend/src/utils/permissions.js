@@ -3,8 +3,16 @@ const PERMISSIONS = {
   'invite:view': ['owner', 'admin'],
   'message:delete-any': ['owner', 'admin'],
   'message:delete-member': ['owner', 'admin', 'moderator'],
+  'member:kick': ['owner', 'admin', 'moderator'],
+  'member:ban': ['owner', 'admin'],
 };
+
+const ROLE_RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };
 
 export function hasPermission(role, permission) {
   return PERMISSIONS[permission]?.includes(role) ?? false;
+}
+
+export function outranks(actorRole, targetRole) {
+  return (ROLE_RANK[actorRole] ?? 0) > (ROLE_RANK[targetRole] ?? 0);
 }

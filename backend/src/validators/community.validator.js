@@ -25,3 +25,8 @@ export const transferOwnershipSchema = z.object({
 export const changeRoleSchema = z.object({
     role: z.enum(['admin', 'moderator', 'member']),
 });
+
+export const banMemberSchema = z.object({
+  userId: z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid user id'),
+  reason: z.string().trim().max(200, 'Reason must be at most 200 characters').optional().default(''),
+});

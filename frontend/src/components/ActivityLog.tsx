@@ -29,6 +29,12 @@ function describe(entry: ActivityEntry) {
       return `${actor} created #${entry.meta.channelName}`
     case 'channel_deleted':
       return `${actor} deleted #${entry.meta.channelName}`
+    case 'member_kicked':
+      return `${actor} removed ${name(entry.target)} from the community`
+    case 'member_banned':
+      return `${actor} banned ${name(entry.target)}${entry.meta.reason ? `: ${entry.meta.reason}` : ''}`
+    case 'member_unbanned':
+      return `${actor} unbanned ${name(entry.target)}`
   }
 }
 

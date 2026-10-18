@@ -1,5 +1,10 @@
 import { api } from './api'
-import type { Community, CommunityMember, CreateCommunityPayload } from '../types/community'
+import type {
+  BannedUser,
+  Community,
+  CommunityMember,
+  CreateCommunityPayload,
+} from '../types/community'
 export async function getCommunities(): Promise<Community[]> {
   const { data } = await api.get<{ communities: Community[] }>('/communities')
   return data.communities
@@ -49,4 +54,26 @@ export async function changeMemberRole(
 
 export async function transferOwnership(communityId: string, userId: string): Promise<void> {
   await api.patch(`/communities/${communityId}/owner`, { userId })
+}
+
+
+export async function kickMember(communityId: string, userId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}/members/${userId}`)
+}
+
+export async function banMember(
+  communityId: string,
+  userId: string,
+  reason: string,
+): Promise<void> {
+  await api.post(`/communities/${communityId}/bans`, { userId, reason })
+}
+
+export async function getBans(communityId: string): Promise<BannedUser[]> {
+  const { data } = await api.get<{ bans: BannedUser[] }>(`/communities/${communityId}/bans`)
+  return data.bans
+}
+
+export async function unbanMember(communityId: string, userId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}/bans/${userId}`)
 }
