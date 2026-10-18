@@ -44,11 +44,7 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
     setSubmitting(true)
 
     try {
-      await createChannel(communityId, {
-        name: trimmed,
-        type,
-        minRole: type === 'text' ? minRole : undefined,
-      })
+      await createChannel(communityId, { name: trimmed, type, minRole })
       onClose()
     } catch (err) {
       const { message, fieldErrors } = getApiError(err)
@@ -84,22 +80,20 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
         error={error}
         autoFocus
       />
-      {type === 'text' && (
-        <label className={styles.field}>
-          <span className={styles.label}>Who can see this</span>
-          <select
-            className={styles.select}
-            value={minRole}
-            onChange={(e) => setMinRole(e.target.value as ChannelMinRole)}
-          >
-            {ACCESS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <label className={styles.field}>
+        <span className={styles.label}>Who can see this</span>
+        <select
+          className={styles.select}
+          value={minRole}
+          onChange={(e) => setMinRole(e.target.value as ChannelMinRole)}
+        >
+          {ACCESS_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className={styles.actions}>
         <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
           Cancel
