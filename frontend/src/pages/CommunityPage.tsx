@@ -232,7 +232,17 @@ export default function CommunityPage() {
                         <span className={styles.hash} aria-hidden="true">
                           🔊
                         </span>
-                        {channel.name}
+                                                {channel.name}
+                        {channel.minRole !== 'member' && (
+                          <span
+                            className={styles.lock}
+                            role="img"
+                            title={accessLabel(channel.minRole)}
+                            aria-label={accessLabel(channel.minRole)}
+                          >
+                            🔒
+                          </span>
+                        )}
                       </button>
                       {canManage && (
                         <button
