@@ -21,6 +21,7 @@ import {
 import CommunityMember from '../models/CommunityMember.js';
 import { emitCommunityAdded, emitCommunityRemoved } from '../sockets/user.events.js';
 import { logActivity } from '../utils/logActivity.js';
+import { syncChannelAccess } from '../sockets/channel.events.js';
 
 async function broadcastMemberUpdate(communityId, userId) {
   try {
@@ -127,6 +128,7 @@ export async function changeRole(req, res) {
 
   await changeMemberRole(communityId, req.membership, userId, req.body.role);
   await broadcastMemberUpdate(communityId, userId);
+  await syncChannelAccess(communityId, userId, req.body.role);
   await logActivity(communityId, 'role_changed', req.user.id, {
     targetId: userId,
     meta: { role: req.body.role },
