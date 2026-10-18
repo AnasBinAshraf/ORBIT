@@ -4,7 +4,8 @@ import Input from './Input'
 import Button from './Button'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
-import type { ChannelType } from '../types/channel'
+import { ACCESS_OPTIONS } from '../utils/channelAccess'
+import type { ChannelMinRole, ChannelType } from '../types/channel'
 import styles from '../styles/components/CreateChannelForm.module.css'
 
 interface CreateChannelFormProps {
@@ -22,6 +23,7 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
 
   const [name, setName] = useState('')
   const [type, setType] = useState<ChannelType>('text')
+  const [minRole, setMinRole] = useState<ChannelMinRole>('member')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -42,7 +44,11 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
     setSubmitting(true)
 
     try {
-      await createChannel(communityId, { name: trimmed, type })
+      await createChannel(communityId, {
+        name: trimmed,
+        type,
+        minRole: type === 'text' ? minRole : undefined,
+      })
       onClose()
     } catch (err) {
       const { message, fieldErrors } = getApiError(err)
@@ -78,6 +84,22 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
         error={error}
         autoFocus
       />
+      {type === 'text' && (
+        <label className={styles.field}>
+          <span className={styles.label}>Who can see this</span>
+          <select
+            className={styles.select}
+            value={minRole}
+            onChange={(e) => setMinRole(e.target.value as ChannelMinRole)}
+          >
+            {ACCESS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className={styles.actions}>
         <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
           Cancel
