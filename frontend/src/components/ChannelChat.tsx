@@ -31,7 +31,7 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
 
   const scope = useMemo(() => channelScope(communityId, channelId), [communityId, channelId])
   const typing = useTypingEmitter('channel', channelId)
-  const isStaff = role === 'owner' || role === 'admin'
+  const isStaff = role === 'owner' || role === 'admin' || role === 'moderator'
 
   // A search result links here with ?message=<id>: open the history around it.
   // location.key changes on every navigation, so picking the same result again jumps again.

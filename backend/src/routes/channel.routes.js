@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireRole } from '../middleware/requireRole.js';
+import { requirePermission } from '../middleware/requirePermission.js';
 import { requireChannel } from '../middleware/requireChannel.js';
 import { validate } from '../middleware/validate.js';
 import { createChannelSchema } from '../validators/channel.validator.js';
@@ -9,7 +9,7 @@ import { requireTextChannel } from '../middleware/requireTextChannel.js';
 
 const router = Router({ mergeParams: true });
 
-const canManageChannels = requireRole('owner', 'admin');
+const canManageChannels = requirePermission('channel:manage');
 
 router.get('/', list);
 router.post('/', canManageChannels, validate(createChannelSchema), create);
