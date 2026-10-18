@@ -1,8 +1,10 @@
 import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
 import User from '../models/User.js';
+import { canAccessChannel } from '../utils/channelAccess.js';
 import { isId, reply } from './helpers.js';
-import { communityRoom, voiceRoom } from './rooms.js';
+import { voiceRoom } from './rooms.js';
+import { announceParticipants } from './voice.events.js';
 import {
   addParticipant,
   findChannelOfUser,
@@ -16,22 +18,12 @@ import {
 
 const SIGNAL_TYPES = new Set(['offer', 'answer', 'candidate']);
 const VIDEO_SOURCES = new Set(['camera', 'screen']);
-// Video SDPs are much larger than audio-only ones.
 const MAX_SIGNAL_BYTES = 64 * 1024;
 
 function isValidSignal(data) {
   if (!data || typeof data !== 'object' || !SIGNAL_TYPES.has(data.type)) return false;
 
   return Buffer.byteLength(JSON.stringify(data)) <= MAX_SIGNAL_BYTES;
-}
-
-// Keeps every open sidebar in this community up to date.
-function announceParticipants(io, communityId, channelId) {
-  io.to(communityRoom(communityId)).emit('voice:participants', {
-    communityId,
-    channelId,
-    participants: listParticipants(channelId),
-  });
 }
 
 function leaveVoice(io, socket) {
@@ -50,14 +42,13 @@ function leaveVoice(io, socket) {
     channelId,
     userId: socket.data.userId,
   });
-  announceParticipants(io, communityId, channelId);
+  void announceParticipants(communityId, channelId);
 }
 
-// Tells a socket who is already in voice in this community.
-export function sendVoiceSync(socket, communityId) {
+export function sendVoiceSync(socket, communityId, role) {
   socket.emit('voice:sync', {
     communityId: String(communityId),
-    channels: listCommunityVoice(String(communityId)),
+    channels: listCommunityVoice(String(communityId), role),
   });
 }
 
@@ -73,21 +64,19 @@ export function registerVoiceHandlers(io, socket) {
       }
 
       const [membership, channel, user] = await Promise.all([
-        CommunityMember.exists({ community: communityId, user: userId }),
-        Channel.exists({ _id: channelId, community: communityId, type: 'voice' }),
+        CommunityMember.findOne({ community: communityId, user: userId }).select('role'),
+        Channel.findOne({ _id: channelId, community: communityId, type: 'voice' }).select('minRole'),
         User.findById(userId).select('username displayName avatar'),
       ]);
 
-      if (!membership || !channel || !user) {
+      if (!membership || !channel || !user || !canAccessChannel(membership.role, channel)) {
         return reply(ack, { ok: false, error: 'Channel not found' });
       }
 
-      // Switching channels from this socket: leave the old one first.
       if (socket.data.voiceChannelId && socket.data.voiceChannelId !== channelId) {
         leaveVoice(io, socket);
       }
 
-      // Joining again from the same socket is harmless.
       if (socket.data.voiceChannelId === channelId) {
         const peers = listParticipants(channelId).filter((p) => p.userId !== userId);
         return reply(ack, { ok: true, peers });
@@ -106,13 +95,18 @@ export function registerVoiceHandlers(io, socket) {
 
       const peers = listParticipants(channelId);
 
-      addParticipant(communityId, channelId, {
-        userId,
-        socketId: socket.id,
-        username: user.username,
-        displayName: user.displayName,
-        avatar: user.avatar,
-      });
+      addParticipant(
+        communityId,
+        channelId,
+        {
+          userId,
+          socketId: socket.id,
+          username: user.username,
+          displayName: user.displayName,
+          avatar: user.avatar,
+        },
+        channel.minRole,
+      );
       socket.data.voiceChannelId = channelId;
       await socket.join(voiceRoom(channelId));
 
@@ -126,7 +120,7 @@ export function registerVoiceHandlers(io, socket) {
           video: null,
         },
       });
-      announceParticipants(io, communityId, channelId);
+      await announceParticipants(communityId, channelId);
 
       reply(ack, { ok: true, peers });
     } catch (error) {
@@ -164,7 +158,6 @@ export function registerVoiceHandlers(io, socket) {
     reply(ack, { ok: true });
   });
 
-  // A participant turned their camera or screen share on or off.
   socket.on('voice:media-state', (payload, ack) => {
     const { channelId, video } = payload ?? {};
 
@@ -183,7 +176,7 @@ export function registerVoiceHandlers(io, socket) {
     }
 
     socket.to(voiceRoom(channelId)).emit('voice:media-state', { channelId, userId, video });
-    announceParticipants(io, communityId, channelId);
+    void announceParticipants(communityId, channelId);
     reply(ack, { ok: true });
   });
 

@@ -1,3 +1,5 @@
+import { canAccessChannel } from '../utils/channelAccess.js';
+
 export const MAX_VOICE_PARTICIPANTS = 6;
 
 const channels = new Map();
@@ -11,16 +13,22 @@ export function listParticipants(channelId) {
   return entry ? [...entry.participants.values()].map(toPublic) : [];
 }
 
-export function listCommunityVoice(communityId) {
+export function listCommunityVoice(communityId, role) {
   const result = [];
 
   for (const [channelId, entry] of channels) {
-    if (entry.communityId === communityId) {
+    if (entry.communityId === communityId && canAccessChannel(role, entry)) {
       result.push({ channelId, participants: listParticipants(channelId) });
     }
   }
 
   return result;
+}
+
+export function getChannelInfo(channelId) {
+  const entry = channels.get(channelId);
+
+  return entry ? { communityId: entry.communityId, minRole: entry.minRole } : null;
 }
 
 export function getParticipant(channelId, userId) {
@@ -39,19 +47,17 @@ export function isFull(channelId) {
   return (channels.get(channelId)?.participants.size ?? 0) >= MAX_VOICE_PARTICIPANTS;
 }
 
-export function addParticipant(communityId, channelId, participant) {
+export function addParticipant(communityId, channelId, participant, minRole = 'member') {
   let entry = channels.get(channelId);
 
   if (!entry) {
-    entry = { communityId, participants: new Map() };
+    entry = { communityId, minRole, participants: new Map() };
     channels.set(channelId, entry);
   }
 
   entry.participants.set(participant.userId, { video: null, ...participant });
 }
 
-// Records which video source (if any) a participant is sharing.
-// Returns the community id, or null if they are not in the channel.
 export function setVideo(channelId, userId, video) {
   const entry = channels.get(channelId);
   const participant = entry?.participants.get(userId);

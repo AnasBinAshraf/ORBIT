@@ -1,6 +1,72 @@
+import CommunityMember from '../models/CommunityMember.js';
 import { getIO } from './index.js';
-import { communityRoom, voiceRoom } from './rooms.js';
-import { dropChannel } from './voice.state.js';
+import { communityRoom, userRoom, voiceRoom } from './rooms.js';
+import { canAccessChannel, rolesWithAccess } from '../utils/channelAccess.js';
+import {
+  dropChannel,
+  findChannelOfUser,
+  getChannelInfo,
+  getParticipant,
+  listCommunityVoice,
+  listParticipants,
+  removeParticipant,
+} from './voice.state.js';
+
+export async function announceParticipants(communityId, channelId) {
+  try {
+    const minRole = getChannelInfo(channelId)?.minRole ?? 'member';
+    const target = getIO().to(communityRoom(communityId));
+    let blocked = [];
+
+    if (minRole !== 'member') {
+      const members = await CommunityMember.find({
+        community: communityId,
+        role: { $nin: rolesWithAccess(minRole) },
+      }).select('user');
+
+      blocked = members.map((member) => userRoom(member.user));
+    }
+
+    target.except(blocked).emit('voice:participants', {
+      communityId,
+      channelId,
+      participants: listParticipants(channelId),
+    });
+  } catch (error) {
+    console.error('Failed to announce voice participants:', error.message);
+  }
+}
+
+export async function syncVoiceAccess(communityId, userId, role) {
+  try {
+    const io = getIO();
+    const id = String(userId);
+    const channelId = findChannelOfUser(id);
+    const info = channelId ? getChannelInfo(channelId) : null;
+
+    if (info && info.communityId === String(communityId) && !canAccessChannel(role, info)) {
+      const participant = getParticipant(channelId, id);
+      const socket = io.sockets.sockets.get(participant.socketId);
+
+      if (socket) {
+        socket.data.voiceChannelId = null;
+        socket.leave(voiceRoom(channelId));
+        socket.emit('voice:removed', { channelId });
+      }
+
+      removeParticipant(channelId, id);
+      io.to(voiceRoom(channelId)).emit('voice:peer-left', { channelId, userId: id });
+      await announceParticipants(info.communityId, channelId);
+    }
+
+    io.to(userRoom(id)).emit('voice:sync', {
+      communityId: String(communityId),
+      channels: listCommunityVoice(String(communityId), role),
+    });
+  } catch (error) {
+    console.error('Failed to sync voice access:', error.message);
+  }
+}
 
 export function closeVoiceChannel(channelId) {
   const id = String(channelId);

@@ -1,23 +1,24 @@
 import Channel from '../models/Channel.js';
 import Message from '../models/Message.js';
 import ApiError from '../utils/ApiError.js';
+import { readableFilter } from '../utils/channelAccess.js';
 
 const DEFAULT_LIMIT = 20;
 const SNIPPET_LENGTH = 240;
 
-// The single place that decides which channels a member may search.
-// Today every text channel is readable; channel access rules will change only this.
-async function readableChannels(communityId) {
-  return Channel.find({ community: communityId, type: 'text' }).select('name').lean();
+async function readableChannels(communityId, role) {
+  return Channel.find({ community: communityId, type: 'text', ...readableFilter(role) })
+    .select('name')
+    .lean();
 }
 
 function toSnippet(content) {
   return content.length > SNIPPET_LENGTH ? `${content.slice(0, SNIPPET_LENGTH)}…` : content;
 }
 
-export async function searchMessages(communityId, { q, channelId, before, limit }) {
+export async function searchMessages(communityId, role, { q, channelId, before, limit }) {
   const pageSize = limit ?? DEFAULT_LIMIT;
-  const channels = await readableChannels(communityId);
+  const channels = await readableChannels(communityId, role);
   const names = new Map(channels.map((channel) => [String(channel._id), channel.name]));
   let channelIds = channels.map((channel) => channel._id);
 

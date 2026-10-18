@@ -1,4 +1,5 @@
 export type ChannelType = 'text' | 'voice'
+export type ChannelMinRole = 'member' | 'moderator' | 'admin'
 
 export interface Channel {
   _id: string
@@ -6,6 +7,7 @@ export interface Channel {
   name: string
   description: string
   type: ChannelType
+  minRole: ChannelMinRole
   createdBy: string
   unreadCount?: number
   createdAt: string
@@ -16,4 +18,5 @@ export interface CreateChannelPayload {
   name: string
   description?: string
   type?: ChannelType
+  minRole?: ChannelMinRole
 }

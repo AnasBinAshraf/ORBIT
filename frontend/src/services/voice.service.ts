@@ -341,6 +341,12 @@ function handleClosed({ channelId }: { channelId: string }) {
   fail('This voice channel was deleted.')
 }
 
+function handleRemoved({ channelId }: { channelId: string }) {
+  if (channelId !== store().activeChannelId) return
+
+  fail('You no longer have access to this voice channel.')
+}
+
 // The server drops us from voice when the socket disconnects, so the call is over.
 function handleDisconnect() {
   if (store().status === 'idle') return
@@ -535,6 +541,7 @@ export function bindVoiceSocket() {
   socket.on('voice:peer-left', handlePeerLeft)
   socket.on('voice:media-state', handleMediaState)
   socket.on('voice:closed', handleClosed)
+  socket.on('voice:removed', handleRemoved)
   socket.on('disconnect', handleDisconnect)
 
   return () => {
@@ -542,6 +549,7 @@ export function bindVoiceSocket() {
     socket.off('voice:peer-left', handlePeerLeft)
     socket.off('voice:media-state', handleMediaState)
     socket.off('voice:closed', handleClosed)
+    socket.off('voice:removed', handleRemoved)
     socket.off('disconnect', handleDisconnect)
   }
 }

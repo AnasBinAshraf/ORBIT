@@ -12,6 +12,7 @@ interface ChannelState {
   isLoading: boolean
   error: string
   fetchChannels: (communityId: string) => Promise<void>
+  refreshChannels: (communityId: string) => Promise<void>
   createChannel: (communityId: string, payload: CreateChannelPayload) => Promise<Channel>
   deleteChannel: (communityId: string, channelId:string) => Promise<void>
   setActiveChannel: (channelId: string | null) => void
@@ -37,6 +38,16 @@ export const useChannelStore = create<ChannelState>()((set, get) => ({
     } catch (error) {
       if (get().communityId !== communityId) return
       set({ error: getApiError(error).message, isLoading: false })
+    }
+  },
+
+    async refreshChannels(communityId) {
+    try {
+      const channels = await channelService.getChannels(communityId)
+      if (get().communityId !== communityId) return
+      set({ channels })
+    } catch {
+      return
     }
   },
 

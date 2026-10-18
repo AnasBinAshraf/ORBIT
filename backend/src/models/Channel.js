@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
-export const CHANNEL_TYPES = ['text','voice'];
+export const CHANNEL_TYPES = ['text', 'voice'];
+export const CHANNEL_MIN_ROLES = ['member', 'moderator', 'admin'];
 
 const channelSchema = new mongoose.Schema(
   {
@@ -29,6 +30,11 @@ const channelSchema = new mongoose.Schema(
       enum: CHANNEL_TYPES,
       default: 'text',
     },
+    minRole: {
+      type: String,
+      enum: CHANNEL_MIN_ROLES,
+      default: 'member',
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -43,7 +49,7 @@ const channelSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 channelSchema.index({ community: 1, name: 1 }, { unique: true });

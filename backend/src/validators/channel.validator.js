@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CHANNEL_TYPES } from '../models/Channel.js';
+import { CHANNEL_TYPES, CHANNEL_MIN_ROLES } from '../models/Channel.js';
 
 export const createChannelSchema = z.object({
   name: z
@@ -16,4 +16,8 @@ export const createChannelSchema = z.object({
     .optional()
     .default(''),
   type: z.enum(CHANNEL_TYPES, { error: 'Unsupported channel type' }).optional().default('text'),
+  minRole: z
+    .enum(CHANNEL_MIN_ROLES, { error: 'Unsupported access level' })
+    .optional()
+    .default('member'),
 });
