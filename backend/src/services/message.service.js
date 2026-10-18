@@ -5,6 +5,8 @@ import ApiError from '../utils/ApiError.js';
 import { deleteAttachments } from './upload.service.js';
 import User from '../models/User.js';
 import CommunityMember from '../models/CommunityMember.js';
+import Channel from '../models/Channel.js';
+import { rolesWithAccess } from '../utils/channelAccess.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -13,7 +15,7 @@ const MENTION_PATTERN = /(?:^|\s)@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
 const MAX_MENTIONS = 10;
 
 // Turns "@name" tokens into mentions: real users who belong to this community, minus the author.
-async function findMentions(communityId, content, authorId) {
+async function findMentions(communityId, content, authorId, minRole) {
   const usernames = [
     ...new Set([...content.matchAll(MENTION_PATTERN)].map((match) => match[1].toLowerCase())),
   ].slice(0, MAX_MENTIONS);
@@ -27,9 +29,10 @@ async function findMentions(communityId, content, authorId) {
 
   if (users.length === 0) return [];
 
-  const memberIds = await CommunityMember.distinct('user', {
+    const memberIds = await CommunityMember.distinct('user', {
     community: communityId,
     user: { $in: users.map((user) => user._id) },
+    role: { $in: rolesWithAccess(minRole) },
   });
   const members = new Set(memberIds.map(String));
 
@@ -164,8 +167,9 @@ async function editInScope(scope, messageId, userId, content) {
   }
 
   message.content = content;
-    if (message.community) {
-    message.mentions = await findMentions(message.community, content, userId);
+      if (message.community) {
+    const channel = await Channel.findById(message.channel).select('minRole');
+    message.mentions = await findMentions(message.community, content, userId, channel?.minRole);
   }
   message.editedAt = new Date();
   await message.save();
@@ -204,7 +208,7 @@ export function getMessages(channelId, options) {
 }
 
 export async function createMessage(channel, userId, content, attachments = []) {
-    const mentions = await findMentions(channel.community, content, userId);
+  const mentions = await findMentions(channel.community, content, userId, channel.minRole);
 
   const message = await Message.create({
     community: channel.community,

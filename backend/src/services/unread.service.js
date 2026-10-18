@@ -3,6 +3,7 @@ import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
 import Message from '../models/Message.js';
 import { getChannels } from './channel.service.js';
+import { readableFilter, rolesWithAccess } from '../utils/channelAccess.js';
 
 // Counting stops one past the cap, so the UI can show "50+" without counting everything.
 export const UNREAD_CAP = 50;
@@ -24,7 +25,7 @@ export function countChannelUnread(channelId, membership) {
 }
 
 export async function getChannelsWithUnread(communityId, membership) {
-  const channels = await getChannels(communityId);
+  const channels = await getChannels(communityId, membership.role);
   const counts = await Promise.all(
     channels.map((channel) => countChannelUnread(channel._id, membership)),
   );
@@ -36,7 +37,10 @@ export async function getChannelsWithUnread(communityId, membership) {
 }
 
 export async function getCommunityUnread(communityId, membership) {
-  const channelIds = await Channel.find({ community: communityId }).distinct('_id');
+  const channelIds = await Channel.find({
+    community: communityId,
+    ...readableFilter(membership.role),
+  }).distinct('_id');
   const counts = await Promise.all(channelIds.map((id) => countChannelUnread(id, membership)));
   const total = counts.reduce((sum, count) => sum + count, 0);
 
@@ -55,11 +59,12 @@ export async function markChannelRead(channel, membership) {
   );
 }
 
-// Everyone in the community except the author.
+// Everyone who can read the channel, except the author.
 export async function getChannelRecipients(channel, authorId) {
   const members = await CommunityMember.find({
     community: channel.community,
     user: { $ne: authorId },
+    role: { $in: rolesWithAccess(channel.minRole) },
   }).select('user');
 
   return members.map((member) => String(member.user));

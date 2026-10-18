@@ -1,9 +1,8 @@
 import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
+import { canAccessChannel } from '../utils/channelAccess.js';
 import { isId, reply } from './helpers.js';
 import { CHANNEL_ROOM_PREFIX, channelRoom } from './rooms.js';
-
-
 
 export function registerChannelHandlers(socket) {
   socket.on('channel:join', async (payload, ack) => {
@@ -15,11 +14,15 @@ export function registerChannelHandlers(socket) {
       }
 
       const [membership, channel] = await Promise.all([
-        CommunityMember.exists({ community: communityId, user: socket.data.userId }),
-        Channel.exists({ _id: channelId, community: communityId, type: { $ne: 'voice' } }),
+        CommunityMember.findOne({ community: communityId, user: socket.data.userId }).select('role'),
+        Channel.findOne({
+          _id: channelId,
+          community: communityId,
+          type: { $ne: 'voice' },
+        }).select('minRole'),
       ]);
 
-      if (!membership || !channel) {
+      if (!membership || !channel || !canAccessChannel(membership.role, channel)) {
         return reply(ack, { ok: false, error: 'Channel not found' });
       }
 

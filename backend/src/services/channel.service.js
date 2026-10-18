@@ -2,18 +2,24 @@ import mongoose from 'mongoose';
 import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import Message from '../models/Message.js';
+import { canAccessChannel, readableFilter } from '../utils/channelAccess.js';
 
-export async function getChannels(communityId) {
-  return Channel.find({ community: communityId }).sort({ createdAt: 1 });
+export async function getChannels(communityId, role) {
+  const filter = role
+    ? { community: communityId, ...readableFilter(role) }
+    : { community: communityId };
+
+  return Channel.find(filter).sort({ createdAt: 1 });
 }
 
-export async function createChannel(communityId, { name, description, type }, userId) {
+export async function createChannel(communityId, { name, description, type, minRole }, userId) {
   try {
     return await Channel.create({
       community: communityId,
       name,
       description,
       type,
+      minRole,
       createdBy: userId,
     });
   } catch (error) {
@@ -35,19 +41,20 @@ export async function deleteChannel(communityId, channelId) {
     throw new ApiError(404, 'Channel not found');
   }
 
-    // Voice channels can always go; the last text channel is protected.
-  if (channel.type !== 'voice') {
-    const textCount = await Channel.countDocuments({
+  // Voice and restricted channels can always go; one text channel open to everyone must remain.
+  if (channel.type !== 'voice' && canAccessChannel('member', channel)) {
+    const openTextCount = await Channel.countDocuments({
       community: communityId,
       type: { $ne: 'voice' },
+      ...readableFilter('member'),
     });
 
-    if (textCount <= 1) {
-      throw new ApiError(400, 'A community must have at least one text channel');
+    if (openTextCount <= 1) {
+      throw new ApiError(400, 'A community must keep at least one text channel open to everyone');
     }
   }
 
-    const session = await mongoose.startSession();
+  const session = await mongoose.startSession();
 
   try {
     await session.withTransaction(async () => {
@@ -57,5 +64,6 @@ export async function deleteChannel(communityId, channelId) {
   } finally {
     await session.endSession();
   }
-    return channel;
+
+  return channel;
 }
