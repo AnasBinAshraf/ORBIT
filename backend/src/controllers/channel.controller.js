@@ -14,7 +14,7 @@ export async function create(req, res) {
   const channel = await createChannel(communityId, req.body, req.user.id);
 
   await logActivity(communityId, 'channel_created', req.user.id, {
-    meta: { channelName: channel.name },
+    meta: { channelName: channel.name, minRole: channel.minRole },
   });
 
   res.status(201).json({ channel });
@@ -27,7 +27,7 @@ export async function remove(req, res) {
   closeVoiceChannel(channel._id);
 
   await logActivity(communityId, 'channel_deleted', req.user.id, {
-    meta: { channelName: channel.name },
+    meta: { channelName: channel.name, minRole: channel.minRole },
   });
 
   res.status(204).send();

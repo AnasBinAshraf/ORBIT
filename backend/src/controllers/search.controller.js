@@ -9,7 +9,11 @@ export async function search(req, res) {
     throw new ApiError(400, parsed.error.issues[0].message);
   }
 
-  const result = await searchMessages(req.params.communityId, parsed.data);
+    const result = await searchMessages(
+    req.params.communityId,
+    req.membership.role,
+    parsed.data,
+  );
 
   res.json(result);
 }
