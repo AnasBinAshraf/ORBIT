@@ -23,5 +23,5 @@ export const transferOwnershipSchema = z.object({
 });
 
 export const changeRoleSchema = z.object({
-  role: z.enum(['admin', 'member']),
+    role: z.enum(['admin', 'moderator', 'member']),
 });

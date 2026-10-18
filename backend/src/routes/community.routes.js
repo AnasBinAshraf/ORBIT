@@ -3,6 +3,7 @@ import { protect } from '../middleware/protect.js';
 import { validate } from '../middleware/validate.js';
 import { requireMember } from '../middleware/requireMember.js';
 import { requireRole } from '../middleware/requireRole.js';
+import { requirePermission } from '../middleware/requirePermission.js';
 import { joinRateLimiter } from '../middleware/rateLimit.js';
 import channelRoutes from './channel.routes.js';
 import activityRoutes from './activity.routes.js';
@@ -51,7 +52,7 @@ router.patch(
 router.get(
   '/:communityId/invite-code',
   requireMember,
-  requireRole('owner', 'admin'),
+  requirePermission('invite:view'),
   showInviteCode,
 );
 

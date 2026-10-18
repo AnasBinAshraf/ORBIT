@@ -42,7 +42,7 @@ export async function getMembers(communityId: string): Promise<CommunityMember[]
 export async function changeMemberRole(
   communityId: string,
   userId: string,
-  role: 'admin' | 'member',
+  role: 'admin' | 'moderator' | 'member',
 ): Promise<void> {
   await api.patch(`/communities/${communityId}/members/${userId}/role`, { role })
 }
