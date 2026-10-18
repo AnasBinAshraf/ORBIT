@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import ActivityLog from '../models/ActivityLog.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { hiddenMinRoles } from '../utils/channelAccess.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -49,9 +50,12 @@ export async function recordActivity(communityId, type, actorId, { targetId, met
   return toActivityResponse(entry);
 }
 
-export async function getActivity(communityId, { before, limit }) {
+export async function getActivity(communityId, role, { before, limit }) {
   const pageSize = Math.min(Math.max(Number(limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const filter = { community: communityId };
+  const filter = {
+    community: communityId,
+    'meta.minRole': { $nin: hiddenMinRoles(role) },
+  };
 
   if (before !== undefined) {
     if (typeof before !== 'string' || !mongoose.isValidObjectId(before)) {
