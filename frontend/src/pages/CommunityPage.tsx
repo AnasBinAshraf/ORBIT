@@ -8,6 +8,7 @@ import MembersPanel from '../components/MembersPanel'
 import { useCommunityStore } from '../store/community.store'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
+import { accessLabel } from '../utils/channelAccess'
 import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
 import UnreadBadge from '../components/UnreadBadge'
@@ -184,6 +185,16 @@ export default function CommunityPage() {
                 >
                   <span className={styles.hash}>#</span>
                   {channel.name}
+                  {channel.minRole !== 'member' && (
+                    <span
+                      className={styles.lock}
+                      role="img"
+                      title={accessLabel(channel.minRole)}
+                      aria-label={accessLabel(channel.minRole)}
+                    >
+                      🔒
+                    </span>
+                  )}
                   <UnreadBadge count={isActive ? 0 : channel.unreadCount} />
                 </Link>
                 {canManage && textChannels.length > 1 && (
