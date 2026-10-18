@@ -14,12 +14,11 @@ import { getChannels } from '../services/channel.service.js';
 import {
   emitMemberJoined,
   emitMemberUpdated,
-  emitMemberLeft,
   emitCommunityDeleted,
-  removeUserFromCommunityRooms,
 } from '../sockets/member.events.js';
 import CommunityMember from '../models/CommunityMember.js';
 import { emitCommunityAdded, emitCommunityRemoved } from '../sockets/user.events.js';
+import { evictMember } from '../sockets/eviction.js';
 import { logActivity } from '../utils/logActivity.js';
 import { syncChannelAccess } from '../sockets/channel.events.js';
 
@@ -65,11 +64,8 @@ export async function leave(req, res) {
   const userId = req.user.id;
 
   await leaveCommunity(req.membership);
-
-  emitMemberLeft(communityId, userId);
-  emitCommunityRemoved([userId], communityId);
+  await evictMember(communityId, userId);
   await logActivity(communityId, 'member_left', userId);
-  await removeUserFromCommunityRooms(communityId, userId);
 
   res.status(204).send();
 }

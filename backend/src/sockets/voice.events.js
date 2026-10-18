@@ -37,29 +37,43 @@ export async function announceParticipants(communityId, channelId) {
   }
 }
 
-export async function syncVoiceAccess(communityId, userId, role) {
+export async function removeFromVoice(communityId, userId) {
   try {
     const io = getIO();
     const id = String(userId);
     const channelId = findChannelOfUser(id);
     const info = channelId ? getChannelInfo(channelId) : null;
 
-    if (info && info.communityId === String(communityId) && !canAccessChannel(role, info)) {
-      const participant = getParticipant(channelId, id);
-      const socket = io.sockets.sockets.get(participant.socketId);
+    if (!info || info.communityId !== String(communityId)) return;
 
-      if (socket) {
-        socket.data.voiceChannelId = null;
-        socket.leave(voiceRoom(channelId));
-        socket.emit('voice:removed', { channelId });
-      }
+    const participant = getParticipant(channelId, id);
+    const socket = io.sockets.sockets.get(participant.socketId);
 
-      removeParticipant(channelId, id);
-      io.to(voiceRoom(channelId)).emit('voice:peer-left', { channelId, userId: id });
-      await announceParticipants(info.communityId, channelId);
+    if (socket) {
+      socket.data.voiceChannelId = null;
+      socket.leave(voiceRoom(channelId));
+      socket.emit('voice:removed', { channelId });
     }
 
-    io.to(userRoom(id)).emit('voice:sync', {
+    removeParticipant(channelId, id);
+    io.to(voiceRoom(channelId)).emit('voice:peer-left', { channelId, userId: id });
+    await announceParticipants(info.communityId, channelId);
+  } catch (error) {
+    console.error('Failed to remove user from voice:', error.message);
+  }
+}
+
+export async function syncVoiceAccess(communityId, userId, role) {
+  try {
+    const id = String(userId);
+    const channelId = findChannelOfUser(id);
+    const info = channelId ? getChannelInfo(channelId) : null;
+
+    if (info && info.communityId === String(communityId) && !canAccessChannel(role, info)) {
+      await removeFromVoice(communityId, id);
+    }
+
+    getIO().to(userRoom(id)).emit('voice:sync', {
       communityId: String(communityId),
       channels: listCommunityVoice(String(communityId), role),
     });
