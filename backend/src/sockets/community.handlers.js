@@ -13,12 +13,12 @@ export function registerCommunityHandlers(socket) {
         return reply(ack, { ok: false, error: 'Community not found' });
       }
 
-      const isMember = await CommunityMember.exists({
+      const membership = await CommunityMember.findOne({
         community: communityId,
         user: socket.data.userId,
-      });
+      }).select('role');
 
-      if (!isMember) {
+      if (!membership) {
         return reply(ack, { ok: false, error: 'Community not found' });
       }
 
@@ -33,7 +33,7 @@ export function registerCommunityHandlers(socket) {
       await socket.join(room);
       reply(ack, { ok: true });
       await sendPresenceSync(socket, communityId);
-        sendVoiceSync(socket, communityId);
+      sendVoiceSync(socket, communityId, membership.role);
     } catch (error) {
       console.error('community:join failed:', error.message);
       reply(ack, { ok: false, error: 'Something went wrong' });

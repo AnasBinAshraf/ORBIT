@@ -1,6 +1,7 @@
 import Channel from '../models/Channel.js';
 import { getIO } from './index.js';
 import { channelRoom, userRoom } from './rooms.js';
+import { syncVoiceAccess } from './voice.events.js';
 import { hiddenMinRoles } from '../utils/channelAccess.js';
 
 export async function syncChannelAccess(communityId, userId, role) {
@@ -18,6 +19,8 @@ export async function syncChannelAccess(communityId, userId, role) {
         io.in(userRoom(userId)).socketsLeave(channels.map((channel) => channelRoom(channel._id)));
       }
     }
+
+    await syncVoiceAccess(communityId, userId, role);
 
     io.to(userRoom(userId)).emit('channel:access-changed', {
       communityId: String(communityId),
