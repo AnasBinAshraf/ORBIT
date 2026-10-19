@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as communityService from '../services/community.service'
 import { getApiError } from '../utils/getApiError'
-import type { Community, CreateCommunityPayload } from '../types/community'
+import type { Community, CreateCommunityPayload, JoinResult } from '../types/community'
 import { UNREAD_CAP } from '../utils/unread'
 
 interface CommunityState {
@@ -10,7 +10,7 @@ interface CommunityState {
   error: string
   fetchCommunities: () => Promise<void>
   createCommunity: (payload: CreateCommunityPayload) => Promise<Community>
-  joinCommunity: (code: string) => Promise<Community>
+  joinCommunity: (code: string) => Promise<JoinResult>
   leaveCommunity: (communityId: string) => Promise<void>
   deleteCommunity: (communityId: string) => Promise<void>
   transferOwnership: (communityId: string, userId: string) => Promise<void>
@@ -46,10 +46,19 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
   },
 
   async joinCommunity(code) {
-    const community = await communityService.joinCommunity(code)
+    const result = await communityService.joinCommunity(code)
 
-    set((state) => ({ communities: [...state.communities, community] }))
-    return community
+    if (result.status === 'joined') {
+      const { community } = result
+
+      set((state) =>
+        state.communities.some((c) => c._id === community._id)
+          ? state
+          : { communities: [...state.communities, community] },
+      )
+    }
+
+    return result
   },
 
   async leaveCommunity(communityId) {
