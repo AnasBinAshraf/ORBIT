@@ -13,7 +13,8 @@ cloudinary.config({
 
 const FOLDER = 'orbit/attachments';
 const AVATAR_FOLDER = 'orbit/avatars';
-const AVATAR_TRANSFORMATION = [{ width: 256, height: 256, crop: 'fill', gravity: 'auto' }];
+const COMMUNITY_ICON_FOLDER = 'orbit/community-icons';
+const SQUARE_IMAGE_TRANSFORMATION = [{ width: 256, height: 256, crop: 'fill', gravity: 'auto' }];
 
 // Never trust the client's file name: drop any path and cap the length.
 function cleanFileName(name) {
@@ -60,7 +61,7 @@ export async function uploadAttachment(file) {
   };
 }
 
-export async function uploadAvatar(file) {
+async function uploadSquareImage(file, folder, label) {
   if (!file) {
     throw new ApiError(400, 'No file was uploaded');
   }
@@ -68,21 +69,29 @@ export async function uploadAvatar(file) {
   const type = detectFileType(file.buffer);
 
   if (!type || type.kind !== 'image') {
-    throw new ApiError(400, 'Avatar must be a JPEG, PNG, GIF or WebP image');
+    throw new ApiError(400, `${label} must be a JPEG, PNG, GIF or WebP image`);
   }
 
   let result;
   try {
     result = await sendToCloudinary(file.buffer, {
-      folder: AVATAR_FOLDER,
-      transformation: AVATAR_TRANSFORMATION,
+      folder,
+      transformation: SQUARE_IMAGE_TRANSFORMATION,
     });
   } catch (error) {
-    console.error('Avatar upload failed:', error.message);
-    throw new ApiError(502, 'Could not upload the avatar. Please try again.');
+    console.error(`${label} upload failed:`, error.message);
+    throw new ApiError(502, `Could not upload the ${label.toLowerCase()}. Please try again.`);
   }
 
   return { url: result.secure_url, publicId: result.public_id };
+}
+
+export function uploadAvatar(file) {
+  return uploadSquareImage(file, AVATAR_FOLDER, 'Avatar');
+}
+
+export function uploadCommunityIcon(file) {
+  return uploadSquareImage(file, COMMUNITY_ICON_FOLDER, 'Icon');
 }
 
 // Best effort: a failed cleanup must never fail the request.
