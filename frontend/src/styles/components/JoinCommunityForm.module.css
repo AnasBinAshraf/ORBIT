@@ -19,3 +19,44 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.previewInfo {
+  min-width: 0;
+}
+
+.previewName {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.previewMeta {
+  margin: var(--space-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.description {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
