@@ -9,6 +9,7 @@ const ROLE_RANK: Record<CommunityRole, number> = {
 
 const KICK_ROLES: CommunityRole[] = ['owner', 'admin', 'moderator']
 const BAN_ROLES: CommunityRole[] = ['owner', 'admin']
+const REQUEST_ROLES: CommunityRole[] = ['owner', 'admin']
 
 function outranks(actor: CommunityRole, target: CommunityRole) {
   return ROLE_RANK[actor] > ROLE_RANK[target]
@@ -24,4 +25,8 @@ export function canBan(actor: CommunityRole, target: CommunityRole) {
 
 export function canViewBans(role: CommunityRole) {
   return BAN_ROLES.includes(role)
+}
+
+export function canManageRequests(role: CommunityRole) {
+  return REQUEST_ROLES.includes(role)
 }

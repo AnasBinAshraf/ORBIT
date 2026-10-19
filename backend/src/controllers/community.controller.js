@@ -12,13 +12,14 @@ import {
 } from '../services/community.service.js';
 import { getChannels } from '../services/channel.service.js';
 import {
-  emitMemberJoined,
   emitMemberUpdated,
   emitCommunityDeleted,
 } from '../sockets/member.events.js';
 import CommunityMember from '../models/CommunityMember.js';
 import { emitCommunityAdded, emitCommunityRemoved } from '../sockets/user.events.js';
 import { evictMember } from '../sockets/eviction.js';
+import { announceMemberJoined } from '../sockets/admission.js';
+import { emitJoinRequestNew } from '../sockets/joinRequest.events.js';
 import { logActivity } from '../utils/logActivity.js';
 import { syncChannelAccess } from '../sockets/channel.events.js';
 
@@ -45,18 +46,17 @@ export async function list(req, res) {
 }
 
 export async function join(req, res) {
-  const community = await joinCommunity(req.body.code, req.user.id);
+  const result = await joinCommunity(req.body.code, req.user.id);
 
-  try {
-    const member = await getCommunityMember(community._id, req.user.id);
-    if (member) emitMemberJoined(community._id, member);
-  } catch (error) {
-    console.error('Failed to broadcast member join:', error.message);
+  if (result.status === 'pending') {
+    if (result.request) await emitJoinRequestNew(result.community._id, result.request);
+
+    return res.status(202).json({ status: 'pending', community: result.community });
   }
 
-  await logActivity(community._id, 'member_joined', req.user.id);
+  await announceMemberJoined(result.community._id, req.user.id);
 
-  res.status(201).json({ community });
+  res.status(201).json({ community: result.community });
 }
 
 export async function leave(req, res) {
