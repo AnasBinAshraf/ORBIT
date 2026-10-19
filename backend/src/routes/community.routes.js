@@ -4,7 +4,8 @@ import { validate } from '../middleware/validate.js';
 import { requireMember } from '../middleware/requireMember.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { requirePermission } from '../middleware/requirePermission.js';
-import { joinRateLimiter } from '../middleware/rateLimit.js';
+import { joinRateLimiter, uploadRateLimiter } from '../middleware/rateLimit.js';
+import { receiveFile } from '../middleware/upload.js';
 import channelRoutes from './channel.routes.js';
 import activityRoutes from './activity.routes.js';
 import {
@@ -14,6 +15,7 @@ import {
   changeRoleSchema,
   banMemberSchema,
   updateSettingsSchema,
+  updateCommunitySchema,
 } from '../validators/community.validator.js';
 import {
   create,
@@ -34,6 +36,12 @@ import {
   reject,
   setJoinMode,
 } from '../controllers/joinRequest.controller.js';
+import {
+  showProfile,
+  updateDetails,
+  setIcon,
+  clearIcon,
+} from '../controllers/communityProfile.controller.js';
 
 const router = Router();
 
@@ -129,6 +137,32 @@ router.patch(
   requireRole('owner'),
   validate(updateSettingsSchema),
   setJoinMode,
+);
+
+router.get('/:communityId/profile', requireMember, showProfile);
+
+router.patch(
+  '/:communityId',
+  requireMember,
+  requirePermission('community:edit'),
+  validate(updateCommunitySchema),
+  updateDetails,
+);
+
+router.put(
+  '/:communityId/icon',
+  requireMember,
+  requirePermission('community:edit'),
+  uploadRateLimiter,
+  receiveFile,
+  setIcon,
+);
+
+router.delete(
+  '/:communityId/icon',
+  requireMember,
+  requirePermission('community:edit'),
+  clearIcon,
 );
 
 router.delete('/:communityId', requireMember, requireRole('owner'), remove);

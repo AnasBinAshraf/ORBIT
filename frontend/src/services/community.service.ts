@@ -2,8 +2,10 @@ import { api } from './api'
 import type {
   BannedUser,
   Community,
+  CommunityDetails,
   CommunityMember,
   CommunityPreviewResult,
+  CommunityProfileInfo,
   CreateCommunityPayload,
   JoinMode,
   JoinRequestUser,
@@ -116,4 +118,43 @@ export async function updateJoinMode(
     { joinMode },
   )
   return data.joinMode
+}
+
+
+export async function getCommunityProfile(communityId: string): Promise<CommunityProfileInfo> {
+  const { data } = await api.get<CommunityProfileInfo>(`/communities/${communityId}/profile`)
+  return data
+}
+
+export async function updateCommunityDetails(
+  communityId: string,
+  changes: { name?: string; description?: string },
+): Promise<CommunityDetails> {
+  const { data } = await api.patch<{ community: CommunityDetails }>(
+    `/communities/${communityId}`,
+    changes,
+  )
+  return data.community
+}
+
+export async function uploadCommunityIcon(
+  communityId: string,
+  file: File,
+): Promise<CommunityDetails> {
+  const form = new FormData()
+  form.append('file', file)
+
+  const { data } = await api.put<{ community: CommunityDetails }>(
+    `/communities/${communityId}/icon`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  )
+  return data.community
+}
+
+export async function removeCommunityIcon(communityId: string): Promise<CommunityDetails> {
+  const { data } = await api.delete<{ community: CommunityDetails }>(
+    `/communities/${communityId}/icon`,
+  )
+  return data.community
 }

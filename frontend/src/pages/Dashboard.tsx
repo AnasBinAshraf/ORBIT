@@ -114,7 +114,10 @@ export default function Dashboard() {
             <li key={community._id} className={styles.card}>
               <Link to={`/communities/${community._id}`} className={styles.cardLink}>
                 <div className={styles.cardTop}>
-                  <h3 className={styles.cardName}>{community.name}</h3>
+                  <div className={styles.cardTitle}>
+                    <Avatar name={community.name} src={community.icon} size="md" />
+                    <h3 className={styles.cardName}>{community.name}</h3>
+                  </div>
                   <div className={styles.cardMeta}>
                     <UnreadBadge count={community.unreadCount} />
                     <span className={styles.role}>{community.role}</span>

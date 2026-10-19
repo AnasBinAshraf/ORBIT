@@ -11,6 +11,8 @@ import { getApiError } from '../utils/getApiError'
 import { accessLabel } from '../utils/channelAccess'
 import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
+import Avatar from '../components/Avatar'
+import CommunityProfile from '../components/CommunityProfile'
 import UnreadBadge from '../components/UnreadBadge'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
@@ -24,7 +26,7 @@ export default function CommunityPage() {
   usePresence(communityId)
   useCommunityRealtime(communityId)
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
-
+  const isProfileView = useMatch('/communities/:communityId/profile') !== null
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
   const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
@@ -66,10 +68,10 @@ export default function CommunityPage() {
     const firstText = channels.find((c) => c.type !== 'voice')
     if (!firstText) return
     if (channels.some((c) => c._id === channelId && c.type !== 'voice')) return
-    if (isActivityView) return
+    if (isActivityView || isProfileView) return
 
     navigate(`/communities/${communityId}/channels/${firstText._id}`, { replace: true })
-  }, [isActivityView,communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
+    }, [isActivityView, isProfileView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -132,7 +134,14 @@ export default function CommunityPage() {
         <Link to="/dashboard" className={styles.back}>
           ← All communities
         </Link>
-        <h1 className={styles.communityName}>{community?.name ?? 'Loading...'}</h1>
+        {community && communityId ? (
+          <Link to={`/communities/${communityId}/profile`} className={styles.communityHeader}>
+            <Avatar name={community.name} src={community.icon} size="md" />
+            <h1 className={styles.communityName}>{community.name}</h1>
+          </Link>
+        ) : (
+          <h1 className={styles.communityName}>Loading...</h1>
+        )}
 
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionLabel}>Channels</h2>
@@ -333,6 +342,8 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
+        ) : communityId && isProfileView ? (
+          <CommunityProfile key={communityId} communityId={communityId} />
         ) : communityId && activeChannel ? (
           <ChannelChat
             key={activeChannel._id}

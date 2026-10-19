@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { useMessageStore } from '../store/message.store'
-import type { Community } from '../types/community'
+import type { Community, CommunityDetails } from '../types/community'
 import type { Conversation } from '../types/conversation'
 import type { ProfileUpdate } from '../types/user'
 import { useChannelStore } from '../store/channel.store'
@@ -17,6 +17,10 @@ export function useUserRealtime() {
 
     function handleRemoved({ communityId }: { communityId: string }) {
       useCommunityStore.getState().removeCommunity(communityId)
+    }
+
+    function handleCommunityUpdated({ community }: { community: CommunityDetails }) {
+      useCommunityStore.getState().patchCommunity(community._id, community)
     }
 
     function handleConversationUpdated({ conversation }: { conversation: Conversation }) {
@@ -62,6 +66,7 @@ export function useUserRealtime() {
 
     socket.on('community:added', handleAdded)
     socket.on('community:removed', handleRemoved)
+    socket.on('community:updated', handleCommunityUpdated)
     socket.on('conversation:updated', handleConversationUpdated)
     socket.on('channel:activity', handleChannelActivity)
     socket.on('user:updated', handleUserUpdated)
@@ -70,6 +75,7 @@ export function useUserRealtime() {
     return () => {
       socket.off('community:added', handleAdded)
       socket.off('community:removed', handleRemoved)
+      socket.off('community:updated', handleCommunityUpdated)
       socket.off('conversation:updated', handleConversationUpdated)
       socket.off('channel:activity', handleChannelActivity)
       socket.off('user:updated', handleUserUpdated)

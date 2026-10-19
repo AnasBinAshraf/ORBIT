@@ -67,3 +67,21 @@ export interface JoinRequestUser {
   avatar: string
   requestedAt: string
 }
+
+
+export interface CommunityDetails {
+  _id: string
+  name: string
+  description: string
+  icon: string
+}
+
+export interface CommunityProfileInfo {
+  memberCount: number
+  owner: {
+    userId: string
+    username: string
+    displayName: string
+    avatar: string
+  } | null
+}

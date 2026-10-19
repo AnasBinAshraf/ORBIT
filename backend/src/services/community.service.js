@@ -11,6 +11,7 @@ import JoinRequest from '../models/JoinRequest.js';
 import { addMember, findCommunityByCode } from './membership.service.js';
 import { requestToJoin } from './joinRequest.service.js';
 import { getCommunityUnread } from './unread.service.js';
+import { deleteImage } from './upload.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -123,6 +124,7 @@ export async function getInviteCode(communityId) {
 }
 
 export async function deleteCommunity(communityId) {
+  const community = await Community.findById(communityId).select('+iconPublicId');
   const session = await mongoose.startSession();
 
   try {
@@ -138,8 +140,9 @@ export async function deleteCommunity(communityId) {
   } finally {
     await session.endSession();
   }
-}
 
+  if (community?.iconPublicId) await deleteImage(community.iconPublicId);
+}
 function toMemberResponse(membership) {
   return {
     userId: membership.user._id,
