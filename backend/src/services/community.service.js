@@ -7,6 +7,9 @@ import ActivityLog from '../models/ActivityLog.js';
 import { generateInviteCode } from '../utils/inviteCode.js';
 import Message from '../models/Message.js';
 import CommunityBan from '../models/CommunityBan.js';
+import JoinRequest from '../models/JoinRequest.js';
+import { addMember, findCommunityByCode } from './membership.service.js';
+import { requestToJoin } from './joinRequest.service.js';
 import { getCommunityUnread } from './unread.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
@@ -59,33 +62,16 @@ export async function getUserCommunities(userId) {
 }
 
 export async function joinCommunity(code, userId) {
-  const community = await Community.findOne({ inviteCode: code });
+  const community = await findCommunityByCode(code);
 
-  if (!community) {
-    throw new ApiError(404, 'Invalid invite code');
-  }
-  const banned = await CommunityBan.exists({ community: community._id, user: userId });
-
-  if (banned) {
-    throw new ApiError(403, 'You are banned from this community');
-  }
-  let membership;
-  try {
-    membership = await CommunityMember.create({
-      community: community._id,
-      user: userId,
-      role: 'member',
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      throw new ApiError(409, 'You are already a member of this community');
-    }
-    throw error;
+  if (community.joinMode === 'approval') {
+    return requestToJoin(community, userId);
   }
 
-  return { ...community.toJSON(), role: membership.role };
+  const membership = await addMember(community, userId);
+
+  return { status: 'joined', community: { ...community.toJSON(), role: membership.role } };
 }
-
 export async function leaveCommunity(membership) {
   if (membership.role === 'owner') {
     throw new ApiError(400, 'Transfer ownership to another member before leaving');
@@ -146,6 +132,7 @@ export async function deleteCommunity(communityId) {
       await CommunityMember.deleteMany({ community: communityId }, { session });
       await ActivityLog.deleteMany({ community: communityId }, { session });
       await CommunityBan.deleteMany({ community: communityId }, { session });
+      await JoinRequest.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
     });
   } finally {
