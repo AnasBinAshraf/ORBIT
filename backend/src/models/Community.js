@@ -20,6 +20,11 @@ const communitySchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    iconPublicId: {
+      type: String,
+      default: '',
+      select: false,
+    },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -44,6 +49,7 @@ const communitySchema = new mongoose.Schema(
     toJSON: {
       transform(doc, ret) {
         delete ret.__v;
+        delete ret.iconPublicId;
         return ret;
       },
     },

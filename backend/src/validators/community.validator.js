@@ -34,3 +34,19 @@ export const banMemberSchema = z.object({
 export const updateSettingsSchema = z.object({
   joinMode: z.enum(['open', 'approval']),
 });
+
+export const updateCommunitySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(3, 'Community name must be at least 3 characters')
+      .max(50, 'Community name must be at most 50 characters')
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(300, 'Description must be at most 300 characters')
+      .optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
