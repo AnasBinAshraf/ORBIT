@@ -13,6 +13,7 @@ import {
   transferOwnershipSchema,
   changeRoleSchema,
   banMemberSchema,
+  updateSettingsSchema,
 } from '../validators/community.validator.js';
 import {
   create,
@@ -26,6 +27,13 @@ import {
   changeRole,
 } from '../controllers/community.controller.js';
 import { kick, ban, showBans, unban } from '../controllers/moderation.controller.js';
+import {
+  preview,
+  listRequests,
+  approve,
+  reject,
+  setJoinMode,
+} from '../controllers/joinRequest.controller.js';
 
 const router = Router();
 
@@ -36,6 +44,8 @@ router.post('/', validate(createCommunitySchema), create);
 router.get('/', list);
 
 router.post('/join', joinRateLimiter, validate(joinCommunitySchema), join);
+
+router.post('/preview', joinRateLimiter, validate(joinCommunitySchema), preview);
 
 router.delete('/:communityId/members/me', requireMember, leave);
 
@@ -90,6 +100,35 @@ router.delete(
   requireMember,
   requirePermission('member:ban'),
   unban,
+);
+
+router.get(
+  '/:communityId/join-requests',
+  requireMember,
+  requirePermission('request:manage'),
+  listRequests,
+);
+
+router.post(
+  '/:communityId/join-requests/:userId/approve',
+  requireMember,
+  requirePermission('request:manage'),
+  approve,
+);
+
+router.post(
+  '/:communityId/join-requests/:userId/reject',
+  requireMember,
+  requirePermission('request:manage'),
+  reject,
+);
+
+router.patch(
+  '/:communityId/settings',
+  requireMember,
+  requireRole('owner'),
+  validate(updateSettingsSchema),
+  setJoinMode,
 );
 
 router.delete('/:communityId', requireMember, requireRole('owner'), remove);

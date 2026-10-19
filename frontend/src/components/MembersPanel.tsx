@@ -12,10 +12,12 @@ import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
-import { canBan, canKick, canViewBans } from '../utils/permissions'
+import { canBan, canKick, canManageRequests, canViewBans } from '../utils/permissions'
 import Button from './Button'
 import Avatar from './Avatar'
 import BannedList from './BannedList'
+import JoinRequests from './JoinRequests'
+import JoinModeSetting from './JoinModeSetting'
 import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import type { ProfileUpdate } from '../types/user'
@@ -254,7 +256,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
           {actionError}
         </p>
       )}
-
+      {canManageRequests(role) && <JoinRequests communityId={communityId} />}
       <ul className={styles.list}>
         {sortedMembers.map((member) => {
           const isSelf = member.userId === currentUserId
@@ -424,6 +426,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
       </ul>
 
       {canViewBans(role) && <BannedList communityId={communityId} refreshKey={banVersion} />}
+      {role === 'owner' && <JoinModeSetting communityId={communityId} />}
     </aside>
   )
 }

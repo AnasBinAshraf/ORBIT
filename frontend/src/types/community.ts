@@ -6,6 +6,7 @@ export interface Community {
   description: string
   icon: string
   owner: string
+  joinMode: JoinMode
   role: CommunityRole
   unreadCount?: number
   createdAt: string
@@ -34,4 +35,35 @@ export interface BannedUser {
   reason: string
   bannedAt: string
   bannedBy: { userId: string; username: string } | null
+}
+
+
+export type JoinMode = 'open' | 'approval'
+
+export type JoinStatus = 'none' | 'pending' | 'member'
+
+export interface CommunityPreview {
+  _id: string
+  name: string
+  description: string
+  icon: string
+  joinMode: JoinMode
+  memberCount: number
+}
+
+export interface CommunityPreviewResult {
+  community: CommunityPreview
+  status: JoinStatus
+}
+
+export type JoinResult =
+  | { status: 'joined'; community: Community }
+  | { status: 'pending'; community: CommunityPreview }
+
+export interface JoinRequestUser {
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+  requestedAt: string
 }
