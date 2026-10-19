@@ -30,3 +30,7 @@ export function canViewBans(role: CommunityRole) {
 export function canManageRequests(role: CommunityRole) {
   return REQUEST_ROLES.includes(role)
 }
+
+export function canEditCommunity(role: CommunityRole) {
+  return role === 'owner' || role === 'admin'
+}
