@@ -5,6 +5,7 @@ const PERMISSIONS = {
   'message:delete-member': ['owner', 'admin', 'moderator'],
   'member:kick': ['owner', 'admin', 'moderator'],
   'member:ban': ['owner', 'admin'],
+  'request:manage': ['owner', 'admin'],
 };
 
 const ROLE_RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };

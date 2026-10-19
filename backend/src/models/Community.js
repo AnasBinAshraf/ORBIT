@@ -33,6 +33,11 @@ const communitySchema = new mongoose.Schema(
       select: false,
       default: generateInviteCode,
     },
+    joinMode: {
+      type: String,
+      enum: ['open', 'approval'],
+      default: 'open',
+    },
   },
   {
     timestamps: true,
