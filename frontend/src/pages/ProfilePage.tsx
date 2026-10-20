@@ -17,7 +17,7 @@ function formatJoined(iso: string) {
 function ProfileView({ userId }: { userId: string }) {
   const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?._id)
-  const addConversation = useConversationStore((s) => s.addConversation)
+  const upsertConversation = useConversationStore((s) => s.upsertConversation)
 
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -59,7 +59,7 @@ function ProfileView({ userId }: { userId: string }) {
 
     try {
       const conversation = await startConversation(userId)
-      addConversation(conversation)
+      upsertConversation(conversation)
       navigate(`/dms/${conversation._id}`)
     } catch (err) {
       setActionError(getApiError(err).message)
