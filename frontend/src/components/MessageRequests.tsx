@@ -27,7 +27,7 @@ export default function MessageRequests({ requests }: MessageRequestsProps) {
                   {request.user && <p className={styles.username}>@{request.user.username}</p>}
                 </div>
               </div>
-              <RequestActions conversationId={request._id} />
+                <RequestActions conversationId={request._id} userId={request.user?.userId} />
             </li>
           )
         })}

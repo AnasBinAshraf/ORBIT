@@ -179,6 +179,7 @@ export default function Dashboard() {
                     {conversation.status === 'pending' && (
                       <span className={styles.role}>Request sent</span>
                     )}
+                    {conversation.blockedByMe && <span className={styles.role}>Blocked</span>}
                     {conversation.unreadCount > 0 && (
                       <span
                         className={styles.unread}

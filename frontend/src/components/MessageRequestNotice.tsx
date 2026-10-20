@@ -32,7 +32,7 @@ export default function MessageRequestNotice({ conversation }: MessageRequestNot
             <p className={styles.text}>
               {name} wants to message you. They can't send you anything until you accept.
             </p>
-            <RequestActions conversationId={conversation._id} />
+            <RequestActions conversationId={conversation._id} userId={conversation.user?.userId} />
           </>
         )}
       </div>
