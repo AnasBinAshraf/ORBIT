@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import CreateCommunityForm from '../components/CreateCommunityForm'
 import JoinCommunityForm from '../components/JoinCommunityForm'
+import MessageRequests from '../components/MessageRequests'
+import UserSearch from '../components/UserSearch'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
@@ -29,6 +31,9 @@ export default function Dashboard() {
   const fetchConversations = useConversationStore((s) => s.fetchConversations)
 
   const [mode, setMode] = useState<FormMode>(null)
+
+  const incomingRequests = conversations.filter((c) => c.status === 'pending' && !c.requestedByMe)
+  const chats = conversations.filter((c) => c.status !== 'pending' || c.requestedByMe)
 
   useEffect(() => {
     fetchCommunities()
@@ -132,10 +137,14 @@ export default function Dashboard() {
         </ul>
       </section>
 
+      {incomingRequests.length > 0 && <MessageRequests requests={incomingRequests} />}
+
       <section>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Direct messages</h2>
         </div>
+
+        <UserSearch />
 
         {conversationsLoading && conversations.length === 0 && (
           <p className={styles.status}>Loading your conversations...</p>
@@ -152,34 +161,37 @@ export default function Dashboard() {
           </div>
         )}
 
-        {!conversationsLoading && !conversationsError && conversations.length === 0 && (
+        {!conversationsLoading && !conversationsError && chats.length === 0 && (
           <p className={styles.status}>
-            No conversations yet. Open a community and message a member to start one.
+            No conversations yet. Search for someone above, or message a member from a community.
           </p>
         )}
 
         <ul className={styles.list}>
-          {conversations.map((conversation) => (
+          {chats.map((conversation) => (
             <li key={conversation._id} className={styles.card}>
               <Link to={`/dms/${conversation._id}`} className={styles.cardLink}>
-                  <div className={styles.cardTop}>
-                    <h3 className={styles.cardName}>
-                      {conversation.user?.displayName ?? 'Deleted user'}
-                    </h3>
-                    <div className={styles.cardMeta}>
-                      {conversation.unreadCount > 0 && (
-                        <span
-                          className={styles.unread}
-                          aria-label={`${conversation.unreadCount} unread messages`}
-                        >
-                          {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-                        </span>
-                      )}
-                      {conversation.user && (
-                        <span className={styles.role}>@{conversation.user.username}</span>
-                      )}
-                    </div>
+                <div className={styles.cardTop}>
+                  <h3 className={styles.cardName}>
+                    {conversation.user?.displayName ?? 'Deleted user'}
+                  </h3>
+                  <div className={styles.cardMeta}>
+                    {conversation.status === 'pending' && (
+                      <span className={styles.role}>Request sent</span>
+                    )}
+                    {conversation.unreadCount > 0 && (
+                      <span
+                        className={styles.unread}
+                        aria-label={`${conversation.unreadCount} unread messages`}
+                      >
+                        {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                      </span>
+                    )}
+                    {conversation.user && (
+                      <span className={styles.role}>@{conversation.user.username}</span>
+                    )}
                   </div>
+                </div>
               </Link>
             </li>
           ))}
