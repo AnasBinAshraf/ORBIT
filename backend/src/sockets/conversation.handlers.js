@@ -1,6 +1,7 @@
 import Conversation from '../models/Conversation.js';
 import { isId, reply } from './helpers.js';
 import { CONVERSATION_ROOM_PREFIX, conversationRoom } from './rooms.js';
+import { openFilter } from '../utils/conversationStatus.js';
 
 export function registerConversationHandlers(socket) {
   socket.on('conversation:join', async (payload, ack) => {
@@ -14,8 +15,8 @@ export function registerConversationHandlers(socket) {
       const isParticipant = await Conversation.exists({
         _id: conversationId,
         participants: socket.data.userId,
+        ...openFilter,
       });
-
       if (!isParticipant) {
         return reply(ack, { ok: false, error: 'Conversation not found' });
       }
