@@ -1,0 +1,44 @@
+.toggle {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.block {
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.block:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.unblock {
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent);
+}
+
+.unblock:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.full {
+  width: 100%;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
