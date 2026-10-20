@@ -27,6 +27,14 @@ export function useUserRealtime() {
       useConversationStore.getState().upsertConversation(conversation)
     }
 
+    function handleConversationRequest({ conversation }: { conversation: Conversation }) {
+      useConversationStore.getState().upsertConversation(conversation)
+    }
+
+    function handleConversationDeclined({ conversationId }: { conversationId: string }) {
+      useConversationStore.getState().removeConversation(conversationId)
+    }
+
     function handleChannelActivity({
       communityId,
       channelId,
@@ -68,6 +76,8 @@ export function useUserRealtime() {
     socket.on('community:removed', handleRemoved)
     socket.on('community:updated', handleCommunityUpdated)
     socket.on('conversation:updated', handleConversationUpdated)
+    socket.on('conversation:request', handleConversationRequest)
+    socket.on('conversation:declined', handleConversationDeclined)
     socket.on('channel:activity', handleChannelActivity)
     socket.on('user:updated', handleUserUpdated)
     socket.on('connect', handleConnect)
@@ -77,6 +87,8 @@ export function useUserRealtime() {
       socket.off('community:removed', handleRemoved)
       socket.off('community:updated', handleCommunityUpdated)
       socket.off('conversation:updated', handleConversationUpdated)
+      socket.off('conversation:request', handleConversationRequest)
+      socket.off('conversation:declined', handleConversationDeclined)
       socket.off('channel:activity', handleChannelActivity)
       socket.off('user:updated', handleUserUpdated)
       socket.off('connect', handleConnect)
