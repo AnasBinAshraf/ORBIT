@@ -5,6 +5,8 @@ import { useTypingEmitter } from '../hooks/useTypingEmitter'
 import { conversationScope } from '../services/message.service'
 import { useConversationStore } from '../store/conversation.store'
 import { useMessageStore } from '../store/message.store'
+import BlockedChatNotice from './BlockedChatNotice'
+import BlockToggle from './BlockToggle'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import TypingIndicator from './TypingIndicator'
@@ -30,7 +32,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
     fetchMessages(scope)
   }, [scope, fetchMessages])
 
-    // Anything that arrives while this chat is on screen counts as read.
+  // Anything that arrives while this chat is on screen counts as read.
   useEffect(() => {
     if (unreadCount > 0) markRead(conversationId)
   }, [conversationId, unreadCount, markRead])
@@ -40,6 +42,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   useDirectPresence(conversationId)
 
   const otherUserId = conversation?.user?.userId
+  const isBlocked = conversation?.blockedByMe ?? false
   const isOnline = usePresenceStore((s) => (otherUserId ? Boolean(s.online[otherUserId]) : false))
   // The conversation record may still be loading; the chat itself doesn't need it.
   const name = conversation ? (conversation.user?.displayName ?? 'Deleted user') : 'Conversation'
@@ -50,15 +53,18 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         <Link to="/dashboard" className={styles.back}>
           ← Dashboard
         </Link>
-                <h2 className={styles.title}>{name}</h2>
+        <h2 className={styles.title}>{name}</h2>
         {conversation?.user && (
-          <span className={styles.presence}>
-            <span
-              className={isOnline ? `${styles.dot} ${styles.dotOnline}` : styles.dot}
-              aria-hidden="true"
-            />
-            {isOnline ? 'Online' : 'Offline'}
-          </span>
+          <>
+            <span className={styles.presence}>
+              <span
+                className={isOnline ? `${styles.dot} ${styles.dotOnline}` : styles.dot}
+                aria-hidden="true"
+              />
+              {isOnline ? 'Online' : 'Offline'}
+            </span>
+            <BlockToggle userId={conversation.user.userId} isBlocked={isBlocked} />
+          </>
         )}
       </header>
 
@@ -67,8 +73,15 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         isStaff={false}
         emptyText={`No messages yet. Say hi to ${name}.`}
       />
-      <TypingIndicator scopeId={conversationId} />
-      <MessageComposer scope={scope} placeholder={`Message ${name}`} typing={typing} />
+
+      {isBlocked && otherUserId ? (
+        <BlockedChatNotice userId={otherUserId} name={name} />
+      ) : (
+        <>
+          <TypingIndicator scopeId={conversationId} />
+          <MessageComposer scope={scope} placeholder={`Message ${name}`} typing={typing} />
+        </>
+      )}
     </section>
   )
 }

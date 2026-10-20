@@ -14,3 +14,14 @@ export async function startConversation(userId: string): Promise<Conversation> {
 export async function markConversationRead(conversationId: string): Promise<void> {
   await api.post(`/conversations/${conversationId}/read`)
 }
+
+export async function acceptConversation(conversationId: string): Promise<Conversation> {
+  const { data } = await api.post<{ conversation: Conversation }>(
+    `/conversations/${conversationId}/accept`,
+  )
+  return data.conversation
+}
+
+export async function declineConversation(conversationId: string): Promise<void> {
+  await api.post(`/conversations/${conversationId}/decline`)
+}

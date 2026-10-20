@@ -1,6 +1,8 @@
 import Conversation from '../models/Conversation.js';
 import { isId, reply } from './helpers.js';
 import { CONVERSATION_ROOM_PREFIX, conversationRoom } from './rooms.js';
+import { openFilter } from '../utils/conversationStatus.js';
+import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 export function registerConversationHandlers(socket) {
   socket.on('conversation:join', async (payload, ack) => {
@@ -11,12 +13,15 @@ export function registerConversationHandlers(socket) {
         return reply(ack, { ok: false, error: 'Conversation not found' });
       }
 
-      const isParticipant = await Conversation.exists({
+      const conversation = await Conversation.findOne({
         _id: conversationId,
         participants: socket.data.userId,
-      });
+        ...openFilter,
+      }).select('participants');
 
-      if (!isParticipant) {
+      const other = conversation && otherParticipant(conversation, socket.data.userId);
+
+      if (!conversation || (other && (await hasBlocked(socket.data.userId, other)))) {
         return reply(ack, { ok: false, error: 'Conversation not found' });
       }
 

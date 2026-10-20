@@ -1,0 +1,22 @@
+import { blockUser, unblockUser, listBlockedUsers } from '../services/block.service.js';
+import { emitBlockChange } from '../sockets/block.events.js';
+
+export async function block(req, res) {
+  const conversationId = await blockUser(req.user.id, req.params.userId);
+
+  emitBlockChange(req.user.id, conversationId, true);
+  res.status(204).send();
+}
+
+export async function unblock(req, res) {
+  const conversationId = await unblockUser(req.user.id, req.params.userId);
+
+  emitBlockChange(req.user.id, conversationId, false);
+  res.status(204).send();
+}
+
+export async function listBlocked(req, res) {
+  const users = await listBlockedUsers(req.user.id);
+
+  res.json({ users });
+}

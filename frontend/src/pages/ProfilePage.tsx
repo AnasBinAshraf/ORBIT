@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
+import BlockToggle from '../components/BlockToggle'
 import Button from '../components/Button'
 import { startConversation } from '../services/conversation.service'
 import { getProfile } from '../services/user.service'
 import { useAuthStore } from '../store/auth.store'
+import { useBlockStore } from '../store/block.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
 import type { PublicProfile } from '../types/user'
@@ -17,7 +19,9 @@ function formatJoined(iso: string) {
 function ProfileView({ userId }: { userId: string }) {
   const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?._id)
-  const addConversation = useConversationStore((s) => s.addConversation)
+  const upsertConversation = useConversationStore((s) => s.upsertConversation)
+  const isBlocked = useBlockStore((s) => s.users.some((u) => u.userId === userId))
+  const fetchBlocked = useBlockStore((s) => s.fetchBlocked)
 
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -25,6 +29,10 @@ function ProfileView({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0)
   const [isMessaging, setIsMessaging] = useState(false)
   const [actionError, setActionError] = useState('')
+
+  useEffect(() => {
+    fetchBlocked()
+  }, [fetchBlocked])
 
   useEffect(() => {
     let ignore = false
@@ -59,7 +67,7 @@ function ProfileView({ userId }: { userId: string }) {
 
     try {
       const conversation = await startConversation(userId)
-      addConversation(conversation)
+      upsertConversation(conversation)
       navigate(`/dms/${conversation._id}`)
     } catch (err) {
       setActionError(getApiError(err).message)
@@ -96,17 +104,25 @@ function ProfileView({ userId }: { userId: string }) {
           {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
           <p className={styles.muted}>Joined {formatJoined(profile.createdAt)}</p>
 
-          <div className={styles.actions}>
-            {isSelf ? (
-              <Link to="/settings" className={styles.settingsLink}>
-                Edit profile
-              </Link>
-            ) : (
-              <Button type="button" loading={isMessaging} onClick={handleMessage}>
-                Message
-              </Button>
-            )}
-          </div>
+          {(isSelf || !isBlocked) && (
+            <div className={styles.actions}>
+              {isSelf ? (
+                <Link to="/settings" className={styles.settingsLink}>
+                  Edit profile
+                </Link>
+              ) : (
+                <Button type="button" loading={isMessaging} onClick={handleMessage}>
+                  Message
+                </Button>
+              )}
+            </div>
+          )}
+
+          {!isSelf && (
+            <div className={styles.actions}>
+              <BlockToggle userId={userId} isBlocked={isBlocked} fullWidth />
+            </div>
+          )}
 
           {actionError && (
             <p className={styles.error} role="alert">
