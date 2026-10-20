@@ -12,6 +12,7 @@ interface ConversationState {
   upsertConversation: (conversation: Conversation) => void
   removeConversation: (conversationId: string) => void
   patchConversation: (conversationId: string, patch: Partial<Conversation>) => void
+  setBlocked: (userId: string, blocked: boolean) => void
   patchPartner: (userId: string, displayName: string) => void
   acceptRequest: (conversationId: string) => Promise<void>
   declineRequest: (conversationId: string) => Promise<void>
@@ -81,6 +82,17 @@ export const useConversationStore = create<ConversationState>()((set, get) => ({
           ? { ...c, user: { ...partner, displayName } }
           : c
       }),
+    }))
+  },
+
+    setBlocked(userId, blocked) {
+    set((state) => ({
+      conversations: state.conversations
+        .filter(
+          (c) =>
+            !(blocked && c.status === 'pending' && !c.requestedByMe && c.user?.userId === userId),
+        )
+        .map((c) => (c.user?.userId === userId ? { ...c, blockedByMe: blocked } : c)),
     }))
   },
 

@@ -3,4 +3,5 @@ export interface UserSearchResult {
   username: string
   displayName: string
   avatar?: string | null
+  blockedByMe: boolean
 }
