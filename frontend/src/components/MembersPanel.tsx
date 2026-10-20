@@ -53,7 +53,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
   const navigate = useNavigate()
   const currentUserId = useAuthStore((s) => s.user?._id)
   const transferOwnership = useCommunityStore((s) => s.transferOwnership)
-  const addConversation = useConversationStore((s) => s.addConversation)
+  const upsertConversation = useConversationStore((s) => s.upsertConversation)
 
   const [members, setMembers] = useState<CommunityMember[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -222,7 +222,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
 
     try {
       const conversation = await startConversation(member.userId)
-      addConversation(conversation)
+      upsertConversation(conversation)
       navigate(`/dms/${conversation._id}`)
     } catch (err) {
       setActionError(getApiError(err).message)

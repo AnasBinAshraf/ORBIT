@@ -10,8 +10,11 @@ interface ConversationState {
   fetchConversations: () => Promise<void>
   addConversation: (conversation: Conversation) => void
   upsertConversation: (conversation: Conversation) => void
+  removeConversation: (conversationId: string) => void
   patchConversation: (conversationId: string, patch: Partial<Conversation>) => void
   patchPartner: (userId: string, displayName: string) => void
+  acceptRequest: (conversationId: string) => Promise<void>
+  declineRequest: (conversationId: string) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
   reset: () => void
 }
@@ -22,7 +25,7 @@ function byNewest(a: Conversation, b: Conversation) {
   )
 }
 
-export const useConversationStore = create<ConversationState>()((set) => ({
+export const useConversationStore = create<ConversationState>()((set, get) => ({
   conversations: [],
   isLoading: false,
   error: '',
@@ -46,12 +49,18 @@ export const useConversationStore = create<ConversationState>()((set) => ({
     )
   },
 
-    upsertConversation(conversation) {
+  upsertConversation(conversation) {
     set((state) => ({
       conversations: [
         conversation,
         ...state.conversations.filter((c) => c._id !== conversation._id),
       ].sort(byNewest),
+    }))
+  },
+
+  removeConversation(conversationId) {
+    set((state) => ({
+      conversations: state.conversations.filter((c) => c._id !== conversationId),
     }))
   },
 
@@ -63,7 +72,7 @@ export const useConversationStore = create<ConversationState>()((set) => ({
     }))
   },
 
-    patchPartner(userId, displayName) {
+  patchPartner(userId, displayName) {
     set((state) => ({
       conversations: state.conversations.map((c) => {
         const partner = c.user
@@ -75,7 +84,17 @@ export const useConversationStore = create<ConversationState>()((set) => ({
     }))
   },
 
-    async markRead(conversationId) {
+  async acceptRequest(conversationId) {
+    const conversation = await conversationService.acceptConversation(conversationId)
+    get().upsertConversation(conversation)
+  },
+
+  async declineRequest(conversationId) {
+    await conversationService.declineConversation(conversationId)
+    get().removeConversation(conversationId)
+  },
+
+  async markRead(conversationId) {
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c._id === conversationId ? { ...c, unreadCount: 0 } : c,

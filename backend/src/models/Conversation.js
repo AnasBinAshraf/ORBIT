@@ -10,6 +10,8 @@ const conversationSchema = new mongoose.Schema(
       },
     },
     pairKey: { type: String, unique: true, sparse: true },
+    status: { type: String, enum: ['active', 'pending'], default: 'active' },
+    requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     lastMessageAt: { type: Date, default: Date.now },
     lastRead: { type: Map, of: mongoose.Schema.Types.ObjectId, default: {} },
   },

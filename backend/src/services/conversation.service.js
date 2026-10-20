@@ -1,8 +1,8 @@
 import Conversation from '../models/Conversation.js';
-import CommunityMember from '../models/CommunityMember.js';
 import Message from '../models/Message.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { pairKeyFor } from '../utils/conversationStatus.js';
 
 const USER_FIELDS = 'username displayName avatar';
 const OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -14,6 +14,8 @@ function toConversationResponse(conversation, userId, unreadCount = 0) {
     _id: conversation._id,
     lastMessageAt: conversation.lastMessageAt,
     unreadCount,
+    status: conversation.status ?? 'active',
+    requestedByMe: String(conversation.requestedBy) === String(userId),
     user: other
       ? {
           userId: other._id,
@@ -35,14 +37,6 @@ function countUnread(conversation, userId) {
   return Message.countDocuments(filter);
 }
 
-async function shareCommunity(userId, otherId) {
-  const mine = await CommunityMember.distinct('community', { user: userId });
-
-  if (mine.length === 0) return false;
-
-  return Boolean(await CommunityMember.exists({ user: otherId, community: { $in: mine } }));
-}
-
 function findByPairKey(pairKey) {
   return Conversation.findOne({ pairKey }).populate('participants', USER_FIELDS);
 }
@@ -56,7 +50,7 @@ export async function findOrCreateConversation(userId, otherId) {
     throw new ApiError(400, 'You cannot message yourself');
   }
 
-  const pairKey = [String(userId), otherId].sort().join(':');
+  const pairKey = pairKeyFor(userId, otherId);
 
   const existing = await findByPairKey(pairKey);
   if (existing) {
@@ -64,17 +58,17 @@ export async function findOrCreateConversation(userId, otherId) {
     return { conversation: toConversationResponse(existing, userId, unread), created: false };
   }
 
-  const [otherExists, allowed] = await Promise.all([
-    User.exists({ _id: otherId }),
-    shareCommunity(userId, otherId),
-  ]);
-
-  if (!otherExists || !allowed) {
+    if (!(await User.exists({ _id: otherId }))) {
     throw new ApiError(404, 'User not found');
   }
 
   try {
-    await Conversation.create({ participants: [userId, otherId], pairKey });
+    await Conversation.create({
+      participants: [userId, otherId],
+      pairKey,
+      status: 'pending',
+      requestedBy: userId,
+    });
   } catch (error) {
     // Both people started the conversation at the same moment: the other request won.
     if (error.code !== 11000) throw error;
@@ -99,6 +93,17 @@ export async function getUserConversations(userId) {
   );
 }
 
+export async function getConversationView(conversationId, userId) {
+  const conversation = await Conversation.findById(conversationId).populate(
+    'participants',
+    USER_FIELDS,
+  );
+
+  if (!conversation) return null;
+
+  return toConversationResponse(conversation, userId, await countUnread(conversation, userId));
+}
+
 // One payload per participant, since "user" is always the other person.
 export async function getConversationUpdates(conversationId) {
   const conversation = await Conversation.findById(conversationId).populate(
@@ -118,6 +123,31 @@ export async function getConversationUpdates(conversationId) {
       ),
     })),
   );
+}
+
+function assertResolved(changed) {
+  if (!changed) {
+    throw new ApiError(409, 'This message request is no longer pending');
+  }
+}
+
+export async function acceptConversation(conversation, userId) {
+  const result = await Conversation.updateOne(
+    { _id: conversation._id, status: 'pending', requestedBy: { $ne: userId } },
+    { $set: { status: 'active' } },
+  );
+
+  assertResolved(result.modifiedCount);
+}
+
+export async function declineConversation(conversation, userId) {
+  const result = await Conversation.deleteOne({
+    _id: conversation._id,
+    status: 'pending',
+    requestedBy: { $ne: userId },
+  });
+
+  assertResolved(result.deletedCount);
 }
 
 // Moves this user's read marker to the newest message in the conversation.

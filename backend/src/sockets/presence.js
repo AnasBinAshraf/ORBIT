@@ -1,5 +1,6 @@
 import CommunityMember from '../models/CommunityMember.js';
 import Conversation from '../models/Conversation.js';
+import { openFilter } from '../utils/conversationStatus.js';
 import { isId, reply } from './helpers.js';
 import { communityRoom, userRoom } from './rooms.js';
 
@@ -16,7 +17,7 @@ async function announce(io, userId, status) {
   try {
     const [memberships, conversations] = await Promise.all([
       CommunityMember.find({ user: userId }).select('community'),
-      Conversation.find({ participants: userId }).select('participants'),
+      Conversation.find({ participants: userId, ...openFilter }).select('participants'),
     ]);
 
     for (const membership of memberships) {
@@ -60,6 +61,7 @@ export function trackPresence(io, socket) {
       const conversation = await Conversation.findOne({
         _id: conversationId,
         participants: userId,
+        ...openFilter,
       }).select('participants');
 
       if (!conversation) {
