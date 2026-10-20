@@ -77,3 +77,14 @@ export const conversationStartRateLimiter = rateLimit({
     message: 'Too many conversation requests. Please try again later.',
   },
 });
+
+export const blockRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many attempts. Please try again later.',
+  },
+});
