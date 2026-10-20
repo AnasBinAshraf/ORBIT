@@ -8,6 +8,7 @@ import CommunityMember from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
 import { rolesWithAccess } from '../utils/channelAccess.js';
 import { hasPermission } from '../utils/permissions.js';
+import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -259,19 +260,33 @@ export async function deleteMessage(channelId, messageId, membership) {
 
 // Direct messages
 
-export function getConversationMessages(conversationId, options) {
-  return listMessages({ conversation: conversationId }, options);
+export function getConversationMessages(conversationId, userId, options) {
+  return listMessages({ conversation: conversationId, hiddenFrom: { $ne: userId } }, options);
+}
+
+export async function getConversationMessage(conversationId, messageId) {
+  const message = await findMessage({ conversation: conversationId }, messageId);
+  await message.populate('author', AUTHOR_FIELDS);
+
+  return toMessageResponse(message);
 }
 
 export async function createConversationMessage(conversation, userId, content, attachments = []) {
+  const recipientId = otherParticipant(conversation, userId);
+  const hidden = recipientId ? await hasBlocked(recipientId, userId) : false;
+
   const message = await Message.create({
     conversation: conversation._id,
     author: userId,
     content,
     attachments,
+    hiddenFrom: hidden ? recipientId : undefined,
   });
 
-  await Conversation.updateOne({ _id: conversation._id }, { lastMessageAt: message.createdAt });
+  if (!hidden) {
+    await Conversation.updateOne({ _id: conversation._id }, { lastMessageAt: message.createdAt });
+  }
+
   await message.populate('author', AUTHOR_FIELDS);
 
   return toMessageResponse(message);

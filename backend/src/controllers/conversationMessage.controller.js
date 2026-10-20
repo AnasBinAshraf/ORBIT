@@ -1,5 +1,6 @@
 import {
   getConversationMessages,
+  getConversationMessage,
   createConversationMessage,
   editConversationMessage,
   deleteConversationMessage,
@@ -13,11 +14,14 @@ import {
   emitConversationMessageReaction,
 } from '../sockets/message.events.js';
 import { emitConversationUpdated } from '../sockets/conversation.events.js';
+import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 export async function list(req, res) {
   const { before, limit } = req.query;
-  const result = await getConversationMessages(req.conversation._id, { before, limit });
-
+    const result = await getConversationMessages(req.conversation._id, req.user.id, {
+    before,
+    limit,
+  });
   res.json(result);
 }
 
@@ -42,6 +46,13 @@ export async function edit(req, res) {
 }
 
 export async function react(req, res) {
+  const other = otherParticipant(req.conversation, req.user.id);
+
+  if (other && (await hasBlocked(other, req.user.id))) {
+    const current = await getConversationMessage(req.conversation._id, req.params.messageId);
+    return res.json({ message: current });
+  }
+
   const message = await toggleConversationReaction(
     req.conversation._id,
     req.params.messageId,
