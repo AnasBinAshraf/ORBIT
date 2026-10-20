@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Avatar from './Avatar'
 import { startConversation } from '../services/conversation.service'
 import { searchUsers } from '../services/userSearch.service'
+import { useBlockStore } from '../store/block.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
 import type { UserSearchResult } from '../types/userSearch'
@@ -21,6 +22,10 @@ export default function UserSearch() {
   const navigate = useNavigate()
   const conversations = useConversationStore((s) => s.conversations)
   const upsertConversation = useConversationStore((s) => s.upsertConversation)
+  const blockedUsers = useBlockStore((s) => s.users)
+  const blocksLoaded = useBlockStore((s) => s.isLoaded)
+  const fetchBlocked = useBlockStore((s) => s.fetchBlocked)
+  const unblockUser = useBlockStore((s) => s.unblockUser)
 
   const [query, setQuery] = useState('')
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -30,6 +35,10 @@ export default function UserSearch() {
   const term = query.trim()
   const isActive = term.length >= MIN_LENGTH
   const answered = isActive && answer?.term === term
+
+  useEffect(() => {
+    fetchBlocked()
+  }, [fetchBlocked])
 
   useEffect(() => {
     if (term.length < MIN_LENGTH) return
@@ -68,7 +77,37 @@ export default function UserSearch() {
     }
   }
 
+  async function handleUnblock(userId: string) {
+    setSendingId(userId)
+    setSendError('')
+
+    try {
+      await unblockUser(userId)
+    } catch (error) {
+      setSendError(getApiError(error).message)
+    } finally {
+      setSendingId(null)
+    }
+  }
+
+  function isBlocked(user: UserSearchResult) {
+    return blocksLoaded ? blockedUsers.some((b) => b.userId === user.userId) : user.blockedByMe
+  }
+
   function renderAction(user: UserSearchResult) {
+    if (isBlocked(user)) {
+      return (
+        <button
+          type="button"
+          className={styles.action}
+          disabled={sendingId === user.userId}
+          onClick={() => handleUnblock(user.userId)}
+        >
+          Unblock
+        </button>
+      )
+    }
+
     const conversation = conversations.find((c) => c.user?.userId === user.userId)
 
     if (!conversation) {

@@ -70,6 +70,11 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    hiddenFrom: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      select: false,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

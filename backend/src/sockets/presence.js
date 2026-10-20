@@ -1,8 +1,9 @@
 import CommunityMember from '../models/CommunityMember.js';
 import Conversation from '../models/Conversation.js';
-import { openFilter } from '../utils/conversationStatus.js';
 import { isId, reply } from './helpers.js';
 import { communityRoom, userRoom } from './rooms.js';
+import { openFilter } from '../utils/conversationStatus.js';
+import { blockRelatedIds } from '../utils/blocks.js';
 
 const OFFLINE_GRACE_MS = 5000;
 
@@ -15,9 +16,10 @@ function hasOpenSockets(io, userId) {
 
 async function announce(io, userId, status) {
   try {
-    const [memberships, conversations] = await Promise.all([
+    const [memberships, conversations, related] = await Promise.all([
       CommunityMember.find({ user: userId }).select('community'),
       Conversation.find({ participants: userId, ...openFilter }).select('participants'),
+      blockRelatedIds(userId),
     ]);
 
     for (const membership of memberships) {
@@ -27,7 +29,7 @@ async function announce(io, userId, status) {
     // People in a DM with this user may not share a community room with them.
     for (const conversation of conversations) {
       for (const participant of conversation.participants) {
-        if (String(participant) !== String(userId)) {
+        if (String(participant) !== String(userId) && !related.has(String(participant))) {
           io.to(userRoom(participant)).emit('presence:update', { userId, status });
         }
       }
@@ -69,11 +71,13 @@ export function trackPresence(io, socket) {
       }
 
       const other = conversation.participants.find((p) => String(p) !== String(userId));
+      const related = await blockRelatedIds(userId);
+      const visible = other && !related.has(String(other));
 
       reply(ack, {
         ok: true,
         userId: other ? String(other) : null,
-        online: other ? onlineUsers.has(String(other)) : false,
+        online: visible ? onlineUsers.has(String(other)) : false,
       });
     } catch (error) {
       console.error('presence:check failed:', error.message);

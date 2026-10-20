@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Conversation from '../models/Conversation.js';
 import { pairKeyFor } from '../utils/conversationStatus.js';
+import { blockedIdsBy } from '../utils/blocks.js';
 
 const USER_FIELDS = 'username displayName avatar';
 const OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -25,9 +26,12 @@ export async function searchUsers(userId, query) {
   if (users.length === 0) return [];
 
   const pairKeys = users.map((user) => pairKeyFor(userId, user._id));
-  const conversations = await Conversation.find({ pairKey: { $in: pairKeys } })
-    .select('pairKey status requestedBy')
-    .lean();
+  const [conversations, blockedIds] = await Promise.all([
+    Conversation.find({ pairKey: { $in: pairKeys } })
+      .select('pairKey status requestedBy')
+      .lean(),
+    blockedIdsBy(userId),
+  ]);
   const byPair = new Map(conversations.map((conversation) => [conversation.pairKey, conversation]));
 
   return users.map((user) => {
@@ -38,6 +42,7 @@ export async function searchUsers(userId, query) {
       username: user.username,
       displayName: user.displayName,
       avatar: user.avatar,
+      blockedByMe: blockedIds.has(String(user._id)),
       conversation: conversation
         ? {
             _id: conversation._id,

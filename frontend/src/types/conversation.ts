@@ -13,5 +13,6 @@ export interface Conversation {
   unreadCount: number
   status: ConversationStatus
   requestedByMe: boolean
+  blockedByMe: boolean
   user: ConversationUser | null
 }

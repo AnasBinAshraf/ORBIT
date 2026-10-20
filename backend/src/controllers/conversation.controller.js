@@ -11,12 +11,15 @@ import {
   emitConversationRequest,
   emitConversationDeclined,
 } from '../sockets/conversation.events.js';
+import { hasBlocked } from '../utils/blocks.js';
 
 export async function start(req, res) {
   const { conversation, created } = await findOrCreateConversation(req.user.id, req.body.userId);
 
   if (created && conversation.status === 'pending') {
-    emitConversationRequest(conversation._id, conversation.user.userId);
+    const silenced = await hasBlocked(conversation.user.userId, req.user.id);
+
+    if (!silenced) emitConversationRequest(conversation._id, conversation.user.userId);
   }
 
   res.status(created ? 201 : 200).json({ conversation });
