@@ -9,6 +9,7 @@ export type NotificationType =
   | 'kicked'
   | 'role_changed'
   | 'ownership_transferred'
+  | 'task_done'
 
 export interface NotificationActor {
   _id: string
@@ -25,6 +26,8 @@ export interface AppNotification {
   conversation: string | null
   role: string | null
   reason: string | null
+  subject: string | null
+  project: string | null
   actor: NotificationActor | null
   channel: { _id: string; name: string } | null
   community: { _id: string; name: string } | null
