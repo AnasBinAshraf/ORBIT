@@ -13,6 +13,7 @@ import type { Channel } from '../types/channel'
 import ChannelChat from '../components/ChannelChat'
 import Avatar from '../components/Avatar'
 import CommunityProfile from '../components/CommunityProfile'
+import ProjectsView from '../components/ProjectsView'
 import UnreadBadge from '../components/UnreadBadge'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
@@ -27,6 +28,7 @@ export default function CommunityPage() {
   useCommunityRealtime(communityId)
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
   const isProfileView = useMatch('/communities/:communityId/profile') !== null
+  const isProjectsView = useMatch('/communities/:communityId/projects/*') !== null
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
   const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
@@ -68,10 +70,10 @@ export default function CommunityPage() {
     const firstText = channels.find((c) => c.type !== 'voice')
     if (!firstText) return
     if (channels.some((c) => c._id === channelId && c.type !== 'voice')) return
-    if (isActivityView || isProfileView) return
+    if (isActivityView || isProfileView || isProjectsView) return
 
     navigate(`/communities/${communityId}/channels/${firstText._id}`, { replace: true })
-    }, [isActivityView, isProfileView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
+    }, [isActivityView, isProfileView, isProjectsView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -300,7 +302,17 @@ export default function CommunityPage() {
             Activity
           </Link>
         )}
-
+        {communityId && (
+          <Link
+            to={`/communities/${communityId}/projects`}
+            className={
+              isProjectsView ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+            }
+            aria-current={isProjectsView ? 'page' : undefined}
+          >
+            Projects
+          </Link>
+        )}
         {community && (
           <div className={styles.footer}>
             {canManage && communityId && <InviteCode key={communityId} communityId={communityId} />}
@@ -342,6 +354,8 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
+                  ) : communityId && isProjectsView ? (
+          <ProjectsView key={communityId} communityId={communityId} />
         ) : communityId && isProfileView ? (
           <CommunityProfile key={communityId} communityId={communityId} />
         ) : communityId && activeChannel ? (
