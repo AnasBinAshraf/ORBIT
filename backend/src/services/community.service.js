@@ -10,6 +10,8 @@ import CommunityBan from '../models/CommunityBan.js';
 import JoinRequest from '../models/JoinRequest.js';
 import Project from '../models/Project.js';
 import Task from '../models/Task.js';
+import Team from '../models/Team.js';
+import TeamMember from '../models/TeamMember.js';
 import { addMember, findCommunityByCode } from './membership.service.js';
 import { requestToJoin } from './joinRequest.service.js';
 import { getCommunityUnread } from './unread.service.js';
@@ -139,6 +141,8 @@ export async function deleteCommunity(communityId) {
       await JoinRequest.deleteMany({ community: communityId }, { session });
       await Project.deleteMany({ community: communityId }, { session });
       await Task.deleteMany({ community: communityId }, { session });
+      await TeamMember.deleteMany({ community: communityId }, { session });
+      await Team.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
     });
   } finally {
