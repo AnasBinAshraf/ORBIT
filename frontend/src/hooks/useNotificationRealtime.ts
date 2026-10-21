@@ -9,21 +9,26 @@ export function useNotificationRealtime() {
       useNotificationStore.getState().receiveNotification(notification)
     }
 
+    function handleUpdated({ notification }: { notification: AppNotification }) {
+      useNotificationStore.getState().updateNotification(notification)
+    }
+
     function handleRemoved({ notificationId }: { notificationId: string }) {
       useNotificationStore.getState().removeNotification(notificationId)
     }
 
-    // Runs on first connect and on every reconnect, so we never miss what happened offline.
     function handleConnect() {
       useNotificationStore.getState().fetchNotifications()
     }
 
     socket.on('notification:new', handleNew)
+    socket.on('notification:updated', handleUpdated)
     socket.on('notification:removed', handleRemoved)
     socket.on('connect', handleConnect)
 
     return () => {
       socket.off('notification:new', handleNew)
+      socket.off('notification:updated', handleUpdated)
       socket.off('notification:removed', handleRemoved)
       socket.off('connect', handleConnect)
     }

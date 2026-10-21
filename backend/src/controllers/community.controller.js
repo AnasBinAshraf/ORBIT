@@ -20,6 +20,7 @@ import { emitCommunityAdded, emitCommunityRemoved } from '../sockets/user.events
 import { evictMember } from '../sockets/eviction.js';
 import { announceMemberJoined } from '../sockets/admission.js';
 import { emitJoinRequestNew } from '../sockets/joinRequest.events.js';
+import { notify, notifyStaff, publishRemoved } from '../sockets/notification.events.js';
 import { logActivity } from '../utils/logActivity.js';
 import { syncChannelAccess } from '../sockets/channel.events.js';
 
@@ -49,7 +50,14 @@ export async function join(req, res) {
   const result = await joinCommunity(req.body.code, req.user.id);
 
   if (result.status === 'pending') {
-    if (result.request) await emitJoinRequestNew(result.community._id, result.request);
+    if (result.request) {
+      await emitJoinRequestNew(result.community._id, result.request);
+      await notifyStaff(result.community._id, {
+        actor: req.user.id,
+        type: 'join_request',
+        community: result.community._id,
+      });
+    }
 
     return res.status(202).json({ status: 'pending', community: result.community });
   }
@@ -82,6 +90,12 @@ export async function transferOwner(req, res) {
   await logActivity(communityId, 'ownership_transferred', req.user.id, {
     targetId: req.body.userId,
   });
+  await notify({
+    recipient: req.body.userId,
+    actor: req.user.id,
+    type: 'ownership_transferred',
+    community: communityId,
+  });
 
   res.status(204).send();
 }
@@ -109,6 +123,7 @@ export async function remove(req, res) {
     memberships.map((m) => m.user),
     communityId,
   );
+  await publishRemoved({ community: communityId });
 
   res.status(204).send();
 }
@@ -128,6 +143,13 @@ export async function changeRole(req, res) {
   await logActivity(communityId, 'role_changed', req.user.id, {
     targetId: userId,
     meta: { role: req.body.role },
+  });
+  await notify({
+    recipient: userId,
+    actor: req.user.id,
+    type: 'role_changed',
+    community: communityId,
+    role: req.body.role,
   });
 
   res.status(204).send();

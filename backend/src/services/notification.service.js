@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 import Notification from '../models/Notification.js';
+import CommunityMember from '../models/CommunityMember.js';
 import ApiError from '../utils/ApiError.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
-const COUNT_LIMIT = 51; // one above the 50+ cap shown in the UI
+const COUNT_LIMIT = 51;
 const ACTOR_FIELDS = 'username displayName avatar';
 
 const POPULATE = [
@@ -20,7 +21,10 @@ function toNotificationResponse(notification) {
     _id: notification._id,
     recipient: String(notification.recipient),
     type: notification.type,
-    message: String(notification.message),
+    message: notification.message ? String(notification.message) : null,
+    conversation: notification.conversation ? String(notification.conversation) : null,
+    role: notification.role ?? null,
+    reason: notification.reason ?? null,
     actor: actor
       ? {
           _id: actor._id,
@@ -32,6 +36,7 @@ function toNotificationResponse(notification) {
     channel: channel ? { _id: channel._id, name: channel.name } : null,
     community: community ? { _id: community._id, name: community.name } : null,
     readAt: notification.readAt,
+    handledAt: notification.handledAt,
     createdAt: notification.createdAt,
   };
 }
@@ -43,8 +48,25 @@ function toRemoval(notification) {
   };
 }
 
-// Makes the stored mention notifications match message.mentions.
-// Returns what changed so the caller can push it to the right users.
+export async function createNotifications(entries) {
+  if (entries.length === 0) return [];
+
+  const docs = await Notification.insertMany(entries);
+
+  await Notification.populate(docs, POPULATE);
+
+  return docs.map(toNotificationResponse);
+}
+
+export async function getStaffIds(communityId) {
+  const staff = await CommunityMember.find({
+    community: communityId,
+    role: { $in: ['owner', 'admin'] },
+  }).select('user');
+
+  return staff.map((member) => String(member.user));
+}
+
 export async function syncMentionNotifications(channel, message) {
   const wanted = new Set(message.mentions.map((mention) => mention.userId));
 
@@ -61,36 +83,51 @@ export async function syncMentionNotifications(channel, message) {
     await Notification.deleteMany({ _id: { $in: stale.map((item) => item._id) } });
   }
 
-  let created = [];
-
-  if (newRecipients.length > 0) {
-    const docs = await Notification.insertMany(
-      newRecipients.map((recipient) => ({
-        recipient,
-        actor: message.author._id,
-        type: 'mention',
-        message: message._id,
-        channel: channel._id,
-        community: channel.community,
-      })),
-    );
-
-    await Notification.populate(docs, POPULATE);
-    created = docs.map(toNotificationResponse);
-  }
+  const created = await createNotifications(
+    newRecipients.map((recipient) => ({
+      recipient,
+      actor: message.author._id,
+      type: 'mention',
+      message: message._id,
+      channel: channel._id,
+      community: channel.community,
+    })),
+  );
 
   return { created, removed: stale.map(toRemoval) };
 }
 
-// Used when a message is deleted.
-export async function removeNotificationsForMessage(messageId) {
-  const found = await Notification.find({ message: messageId }).select('recipient');
+export async function removeNotificationsWhere(filter) {
+  const found = await Notification.find(filter).select('recipient');
 
   if (found.length === 0) return [];
 
   await Notification.deleteMany({ _id: { $in: found.map((item) => item._id) } });
 
   return found.map(toRemoval);
+}
+
+export function removeNotificationsForMessage(messageId) {
+  return removeNotificationsWhere({ message: messageId });
+}
+
+export async function markHandled(filter) {
+  const pending = await Notification.find({ ...filter, handledAt: null }).select('_id');
+
+  if (pending.length === 0) return [];
+
+  const ids = pending.map((item) => item._id);
+  const now = new Date();
+
+  await Notification.updateMany(
+    { _id: { $in: ids } },
+    [{ $set: { handledAt: now, readAt: { $ifNull: ['$readAt', now] } } }],
+    { updatePipeline: true },
+  );
+
+  const updated = await Notification.find({ _id: { $in: ids } }).populate(POPULATE);
+
+  return updated.map(toNotificationResponse);
 }
 
 export async function getNotifications(userId, { before, limit }) {
@@ -127,7 +164,6 @@ export async function markRead(userId, notificationId) {
     throw new ApiError(404, 'Notification not found');
   }
 
-  // The recipient filter means nobody can touch someone else's notification.
   const notification = await Notification.findOne({ _id: notificationId, recipient: userId });
 
   if (!notification) {

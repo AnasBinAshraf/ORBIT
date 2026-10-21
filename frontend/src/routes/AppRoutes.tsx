@@ -10,6 +10,7 @@ import CommunityPage from '../pages/CommunityPage'
 import DirectMessagePage from '../pages/DirectMessagePage'
 import ProfilePage from '../pages/ProfilePage'
 import SettingsPage from '../pages/SettingsPage'
+import NotificationsPage from '../pages/NotificationsPage'
 
 export default function AppRoutes() {
   return (
@@ -30,6 +31,7 @@ export default function AppRoutes() {
         <Route path="/dms/:conversationId" element={<DirectMessagePage />} />
         <Route path="/users/:userId" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
