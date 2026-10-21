@@ -58,7 +58,7 @@ export default function MessageComposer({
     if (!mentionQuery) return []
     const query = mentionQuery.query.toLowerCase()
 
-    return members
+    return(members ?? [])
       .filter(
         (member) =>
           member.userId !== currentUserId &&

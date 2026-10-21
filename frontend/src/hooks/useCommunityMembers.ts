@@ -13,14 +13,17 @@ interface MemberLeftEvent {
   userId: string
 }
 
-export function useCommunityMembers(communityId: string) {
+export function useCommunityMembers(communityId?: string) {
   const [members, setMembers] = useState<CommunityMember[] | null>(null)
 
   useEffect(() => {
+        if (!communityId) return
+
+    const activeCommunityId = communityId
     let ignore = false
 
     function load() {
-      getMembers(communityId)
+      getMembers(activeCommunityId)
         .then((data) => {
           if (!ignore) setMembers(data)
         })
