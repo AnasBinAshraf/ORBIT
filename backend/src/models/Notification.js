@@ -14,6 +14,7 @@ export const NOTIFICATION_TYPES = [
   'kicked',
   'role_changed',
   'ownership_transferred',
+  'task_done',
 ];
 
 const notificationSchema = new Schema(
@@ -27,6 +28,8 @@ const notificationSchema = new Schema(
     conversation: { type: Schema.Types.ObjectId, ref: 'Conversation', default: null },
     role: { type: String, enum: ROLES, default: null },
     reason: { type: String, default: null },
+    subject: { type: String, default: null },
+    project: { type: Schema.Types.ObjectId, ref: 'Project', default: null },
     readAt: { type: Date, default: null },
     handledAt: { type: Date, default: null },
   },
