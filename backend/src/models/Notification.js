@@ -26,6 +26,7 @@ const notificationSchema = new Schema(
     community: { type: Schema.Types.ObjectId, ref: 'Community', default: null },
     conversation: { type: Schema.Types.ObjectId, ref: 'Conversation', default: null },
     role: { type: String, enum: ROLES, default: null },
+    reason: { type: String, default: null },
     readAt: { type: Date, default: null },
     handledAt: { type: Date, default: null },
   },

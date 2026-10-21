@@ -34,6 +34,7 @@ export async function ban(req, res) {
     actor: req.user.id,
     type: 'banned',
     community: communityId,
+    reason: reason || null,
   });
 
   res.status(204).send();

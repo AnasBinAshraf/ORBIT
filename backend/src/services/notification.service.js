@@ -24,6 +24,7 @@ function toNotificationResponse(notification) {
     message: notification.message ? String(notification.message) : null,
     conversation: notification.conversation ? String(notification.conversation) : null,
     role: notification.role ?? null,
+    reason: notification.reason ?? null,
     actor: actor
       ? {
           _id: actor._id,
