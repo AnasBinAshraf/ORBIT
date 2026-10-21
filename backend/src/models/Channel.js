@@ -10,6 +10,11 @@ const channelSchema = new mongoose.Schema(
       ref: 'Community',
       required: true,
     },
+    team: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Team',
+      default: null,
+    },
     name: {
       type: String,
       required: true,
@@ -52,7 +57,8 @@ const channelSchema = new mongoose.Schema(
   },
 );
 
-channelSchema.index({ community: 1, name: 1 }, { unique: true });
+channelSchema.index({ community: 1, team: 1, name: 1 }, { unique: true });
+channelSchema.index({ team: 1 });
 
 const Channel = mongoose.model('Channel', channelSchema);
 
