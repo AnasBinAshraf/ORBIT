@@ -8,6 +8,7 @@ import { joinRateLimiter, uploadRateLimiter } from '../middleware/rateLimit.js';
 import { receiveFile } from '../middleware/upload.js';
 import channelRoutes from './channel.routes.js';
 import activityRoutes from './activity.routes.js';
+import projectRoutes from './project.routes.js';
 import {
   createCommunitySchema,
   joinCommunitySchema,
@@ -60,6 +61,8 @@ router.delete('/:communityId/members/me', requireMember, leave);
 router.use('/:communityId/channels', requireMember, channelRoutes);
 
 router.use('/:communityId/activity', requireMember, activityRoutes);
+
+router.use('/:communityId/projects', requireMember, projectRoutes);
 
 router.patch(
   '/:communityId/owner',

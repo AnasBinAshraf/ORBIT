@@ -7,6 +7,8 @@ const PERMISSIONS = {
   'member:ban': ['owner', 'admin'],
   'request:manage': ['owner', 'admin'],
   'community:edit': ['owner', 'admin'],
+  'project:manage': ['owner', 'admin'],
+  'task:manage': ['owner', 'admin', 'moderator'],
 };
 
 const ROLE_RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };
