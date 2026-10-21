@@ -65,3 +65,9 @@
   border-radius: 999px;
   font-size: 0.6875rem;
 }
+
+.detail {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

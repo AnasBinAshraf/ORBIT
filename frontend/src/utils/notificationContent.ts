@@ -4,10 +4,11 @@ export interface NotificationView {
   text: string
   context: string
   link: string | null
+  detail?: string
 }
 
 export function describeNotification(notification: AppNotification): NotificationView {
-  const { type, community, channel, conversation, role } = notification
+  const { type, community, channel, conversation, role, reason } = notification
   const communityName = community?.name ?? 'a deleted community'
   const communityLink = community ? `/communities/${community._id}` : null
   const context = community?.name ?? 'Unavailable'
@@ -40,7 +41,12 @@ export function describeNotification(notification: AppNotification): Notificatio
         link: null,
       }
     case 'banned':
-      return { text: `banned you from ${communityName}`, context, link: null }
+      return {
+        text: `banned you from ${communityName}`,
+        context,
+        link: null,
+        detail: reason ? `Reason: ${reason}` : undefined,
+      }
     case 'unbanned':
       return { text: `unbanned you from ${communityName}`, context, link: null }
     case 'kicked':

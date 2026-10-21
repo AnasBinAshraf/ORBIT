@@ -9,7 +9,7 @@ interface NotificationItemProps {
 }
 
 export default function NotificationItem({ notification, onSelect }: NotificationItemProps) {
-  const { text, context } = describeNotification(notification)
+  const { text, context, detail } = describeNotification(notification)
   const actorName = notification.actor?.displayName ?? 'Someone'
 
   return (
@@ -22,6 +22,7 @@ export default function NotificationItem({ notification, onSelect }: Notificatio
         <span className={styles.text}>
           <strong>{actorName}</strong> {text}
         </span>
+        {detail && <span className={styles.detail}>{detail}</span>}
         <span className={styles.meta}>
           {context} · {timeAgo(notification.createdAt)}
           {notification.handledAt && <span className={styles.tag}>Handled</span>}

@@ -24,6 +24,7 @@ export interface AppNotification {
   message: string | null
   conversation: string | null
   role: string | null
+  reason: string | null
   actor: NotificationActor | null
   channel: { _id: string; name: string } | null
   community: { _id: string; name: string } | null
