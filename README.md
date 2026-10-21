@@ -7,7 +7,7 @@ A real-time community and collaboration platform. Create communities, chat in re
 - Accounts, profiles and avatars
 - Communities with text and voice channels, private channels, invite codes and join approval
 - Roles (owner, admin, moderator, member) with moderation: kick, ban, join requests
-- Real-time messaging: replies to history, edit and delete, reactions, mentions, file uploads, typing indicators, presence, unread badges
+- Real-time messaging: paginated history, edit and delete, reactions, mentions, file uploads, typing indicators, presence, unread badges
 - Direct messages with message requests and blocking
 - Voice channels with camera and screen sharing (WebRTC)
 - In-app notifications
