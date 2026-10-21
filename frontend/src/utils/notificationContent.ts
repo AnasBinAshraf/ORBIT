@@ -8,7 +8,7 @@ export interface NotificationView {
 }
 
 export function describeNotification(notification: AppNotification): NotificationView {
-  const { type, community, channel, conversation, role, reason, subject } = notification
+  const { type, community, channel, conversation, role, reason, subject, project } = notification
   const communityName = community?.name ?? 'a deleted community'
   const communityLink = community ? `/communities/${community._id}` : null
   const context = community?.name ?? 'Unavailable'
@@ -63,11 +63,11 @@ export function describeNotification(notification: AppNotification): Notificatio
         context,
         link: communityLink,
       }
-    case 'task_done':
+        case 'task_done':
       return {
         text: `finished a task in ${communityName}`,
         context,
-        link: communityLink,
+        link: community && project ? `/communities/${community._id}/projects/${project}` : communityLink,
         detail: subject ? `Task: ${subject}` : undefined,
       }
   }

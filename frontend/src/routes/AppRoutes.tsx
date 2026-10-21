@@ -28,6 +28,8 @@ export default function AppRoutes() {
         <Route path="/communities/:communityId/channels/:channelId" element={<CommunityPage />} />
         <Route path="/communities/:communityId/activity" element={<CommunityPage />} />
         <Route path="/communities/:communityId/profile" element={<CommunityPage />} />
+        <Route path="/communities/:communityId/projects" element={<CommunityPage />} />
+        <Route path="/communities/:communityId/projects/:projectId" element={<CommunityPage />} />
         <Route path="/dms/:conversationId" element={<DirectMessagePage />} />
         <Route path="/users/:userId" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />
