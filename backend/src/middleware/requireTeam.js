@@ -1,39 +1,38 @@
-import { z } from 'zod';
-import { TEAM_ROLES } from '../models/TeamMember.js';
+import mongoose from 'mongoose';
+import Team from '../models/Team.js';
+import TeamMember from '../models/TeamMember.js';
+import ApiError from '../utils/ApiError.js';
+import { hasPermission } from '../utils/permissions.js';
+import { canActInTeam } from '../utils/teamPermissions.js';
 
-const name = z
-  .string()
-  .trim()
-  .min(2, 'Team name must be at least 2 characters')
-  .max(40, 'Team name must be at most 40 characters');
+export async function requireTeam(req, res, next) {
+  const { communityId, teamId } = req.params;
 
-const description = z
-  .string()
-  .trim()
-  .max(200, 'Description must be at most 200 characters');
+  if (!mongoose.isValidObjectId(teamId)) {
+    throw new ApiError(404, 'Team not found');
+  }
 
-const userId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid user id');
+  const team = await Team.findOne({ _id: teamId, community: communityId });
+  const teamMember = team
+    ? await TeamMember.findOne({ team: team._id, user: req.user.id })
+    : null;
+  const isStaff = hasPermission(req.membership.role, 'team:manage');
 
-export const createTeamSchema = z.object({
-  name,
-  description: description.optional().default(''),
-  leaderId: userId.optional(),
-});
+  if (!team || (!teamMember && !isStaff)) {
+    throw new ApiError(404, 'Team not found');
+  }
 
-export const updateTeamSchema = z
-  .object({
-    name: name.optional(),
-    description: description.optional(),
-  })
-  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+  req.team = team;
+  req.teamMember = teamMember;
+  next();
+}
 
-export const addTeamMemberSchema = z.object({ userId });
+export function requireTeamPermission(permission) {
+  return (req, res, next) => {
+    if (!canActInTeam(req.membership.role, req.teamMember?.role, permission)) {
+      throw new ApiError(403, 'You do not have permission to do that');
+    }
 
-export const setLeaderSchema = z.object({ userId });
-
-export const changeTeamRoleSchema = z.object({
-  role: z.enum(
-    TEAM_ROLES.filter((role) => role !== 'leader'),
-    { error: 'Unsupported team role' },
-  ),
-});
+    next();
+  };
+}
