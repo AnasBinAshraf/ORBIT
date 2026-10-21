@@ -11,6 +11,7 @@ import {
   emitConversationRequest,
   emitConversationDeclined,
 } from '../sockets/conversation.events.js';
+import { notify, publishHandled, publishRemoved } from '../sockets/notification.events.js';
 import { hasBlocked } from '../utils/blocks.js';
 
 export async function start(req, res) {
@@ -19,7 +20,15 @@ export async function start(req, res) {
   if (created && conversation.status === 'pending') {
     const silenced = await hasBlocked(conversation.user.userId, req.user.id);
 
-    if (!silenced) emitConversationRequest(conversation._id, conversation.user.userId);
+    if (!silenced) {
+      emitConversationRequest(conversation._id, conversation.user.userId);
+      await notify({
+        recipient: conversation.user.userId,
+        actor: req.user.id,
+        type: 'dm_request',
+        conversation: conversation._id,
+      });
+    }
   }
 
   res.status(created ? 201 : 200).json({ conversation });
@@ -41,6 +50,7 @@ export async function accept(req, res) {
   await acceptConversation(req.conversation, req.user.id);
 
   emitConversationUpdated(req.conversation._id);
+  await publishHandled({ type: 'dm_request', conversation: req.conversation._id });
 
   const conversation = await getConversationView(req.conversation._id, req.user.id);
 
@@ -53,5 +63,7 @@ export async function decline(req, res) {
   await declineConversation(req.conversation, req.user.id);
 
   emitConversationDeclined([req.user.id, requesterId], req.conversation._id);
+  await publishRemoved({ type: 'dm_request', conversation: req.conversation._id });
+
   res.status(204).send();
 }
