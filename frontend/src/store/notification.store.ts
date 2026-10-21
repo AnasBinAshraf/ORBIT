@@ -14,6 +14,7 @@ interface NotificationState {
   fetchNotifications: () => Promise<void>
   fetchMore: () => Promise<void>
   receiveNotification: (notification: AppNotification) => void
+  updateNotification: (notification: AppNotification) => void
   removeNotification: (notificationId: string) => void
   markRead: (notificationId: string) => Promise<void>
   markAllRead: () => Promise<void>
@@ -82,6 +83,27 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
     )
   },
 
+  updateNotification(notification) {
+    const existing = get().notifications.find((n) => n._id === notification._id)
+
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n._id === notification._id ? notification : n,
+      ),
+      unreadCount:
+        existing && !existing.readAt && notification.readAt
+          ? Math.max(state.unreadCount - 1, 0)
+          : state.unreadCount,
+    }))
+
+    if (!existing) {
+      notificationService
+        .getUnreadCount()
+        .then((unreadCount) => set({ unreadCount }))
+        .catch(() => {})
+    }
+  },
+
   removeNotification(notificationId) {
     const existing = get().notifications.find((n) => n._id === notificationId)
 
@@ -91,7 +113,6 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
         existing && !existing.readAt ? Math.max(state.unreadCount - 1, 0) : state.unreadCount,
     }))
 
-    // It was not in the loaded list, so we can't tell if it was unread: ask the server.
     if (!existing) {
       notificationService
         .getUnreadCount()
