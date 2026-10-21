@@ -1,6 +1,10 @@
 import { getIO } from './index.js';
 import { userRoom } from './rooms.js';
 import {
+  createNotifications,
+  getStaffIds,
+  markHandled,
+  removeNotificationsWhere,
   syncMentionNotifications,
   removeNotificationsForMessage,
 } from '../services/notification.service.js';
@@ -15,22 +19,63 @@ function emitRemovals(removals) {
   }
 }
 
-// Called after a channel message is created or edited.
+function emitCreated(notifications) {
+  for (const notification of notifications) {
+    emitToUser(notification.recipient, 'notification:new', { notification });
+  }
+}
+
+export async function notify(entries) {
+  try {
+    const created = await createNotifications([entries].flat());
+
+    emitCreated(created);
+  } catch (error) {
+    console.error('Failed to send notification:', error.message);
+  }
+}
+
+export async function notifyStaff(communityId, entry) {
+  try {
+    const staffIds = await getStaffIds(communityId);
+
+    await notify(staffIds.map((recipient) => ({ ...entry, recipient })));
+  } catch (error) {
+    console.error('Failed to notify staff:', error.message);
+  }
+}
+
+export async function publishHandled(filter) {
+  try {
+    const updated = await markHandled(filter);
+
+    for (const notification of updated) {
+      emitToUser(notification.recipient, 'notification:updated', { notification });
+    }
+  } catch (error) {
+    console.error('Failed to update notifications:', error.message);
+  }
+}
+
+export async function publishRemoved(filter) {
+  try {
+    emitRemovals(await removeNotificationsWhere(filter));
+  } catch (error) {
+    console.error('Failed to remove notifications:', error.message);
+  }
+}
+
 export async function publishMentionNotifications(channel, message) {
   try {
     const { created, removed } = await syncMentionNotifications(channel, message);
 
-    for (const notification of created) {
-      emitToUser(notification.recipient, 'notification:new', { notification });
-    }
-
+    emitCreated(created);
     emitRemovals(removed);
   } catch (error) {
     console.error('Failed to publish mention notifications:', error.message);
   }
 }
 
-// Called after a channel message is deleted.
 export async function publishMessageRemoval(messageId) {
   try {
     emitRemovals(await removeNotificationsForMessage(messageId));
