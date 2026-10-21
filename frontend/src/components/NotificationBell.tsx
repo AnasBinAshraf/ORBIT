@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import NotificationItem from './NotificationItem'
 import UnreadBadge from './UnreadBadge'
+import { useOpenNotification } from '../hooks/useOpenNotification'
 import { useNotificationStore } from '../store/notification.store'
-import { timeAgo } from '../utils/timeAgo'
 import type { AppNotification } from '../types/notification'
 import styles from '../styles/components/NotificationBell.module.css'
 
 export default function NotificationBell() {
-  const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const openNotification = useOpenNotification()
 
   const notifications = useNotificationStore((s) => s.notifications)
   const unreadCount = useNotificationStore((s) => s.unreadCount)
@@ -19,7 +20,6 @@ export default function NotificationBell() {
   const error = useNotificationStore((s) => s.error)
   const fetchNotifications = useNotificationStore((s) => s.fetchNotifications)
   const fetchMore = useNotificationStore((s) => s.fetchMore)
-  const markRead = useNotificationStore((s) => s.markRead)
   const markAllRead = useNotificationStore((s) => s.markAllRead)
 
   useEffect(() => {
@@ -43,15 +43,8 @@ export default function NotificationBell() {
   }, [open])
 
   function handleSelect(notification: AppNotification) {
-    markRead(notification._id)
+    openNotification(notification)
     setOpen(false)
-
-    // The channel or community may have been deleted since.
-    if (notification.community && notification.channel) {
-      navigate(
-        `/communities/${notification.community._id}/channels/${notification.channel._id}`,
-      )
-    }
   }
 
   return (
@@ -108,27 +101,7 @@ export default function NotificationBell() {
           <ul className={styles.list}>
             {notifications.map((notification) => (
               <li key={notification._id}>
-                <button
-                  type="button"
-                  className={styles.item}
-                  onClick={() => handleSelect(notification)}
-                >
-                  <span
-                    className={notification.readAt ? styles.dotRead : styles.dot}
-                    aria-hidden="true"
-                  />
-                  <span className={styles.body}>
-                    <span className={styles.text}>
-                      <strong>{notification.actor?.displayName ?? 'Someone'}</strong> mentioned
-                      you in{' '}
-                      {notification.channel ? `#${notification.channel.name}` : 'a deleted channel'}
-                    </span>
-                    <span className={styles.meta}>
-                      {notification.community?.name ?? 'Unavailable'} ·{' '}
-                      {timeAgo(notification.createdAt)}
-                    </span>
-                  </span>
-                </button>
+                <NotificationItem notification={notification} onSelect={handleSelect} />
               </li>
             ))}
           </ul>
@@ -143,6 +116,10 @@ export default function NotificationBell() {
               {isLoadingMore ? 'Loading...' : 'Load older'}
             </button>
           )}
+
+          <Link to="/notifications" className={styles.viewAll} onClick={() => setOpen(false)}>
+            View all notifications
+          </Link>
         </div>
       )}
     </div>
