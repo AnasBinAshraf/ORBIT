@@ -4,9 +4,9 @@ import ApiError from '../utils/ApiError.js';
 import Message from '../models/Message.js';
 import { canAccessChannel, readableFilter } from '../utils/channelAccess.js';
 
-export async function getChannels(communityId, role) {
+export async function getChannels(communityId, role, teamIds) {
   const filter = role
-    ? { community: communityId, ...readableFilter(role) }
+    ? { community: communityId, ...readableFilter(role, teamIds) }
     : { community: communityId };
 
   return Channel.find(filter).sort({ createdAt: 1 });
