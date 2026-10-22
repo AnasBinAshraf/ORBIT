@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import CreateTeamForm from './CreateTeamForm'
 import UnreadBadge from './UnreadBadge'
 import { useChannelStore } from '../store/channel.store'
 import { useTeamStore } from '../store/team.store'
@@ -9,12 +11,16 @@ import styles from '../styles/CommunityPage.module.css'
 interface TeamSectionsProps {
   communityId: string
   activeChannelId: string | undefined
+  activeTeamId: string | undefined
+  canCreate: boolean
   onJoinVoice: (channel: Channel) => void
 }
 
 export default function TeamSections({
   communityId,
   activeChannelId,
+  activeTeamId,
+  canCreate,
   onJoinVoice,
 }: TeamSectionsProps) {
   const teams = useTeamStore((s) => s.teams)
@@ -22,19 +28,43 @@ export default function TeamSections({
   const voiceParticipants = useVoiceStore((s) => s.participants)
   const activeVoiceChannelId = useVoiceStore((s) => s.activeChannelId)
   const speaking = useVoiceStore((s) => s.speaking)
+  const [showForm, setShowForm] = useState(false)
 
-  if (teams.length === 0) return null
+  if (teams.length === 0 && !canCreate) return null
 
   return (
     <>
+      <div className={`${styles.sectionHeader} ${styles.teamsHeader}`}>
+        <h2 className={styles.sectionLabel}>Teams</h2>
+        {canCreate && !showForm && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={() => setShowForm(true)}
+            aria-label="Create team"
+          >
+            +
+          </button>
+        )}
+      </div>
+
+      {showForm && <CreateTeamForm communityId={communityId} onClose={() => setShowForm(false)} />}
+
       {teams.map((team) => {
         const teamChannels = channels.filter((channel) => channel.team === team._id)
+        const isTeamActive = team._id === activeTeamId
 
         return (
           <section key={team._id}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionLabel}>{team.name}</h2>
-            </div>
+            <Link
+              to={`/communities/${communityId}/teams/${team._id}`}
+              className={
+                isTeamActive ? `${styles.teamLink} ${styles.teamLinkActive}` : styles.teamLink
+              }
+              aria-current={isTeamActive ? 'page' : undefined}
+            >
+              {team.name}
+            </Link>
 
             <ul className={styles.channelList}>
               {teamChannels.map((channel) => {

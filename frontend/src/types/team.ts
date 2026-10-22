@@ -1,4 +1,5 @@
 export type TeamRole = 'leader' | 'moderator' | 'member'
+export type EditableTeamRole = 'moderator' | 'member'
 
 export interface Team {
   _id: string
@@ -17,4 +18,9 @@ export interface TeamMember {
   avatar: string
   role: TeamRole
   joinedAt: string
+}
+
+export interface TeamInput {
+  name: string
+  description?: string
 }
