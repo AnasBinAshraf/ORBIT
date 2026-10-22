@@ -145,7 +145,7 @@ export async function createTeam(communityId, { name, description, leaderId }, a
       return team;
     });
   } catch (error) {
-    if (error.code === 11000) {
+    if (error.code === 11000 && error.keyPattern?.name && !error.keyPattern?.team) {
       throw new ApiError(409, 'A team with that name already exists');
     }
     throw error;
