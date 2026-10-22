@@ -1,7 +1,9 @@
 import CommunityMember from '../models/CommunityMember.js';
+import TeamMember from '../models/TeamMember.js';
 import { getIO } from './index.js';
 import { communityRoom, userRoom, voiceRoom } from './rooms.js';
 import { canAccessChannel, rolesWithAccess } from '../utils/channelAccess.js';
+import { getUserTeamIds } from '../utils/teamAccess.js';
 import {
   dropChannel,
   findChannelOfUser,
@@ -14,11 +16,21 @@ import {
 
 export async function announceParticipants(communityId, channelId) {
   try {
-    const minRole = getChannelInfo(channelId)?.minRole ?? 'member';
+    const info = getChannelInfo(channelId);
+    const minRole = info?.minRole ?? 'member';
     const target = getIO().to(communityRoom(communityId));
     let blocked = [];
 
-    if (minRole !== 'member') {
+    if (info?.team) {
+      const teamUserIds = await TeamMember.distinct('user', { team: info.team });
+      const members = await CommunityMember.find({
+        community: communityId,
+        role: { $nin: rolesWithAccess('admin') },
+        user: { $nin: teamUserIds },
+      }).select('user');
+
+      blocked = members.map((member) => userRoom(member.user));
+    } else if (minRole !== 'member') {
       const members = await CommunityMember.find({
         community: communityId,
         role: { $nin: rolesWithAccess(minRole) },
@@ -66,16 +78,21 @@ export async function removeFromVoice(communityId, userId) {
 export async function syncVoiceAccess(communityId, userId, role) {
   try {
     const id = String(userId);
+    const teamIds = await getUserTeamIds(communityId, id);
     const channelId = findChannelOfUser(id);
     const info = channelId ? getChannelInfo(channelId) : null;
 
-    if (info && info.communityId === String(communityId) && !canAccessChannel(role, info)) {
+    if (
+      info &&
+      info.communityId === String(communityId) &&
+      !canAccessChannel(role, info, teamIds)
+    ) {
       await removeFromVoice(communityId, id);
     }
 
     getIO().to(userRoom(id)).emit('voice:sync', {
       communityId: String(communityId),
-      channels: listCommunityVoice(String(communityId), role),
+      channels: listCommunityVoice(String(communityId), role, teamIds),
     });
   } catch (error) {
     console.error('Failed to sync voice access:', error.message);

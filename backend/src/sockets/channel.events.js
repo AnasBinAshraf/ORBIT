@@ -2,21 +2,23 @@ import Channel from '../models/Channel.js';
 import { getIO } from './index.js';
 import { channelRoom, userRoom } from './rooms.js';
 import { syncVoiceAccess } from './voice.events.js';
-import { hiddenMinRoles } from '../utils/channelAccess.js';
+import { readableFilter } from '../utils/channelAccess.js';
+import { getUserTeamIds } from '../utils/teamAccess.js';
 
 export async function syncChannelAccess(communityId, userId, role) {
   try {
     const io = getIO();
-    const hidden = hiddenMinRoles(role);
+    const teamIds = await getUserTeamIds(communityId, userId);
+    const readable = readableFilter(role, teamIds);
 
-    if (hidden.length > 0) {
-      const channels = await Channel.find({
+    if (Object.keys(readable).length > 0) {
+      const revoked = await Channel.find({
         community: communityId,
-        minRole: { $in: hidden },
+        $nor: [readable],
       }).select('_id');
 
-      if (channels.length > 0) {
-        io.in(userRoom(userId)).socketsLeave(channels.map((channel) => channelRoom(channel._id)));
+      if (revoked.length > 0) {
+        io.in(userRoom(userId)).socketsLeave(revoked.map((channel) => channelRoom(channel._id)));
       }
     }
 

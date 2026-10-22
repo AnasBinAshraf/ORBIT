@@ -6,8 +6,8 @@ import { readableFilter } from '../utils/channelAccess.js';
 const DEFAULT_LIMIT = 20;
 const SNIPPET_LENGTH = 240;
 
-async function readableChannels(communityId, role) {
-  return Channel.find({ community: communityId, type: 'text', ...readableFilter(role) })
+async function readableChannels(communityId, role, teamIds) {
+    return Channel.find({ community: communityId, type: 'text', ...readableFilter(role, teamIds) })
     .select('name')
     .lean();
 }
@@ -16,9 +16,14 @@ function toSnippet(content) {
   return content.length > SNIPPET_LENGTH ? `${content.slice(0, SNIPPET_LENGTH)}…` : content;
 }
 
-export async function searchMessages(communityId, role, { q, channelId, before, limit }) {
+export async function searchMessages(
+  communityId,
+  role,
+  teamIds,
+  { q, channelId, before, limit },
+) {
   const pageSize = limit ?? DEFAULT_LIMIT;
-  const channels = await readableChannels(communityId, role);
+  const channels = await readableChannels(communityId, role, teamIds);
   const names = new Map(channels.map((channel) => [String(channel._id), channel.name]));
   let channelIds = channels.map((channel) => channel._id);
 

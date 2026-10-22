@@ -23,6 +23,7 @@ import { emitJoinRequestNew } from '../sockets/joinRequest.events.js';
 import { notify, notifyStaff, publishRemoved } from '../sockets/notification.events.js';
 import { logActivity } from '../utils/logActivity.js';
 import { syncChannelAccess } from '../sockets/channel.events.js';
+import { emitTeamsMembersChanged } from '../sockets/team.events.js';
 
 async function broadcastMemberUpdate(communityId, userId) {
   try {
@@ -71,8 +72,9 @@ export async function leave(req, res) {
   const { communityId } = req.params;
   const userId = req.user.id;
 
-  await leaveCommunity(req.membership);
+  const teamIds = await leaveCommunity(req.membership);
   await evictMember(communityId, userId);
+  await emitTeamsMembersChanged(communityId, teamIds);
   await logActivity(communityId, 'member_left', userId);
 
   res.status(204).send();
@@ -137,7 +139,8 @@ export async function listMembers(req, res) {
 export async function changeRole(req, res) {
   const { communityId, userId } = req.params;
 
-  await changeMemberRole(communityId, req.membership, userId, req.body.role);
+  const demotedTeamIds = await changeMemberRole(communityId, req.membership, userId, req.body.role);
+  await emitTeamsMembersChanged(communityId, demotedTeamIds);
   await broadcastMemberUpdate(communityId, userId);
   await syncChannelAccess(communityId, userId, req.body.role);
   await logActivity(communityId, 'role_changed', req.user.id, {
