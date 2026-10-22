@@ -8,6 +8,7 @@ export interface Channel {
   description: string
   type: ChannelType
   minRole: ChannelMinRole
+  team?: string | null
   createdBy: string
   unreadCount?: number
   createdAt: string
