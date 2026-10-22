@@ -2,6 +2,7 @@ import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
 import User from '../models/User.js';
 import { canAccessChannel } from '../utils/channelAccess.js';
+import { getUserTeamIds } from '../utils/teamAccess.js';
 import { isId, reply } from './helpers.js';
 import { voiceRoom } from './rooms.js';
 import { announceParticipants } from './voice.events.js';
@@ -45,10 +46,12 @@ function leaveVoice(io, socket) {
   void announceParticipants(communityId, channelId);
 }
 
-export function sendVoiceSync(socket, communityId, role) {
+export async function sendVoiceSync(socket, communityId, role) {
+  const teamIds = await getUserTeamIds(communityId, socket.data.userId);
+
   socket.emit('voice:sync', {
     communityId: String(communityId),
-    channels: listCommunityVoice(String(communityId), role),
+    channels: listCommunityVoice(String(communityId), role, teamIds),
   });
 }
 
@@ -65,11 +68,15 @@ export function registerVoiceHandlers(io, socket) {
 
       const [membership, channel, user] = await Promise.all([
         CommunityMember.findOne({ community: communityId, user: userId }).select('role'),
-        Channel.findOne({ _id: channelId, community: communityId, type: 'voice' }).select('minRole'),
+        Channel.findOne({ _id: channelId, community: communityId, type: 'voice' }).select(
+          'minRole team',
+        ),
         User.findById(userId).select('username displayName avatar'),
       ]);
 
-      if (!membership || !channel || !user || !canAccessChannel(membership.role, channel)) {
+      const teamIds = channel?.team ? await getUserTeamIds(communityId, userId) : undefined;
+
+      if (!membership || !channel || !user || !canAccessChannel(membership.role, channel, teamIds)) {
         return reply(ack, { ok: false, error: 'Channel not found' });
       }
 
@@ -105,7 +112,7 @@ export function registerVoiceHandlers(io, socket) {
           displayName: user.displayName,
           avatar: user.avatar,
         },
-        channel.minRole,
+        { minRole: channel.minRole, team: channel.team },
       );
       socket.data.voiceChannelId = channelId;
       await socket.join(voiceRoom(channelId));
