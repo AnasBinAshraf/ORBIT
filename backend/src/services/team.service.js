@@ -282,3 +282,80 @@ export async function setTeamLeader(team, userId) {
     );
   });
 }
+
+export async function removeUserFromTeams(communityId, userId) {
+  const memberships = await TeamMember.find({ community: communityId, user: userId }).select(
+    'team',
+  );
+
+  if (memberships.length === 0) return [];
+
+  await TeamMember.deleteMany({ _id: { $in: memberships.map((entry) => entry._id) } });
+
+  return memberships.map((entry) => String(entry.team));
+}
+
+export async function demoteLapsedLeaders(communityId, userId, communityRole) {
+  if (hasPermission(communityRole, 'team:manage')) return [];
+
+  const leading = await TeamMember.find({
+    community: communityId,
+    user: userId,
+    role: 'leader',
+  }).select('team');
+
+  if (leading.length === 0) return [];
+
+  await TeamMember.updateMany(
+    { _id: { $in: leading.map((entry) => entry._id) }, role: 'leader' },
+    { role: 'moderator' },
+  );
+
+  return leading.map((entry) => String(entry.team));
+}
+
+export async function createTeamChannel(team, { name, description, type }, userId) {
+  try {
+    return await Channel.create({
+      community: team.community,
+      team: team._id,
+      name,
+      description,
+      type,
+      minRole: 'admin',
+      createdBy: userId,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new ApiError(409, 'This team already has a channel with that name');
+    }
+    throw error;
+  }
+}
+
+export async function deleteTeamChannel(team, channelId) {
+  if (!mongoose.isValidObjectId(channelId)) {
+    throw new ApiError(404, 'Channel not found');
+  }
+
+  const channel = await Channel.findOne({ _id: channelId, team: team._id });
+
+  if (!channel) {
+    throw new ApiError(404, 'Channel not found');
+  }
+
+  if (channel.type !== 'voice') {
+    const textCount = await Channel.countDocuments({ team: team._id, type: { $ne: 'voice' } });
+
+    if (textCount <= 1) {
+      throw new ApiError(400, 'A team must keep at least one text channel');
+    }
+  }
+
+  await inTransaction(async (session) => {
+    await Message.deleteMany({ channel: channel._id }, { session });
+    await Channel.deleteOne({ _id: channel._id }, { session });
+  });
+
+  return channel;
+}
