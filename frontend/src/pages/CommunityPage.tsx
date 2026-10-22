@@ -20,12 +20,15 @@ import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
 import { voiceClient } from '../services/voice.service'
 import { useVoiceStore } from '../store/voice.store'
+import { useTeamRealtime } from '../hooks/useTeamRealtime'
+import TeamSections from '../components/TeamSections'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
   usePresence(communityId)
   useCommunityRealtime(communityId)
+  useTeamRealtime(communityId)
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
   const isProfileView = useMatch('/communities/:communityId/profile') !== null
   const isProjectsView = useMatch('/communities/:communityId/projects/*') !== null
@@ -52,9 +55,10 @@ export default function CommunityPage() {
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
   const isOwner = community?.role === 'owner'
-  const textChannels = channels.filter((c) => c.type !== 'voice')
-  const voiceChannels = channels.filter((c) => c.type === 'voice')
-  const activeChannel = textChannels.find((c) => c._id === channelId)
+  const communityChannels = channels.filter((c) => !c.team)
+  const textChannels = communityChannels.filter((c) => c.type !== 'voice')
+  const voiceChannels = communityChannels.filter((c) => c.type === 'voice')
+  const activeChannel = channels.find((c) => c._id === channelId && c.type !== 'voice')
 
   useEffect(() => {
     if (communityId) fetchChannels(communityId)
@@ -67,7 +71,7 @@ export default function CommunityPage() {
   useEffect(() => {
     if (!communityId || isLoading || channels.length === 0) return
     if (channelsCommunityId !== communityId) return
-    const firstText = channels.find((c) => c.type !== 'voice')
+    const firstText = channels.find((c) => c.type !== 'voice' && !c.team)
     if (!firstText) return
     if (channels.some((c) => c._id === channelId && c.type !== 'voice')) return
     if (isActivityView || isProfileView || isProjectsView) return
@@ -312,6 +316,13 @@ export default function CommunityPage() {
           >
             Projects
           </Link>
+        )}
+        {communityId && (
+          <TeamSections
+            communityId={communityId}
+            activeChannelId={channelId}
+            onJoinVoice={handleJoinVoice}
+          />
         )}
         {community && (
           <div className={styles.footer}>
