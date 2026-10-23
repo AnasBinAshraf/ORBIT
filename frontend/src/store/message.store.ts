@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import * as messageService from '../services/message.service'
+import * as pollService from '../services/poll.service'
 import { getApiError } from '../utils/getApiError'
-import type { Message, MessageScope, Reaction } from '../types/message'
+import type { CreatePollPayload, Message, MessageScope, Poll, Reaction } from '../types/message'
 
 interface MessageState {
   scopeId: string | null
@@ -26,6 +27,10 @@ interface MessageState {
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   toggleReaction: (scope: MessageScope, messageId: string, emoji: string) => Promise<void>
+  createPoll: (scope: MessageScope, payload: CreatePollPayload) => Promise<void>
+  votePoll: (scope: MessageScope, messageId: string, optionIds: string[]) => Promise<void>
+  closePoll: (scope: MessageScope, messageId: string) => Promise<void>
+  receivePoll: (scopeId: string, messageId: string, poll: Poll, myVotes?: string[]) => void
   receiveNew: (message: Message) => void
   receiveEdit: (message: Message) => void
   receiveDelete: (scopeId: string, messageId: string) => void
@@ -197,6 +202,49 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     const updated = await messageService.toggleReaction(scope.basePath, messageId, emoji)
 
     get().receiveReaction(scope.id, messageId, updated.reactions)
+  },
+
+    async createPoll(scope, payload) {
+    const message = await pollService.createPoll(scope.basePath, payload)
+
+    if (get().scopeId !== scope.id) return
+
+    if (get().hasNewer) {
+      await get().fetchMessages(scope)
+      return
+    }
+
+    set((state) =>
+      state.messages.some((m) => m._id === message._id)
+        ? state
+        : { messages: [...state.messages, message] },
+    )
+  },
+
+  async votePoll(scope, messageId, optionIds) {
+    const poll = await pollService.votePoll(scope.basePath, messageId, optionIds)
+
+    get().receivePoll(scope.id, messageId, poll, poll.myVotes)
+  },
+
+  async closePoll(scope, messageId) {
+    const poll = await pollService.closePoll(scope.basePath, messageId)
+
+    get().receivePoll(scope.id, messageId, poll, poll.myVotes)
+  },
+
+  receivePoll(scopeId, messageId, poll, myVotes) {
+    set((state) =>
+      state.scopeId !== scopeId
+        ? state
+        : {
+            messages: state.messages.map((m) =>
+              m._id === messageId
+                ? { ...m, poll: { ...poll, myVotes: myVotes ?? m.poll?.myVotes ?? [] } }
+                : m,
+            ),
+          },
+    )
   },
 
   receiveNew(message) {
