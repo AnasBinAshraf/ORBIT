@@ -8,10 +8,15 @@ export interface NotificationView {
 }
 
 export function describeNotification(notification: AppNotification): NotificationView {
-  const { type, community, channel, conversation, role, reason, subject, project } = notification
+  const { type, community, channel, conversation, role, reason, subject, project, message } =
+    notification
   const communityName = community?.name ?? 'a deleted community'
   const communityLink = community ? `/communities/${community._id}` : null
   const context = community?.name ?? 'Unavailable'
+  const pollLink =
+    community && channel
+      ? `/communities/${community._id}/channels/${channel._id}${message ? `?message=${message}` : ''}`
+      : null
 
   switch (type) {
     case 'mention':
@@ -63,12 +68,28 @@ export function describeNotification(notification: AppNotification): Notificatio
         context,
         link: communityLink,
       }
-        case 'task_done':
+    case 'task_done':
       return {
         text: `finished a task in ${communityName}`,
         context,
         link: community && project ? `/communities/${community._id}/projects/${project}` : communityLink,
         detail: subject ? `Task: ${subject}` : undefined,
       }
+    case 'poll_created':
+      return {
+        text: `posted a poll in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+        detail: subject ?? undefined,
+      }
+    case 'poll_closed':
+      return {
+        text: `closed a poll in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+        detail: subject ?? undefined,
+      }
+    default:
+      return { text: 'sent you a notification', context, link: communityLink }
   }
 }

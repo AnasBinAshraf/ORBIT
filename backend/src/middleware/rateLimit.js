@@ -88,3 +88,14 @@ export const blockRateLimiter = rateLimit({
     message: 'Too many attempts. Please try again later.',
   },
 });
+
+export const pollRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many poll actions. Please slow down.',
+  },
+});
