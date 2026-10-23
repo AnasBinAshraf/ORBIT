@@ -10,6 +10,8 @@ export type NotificationType =
   | 'role_changed'
   | 'ownership_transferred'
   | 'task_done'
+  | 'poll_created'
+  | 'poll_closed'
 
 export interface NotificationActor {
   _id: string
