@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Avatar from './Avatar'
 import Button from './Button'
+import EditTeamForm from './EditTeamForm'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useTeamMembers } from '../hooks/useTeamMembers'
 import {
@@ -15,7 +16,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
 import { useTeamStore } from '../store/team.store'
 import { getApiError } from '../utils/getApiError'
-import { canManageTeamMembers, canManageTeams } from '../utils/teamPermissions'
+import { canEditTeam, canManageTeamMembers, canManageTeams } from '../utils/teamPermissions'
 import type { EditableTeamRole, TeamMember, TeamRole } from '../types/team'
 import styles from '../styles/components/TeamView.module.css'
 
@@ -44,12 +45,14 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
   const teamsCommunityId = useTeamStore((s) => s.communityId)
   const teamsLoading = useTeamStore((s) => s.isLoading)
   const teamsError = useTeamStore((s) => s.error)
+  const deleteTeam = useTeamStore((s) => s.deleteTeam)
   const { members, error, reload } = useTeamMembers(communityId, teamId)
   const communityMembers = useCommunityMembers(communityId)
 
   const [selectedUserId, setSelectedUserId] = useState('')
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
+  const [editing, setEditing] = useState(false)
 
   const teamsReady = teamsCommunityId === communityId && !teamsLoading && !teamsError
 
@@ -60,6 +63,7 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
   if (!team) return <p className={styles.status}>Loading team...</p>
 
   const isStaff = canManageTeams(communityRole)
+  const canEdit = canEditTeam(communityRole, team.myRole)
   const canManageMembers = canManageTeamMembers(communityRole, team.myRole)
   const communityRoles = new Map(communityMembers?.map((m) => [m.userId, m.role]))
   const candidates = (communityMembers ?? []).filter(
@@ -123,11 +127,33 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
     }
   }
 
+  async function handleDelete() {
+    const confirmed = window.confirm(
+      `Delete ${team?.name}? Its channels and all their messages will be permanently deleted.`,
+    )
+    if (!confirmed) return
+
+    setActionError('')
+
+    try {
+      await deleteTeam(communityId, teamId)
+      navigate(`/communities/${communityId}`, { replace: true })
+    } catch (err) {
+      setActionError(getApiError(err).message)
+    }
+  }
+
   return (
     <section className={styles.view}>
       <header className={styles.header}>
-        <h2 className={styles.title}>{team.name}</h2>
-        {team.description && <p className={styles.description}>{team.description}</p>}
+        {editing ? (
+          <EditTeamForm team={team} onClose={() => setEditing(false)} />
+        ) : (
+          <>
+            <h2 className={styles.title}>{team.name}</h2>
+            {team.description && <p className={styles.description}>{team.description}</p>}
+          </>
+        )}
         <div className={styles.meta}>
           <span>
             {team.memberCount} {team.memberCount === 1 ? 'member' : 'members'}
@@ -137,6 +163,20 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
             <Button type="button" variant="ghost" onClick={handleLeave}>
               Leave team
             </Button>
+          )}
+          {canEdit && !editing && (
+            <button type="button" className={styles.actionButton} onClick={() => setEditing(true)}>
+              Edit team
+            </button>
+          )}
+          {isStaff && (
+            <button
+              type="button"
+              className={`${styles.actionButton} ${styles.dangerAction}`}
+              onClick={handleDelete}
+            >
+              Delete team
+            </button>
           )}
         </div>
         {team.myRole === 'leader' && (

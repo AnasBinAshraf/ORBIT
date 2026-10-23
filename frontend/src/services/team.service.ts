@@ -62,3 +62,20 @@ export async function setTeamLeader(
 ): Promise<void> {
   await api.put(`/communities/${communityId}/teams/${teamId}/leader`, { userId })
 }
+
+
+export async function updateTeam(
+  communityId: string,
+  teamId: string,
+  payload: Partial<TeamInput>,
+): Promise<Team> {
+  const { data } = await api.patch<{ team: Team }>(
+    `/communities/${communityId}/teams/${teamId}`,
+    payload,
+  )
+  return data.team
+}
+
+export async function deleteTeam(communityId: string, teamId: string): Promise<void> {
+  await api.delete(`/communities/${communityId}/teams/${teamId}`)
+}
