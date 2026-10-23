@@ -3,6 +3,7 @@ import Channel from '../models/Channel.js';
 import ApiError from '../utils/ApiError.js';
 import Message from '../models/Message.js';
 import { canAccessChannel, readableFilter } from '../utils/channelAccess.js';
+import { deletePollsWhere } from '../utils/pollCleanup.js';
 
 export async function getChannels(communityId, role, teamIds) {
   const filter = role
@@ -61,6 +62,7 @@ export async function deleteChannel(communityId, channelId) {
 
   try {
     await session.withTransaction(async () => {
+      await deletePollsWhere({ channel: channel._id }, session);
       await Message.deleteMany({ channel: channel._id }, { session });
       await Channel.deleteOne({ _id: channel._id }, { session });
     });

@@ -7,6 +7,7 @@ import CommunityMember from '../models/CommunityMember.js';
 import ApiError from '../utils/ApiError.js';
 import { hasPermission } from '../utils/permissions.js';
 import { DEFAULT_TEAM_CHANNELS } from '../utils/teamChannels.js';
+import { deletePollsWhere } from '../utils/pollCleanup.js';
 
 const PERSON_FIELDS = 'username displayName avatar';
 
@@ -174,6 +175,7 @@ export async function deleteTeam(team) {
   const channelIds = await Channel.find({ team: team._id }).distinct('_id');
 
   await inTransaction(async (session) => {
+    await deletePollsWhere({ channel: { $in: channelIds } }, session);
     await Message.deleteMany({ channel: { $in: channelIds } }, { session });
     await Channel.deleteMany({ team: team._id }, { session });
     await TeamMember.deleteMany({ team: team._id }, { session });

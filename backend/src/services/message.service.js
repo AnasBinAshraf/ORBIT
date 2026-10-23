@@ -9,6 +9,8 @@ import Channel from '../models/Channel.js';
 import { channelReaderFilter } from '../utils/teamAccess.js';
 import { hasTeamPermission } from '../utils/teamPermissions.js';
 import { hasPermission } from '../utils/permissions.js';
+import { canManagePolls } from '../utils/pollAccess.js';
+import { deletePollsWhere } from '../utils/pollCleanup.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 const DEFAULT_LIMIT = 30;
@@ -43,12 +45,14 @@ async function findMentions(channel, content, authorId) {
     .filter((user) => members.has(String(user._id)))
     .map((user) => ({ user: user._id, username: user.username }));
 }
-function toMessageResponse(message) {
+export function toMessageResponse(message) {
   return {
     _id: message._id,
     channel: message.channel ?? null,
     conversation: message.conversation ?? null,
     content: message.content,
+    kind: message.kind ?? 'text',
+    poll: message.poll ? String(message.poll) : null,
     attachments: (message.attachments ?? []).map((file) => ({
       url: file.url,
       fileName: file.fileName,
@@ -168,6 +172,11 @@ async function editInScope(scope, messageId, userId, content) {
     throw new ApiError(403, 'You can only edit your own messages');
   }
 
+  
+  if (message.kind === 'poll') {
+    throw new ApiError(400, 'Polls cannot be edited');
+  }
+
   message.content = content;
         if (message.community) {
     const channel = await Channel.findById(message.channel).select('community minRole team');
@@ -255,9 +264,17 @@ export async function deleteMessage(channelId, messageId, membership, teamRole =
   const message = await findMessage({ channel: channelId }, messageId);
   const isAuthor = String(message.author) === String(membership.user);
 
-  if (!isAuthor && !(await canDeleteOthersMessage(message, membership.role, teamRole))) {
+    const isPollManager = message.kind === 'poll' && canManagePolls(membership.role, teamRole);
+    const mayDelete =
+      isAuthor ||
+      isPollManager ||
+      (await canDeleteOthersMessage(message, membership.role, teamRole));
+
+    if (!mayDelete) {
     throw new ApiError(403, 'You cannot delete this message');
   }
+
+  if (message.kind === 'poll') await deletePollsWhere({ _id: message.poll });
 
   await message.deleteOne();
   await deleteAttachments(message.attachments);
