@@ -10,6 +10,7 @@ const PERMISSIONS = {
   'project:manage': ['owner', 'admin'],
   'task:manage': ['owner', 'admin', 'moderator'],
   'team:manage': ['owner', 'admin'],
+  'poll:manage': ['owner', 'admin', 'moderator'],
 };
 
 const ROLE_RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };
