@@ -8,3 +8,8 @@ export function canManageTeams(role: CommunityRole | undefined) {
 export function canManageTeamMembers(role: CommunityRole | undefined, teamRole: TeamRole | null) {
   return canManageTeams(role) || teamRole === 'leader'
 }
+
+
+export function canEditTeam(role: CommunityRole | undefined, teamRole: TeamRole | null) {
+  return canManageTeams(role) || teamRole === 'leader'
+}

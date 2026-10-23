@@ -11,6 +11,8 @@ interface TeamState {
   fetchTeams: (communityId: string) => Promise<void>
   refreshTeams: (communityId: string) => Promise<void>
   createTeam: (communityId: string, payload: TeamInput) => Promise<Team>
+  updateTeam: (communityId: string, teamId: string, payload: Partial<TeamInput>) => Promise<Team>
+  deleteTeam: (communityId: string, teamId: string) => Promise<void>
   reset: () => void
 }
 
@@ -55,6 +57,28 @@ export const useTeamStore = create<TeamState>()((set, get) => ({
     }
 
     return team
+  },
+
+  async updateTeam(communityId, teamId, payload) {
+    const team = await teamService.updateTeam(communityId, teamId, payload)
+
+    if (get().communityId === communityId) {
+      set((state) => ({
+        teams: state.teams
+          .map((t) => (t._id === team._id ? team : t))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+    }
+
+    return team
+  },
+
+  async deleteTeam(communityId, teamId) {
+    await teamService.deleteTeam(communityId, teamId)
+
+    if (get().communityId === communityId) {
+      set((state) => ({ teams: state.teams.filter((t) => t._id !== teamId) }))
+    }
   },
 
   reset() {
