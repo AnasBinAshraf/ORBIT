@@ -70,22 +70,6 @@ export function emitTeamDeleted(team, audience, channelIds) {
   }
 }
 
-export async function emitTeamChannelsChanged(teamId, communityId, removedChannelId = null) {
-  try {
-    if (removedChannelId) {
-      const room = channelRoom(removedChannelId);
-
-      getIO().in(room).socketsLeave(room);
-    }
-
-    const audience = await getTeamAudience(teamId, communityId);
-
-    emitToUsers(audience, 'channel:access-changed', { communityId: String(communityId) });
-  } catch (error) {
-    console.error('Failed to publish team channel change:', error.message);
-  }
-}
-
 export async function refreshUserAccess(communityId, userId) {
   try {
     const membership = await CommunityMember.findOne({
