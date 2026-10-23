@@ -86,6 +86,8 @@ cd frontend && npm run dev
 
 The API runs on http://localhost:5000 and the app on http://localhost:5173.
 
+If you set up your database before teams were added, run `npm run sync-indexes` once from `backend/`. Without it, creating a team can fail with a duplicate-key error on the channel insert.
+
 ## Useful commands
 
 | Where | Command | What it does |
@@ -95,6 +97,7 @@ The API runs on http://localhost:5000 and the app on http://localhost:5173.
 | frontend | `npm run build` | Type-check and production build |
 | backend | `npm run dev` | Start with auto-reload |
 | backend | `npm start` | Start without auto-reload |
+| backend | `npm run sync-indexes` | Bring the channel indexes in line with the schema |
 
 ## Contributing
 
