@@ -6,6 +6,7 @@ import Message from '../models/Message.js';
 import CommunityMember from '../models/CommunityMember.js';
 import ApiError from '../utils/ApiError.js';
 import { hasPermission } from '../utils/permissions.js';
+import { DEFAULT_TEAM_CHANNELS } from '../utils/teamChannels.js';
 
 const PERSON_FIELDS = 'username displayName avatar';
 
@@ -129,17 +130,14 @@ export async function createTeam(communityId, { name, description, leaderId }, a
       );
 
       await Channel.create(
-        [
-          {
-            community: communityId,
-            team: team._id,
-            name: 'general',
-            description: 'General discussion',
-            minRole: 'admin',
-            createdBy: actorId,
-          },
-        ],
-        { session },
+        DEFAULT_TEAM_CHANNELS.map((channel) => ({
+          ...channel,
+          community: communityId,
+          team: team._id,
+          minRole: 'admin',
+          createdBy: actorId,
+        })),
+        { session, ordered: true },
       );
 
       return team;
@@ -312,50 +310,4 @@ export async function demoteLapsedLeaders(communityId, userId, communityRole) {
   );
 
   return leading.map((entry) => String(entry.team));
-}
-
-export async function createTeamChannel(team, { name, description, type }, userId) {
-  try {
-    return await Channel.create({
-      community: team.community,
-      team: team._id,
-      name,
-      description,
-      type,
-      minRole: 'admin',
-      createdBy: userId,
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      throw new ApiError(409, 'This team already has a channel with that name');
-    }
-    throw error;
-  }
-}
-
-export async function deleteTeamChannel(team, channelId) {
-  if (!mongoose.isValidObjectId(channelId)) {
-    throw new ApiError(404, 'Channel not found');
-  }
-
-  const channel = await Channel.findOne({ _id: channelId, team: team._id });
-
-  if (!channel) {
-    throw new ApiError(404, 'Channel not found');
-  }
-
-  if (channel.type !== 'voice') {
-    const textCount = await Channel.countDocuments({ team: team._id, type: { $ne: 'voice' } });
-
-    if (textCount <= 1) {
-      throw new ApiError(400, 'A team must keep at least one text channel');
-    }
-  }
-
-  await inTransaction(async (session) => {
-    await Message.deleteMany({ channel: channel._id }, { session });
-    await Channel.deleteOne({ _id: channel._id }, { session });
-  });
-
-  return channel;
 }

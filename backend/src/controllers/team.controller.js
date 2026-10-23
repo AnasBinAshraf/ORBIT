@@ -9,8 +9,6 @@ import {
   changeTeamMemberRole,
   removeTeamMember,
   setTeamLeader,
-  createTeamChannel,
-  deleteTeamChannel,
 } from '../services/team.service.js';
 import { closeVoiceChannel } from '../sockets/voice.events.js';
 import {
@@ -18,7 +16,6 @@ import {
   emitTeamUpdated,
   emitTeamDeleted,
   emitTeamMembersChanged,
-  emitTeamChannelsChanged,
   getTeamAudience,
   refreshUserAccess,
 } from '../sockets/team.events.js';
@@ -111,25 +108,6 @@ export async function setLeader(req, res) {
 
   await setTeamLeader(team, req.body.userId);
   await emitTeamMembersChanged(team._id, team.community);
-
-  res.status(204).send();
-}
-
-export async function addChannel(req, res) {
-  const { team } = req;
-  const channel = await createTeamChannel(team, req.body, req.user.id);
-
-  await emitTeamChannelsChanged(team._id, team.community);
-
-  res.status(201).json({ channel });
-}
-
-export async function removeChannel(req, res) {
-  const { team } = req;
-  const channel = await deleteTeamChannel(team, req.params.channelId);
-
-  closeVoiceChannel(channel._id);
-  await emitTeamChannelsChanged(team._id, team.community, channel._id);
 
   res.status(204).send();
 }

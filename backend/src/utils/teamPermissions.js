@@ -2,7 +2,6 @@ import { hasPermission } from './permissions.js';
 
 const TEAM_PERMISSIONS = {
   'team:manage-members': ['leader'],
-  'team:manage-channels': ['leader'],
   'team:edit': ['leader'],
   'team:moderate': ['leader', 'moderator'],
 };

@@ -8,7 +8,6 @@ import {
   addTeamMemberSchema,
   setLeaderSchema,
   changeTeamRoleSchema,
-  createTeamChannelSchema,
 } from '../validators/team.validator.js';
 import {
   list,
@@ -22,8 +21,6 @@ import {
   changeRole,
   removeMember,
   setLeader,
-  addChannel,
-  removeChannel,
 } from '../controllers/team.controller.js';
 
 const router = Router({ mergeParams: true });
@@ -31,7 +28,6 @@ const router = Router({ mergeParams: true });
 const canManageTeams = requirePermission('team:manage');
 const canEditTeam = requireTeamPermission('team:edit');
 const canManageMembers = requireTeamPermission('team:manage-members');
-const canManageChannels = requireTeamPermission('team:manage-channels');
 
 router.get('/', list);
 router.post('/', canManageTeams, validate(createTeamSchema), create);
@@ -54,8 +50,5 @@ router.patch(
 router.delete('/:teamId/members/:userId', canManageMembers, removeMember);
 
 router.put('/:teamId/leader', canManageTeams, validate(setLeaderSchema), setLeader);
-
-router.post('/:teamId/channels', canManageChannels, validate(createTeamChannelSchema), addChannel);
-router.delete('/:teamId/channels/:channelId', canManageChannels, removeChannel);
 
 export default router;
