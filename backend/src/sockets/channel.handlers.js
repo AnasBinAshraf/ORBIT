@@ -1,6 +1,7 @@
 import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
 import { canAccessChannel } from '../utils/channelAccess.js';
+import { getUserTeamIds } from '../utils/teamAccess.js';
 import { isId, reply } from './helpers.js';
 import { CHANNEL_ROOM_PREFIX, channelRoom } from './rooms.js';
 
@@ -19,10 +20,14 @@ export function registerChannelHandlers(socket) {
           _id: channelId,
           community: communityId,
           type: { $ne: 'voice' },
-        }).select('minRole'),
+        }).select('minRole team'),
       ]);
 
-      if (!membership || !channel || !canAccessChannel(membership.role, channel)) {
+      const teamIds = channel?.team
+        ? await getUserTeamIds(communityId, socket.data.userId)
+        : undefined;
+
+      if (!membership || !channel || !canAccessChannel(membership.role, channel, teamIds)) {
         return reply(ack, { ok: false, error: 'Channel not found' });
       }
 

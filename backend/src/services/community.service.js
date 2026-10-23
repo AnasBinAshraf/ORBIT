@@ -10,10 +10,13 @@ import CommunityBan from '../models/CommunityBan.js';
 import JoinRequest from '../models/JoinRequest.js';
 import Project from '../models/Project.js';
 import Task from '../models/Task.js';
+import Team from '../models/Team.js';
+import TeamMember from '../models/TeamMember.js';
 import { addMember, findCommunityByCode } from './membership.service.js';
 import { requestToJoin } from './joinRequest.service.js';
 import { getCommunityUnread } from './unread.service.js';
 import { deleteImage } from './upload.service.js';
+import { removeUserFromTeams, demoteLapsedLeaders } from './team.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
   const community = await Community.create({
@@ -81,6 +84,8 @@ export async function leaveCommunity(membership) {
   }
 
   await membership.deleteOne();
+
+  return removeUserFromTeams(membership.community, membership.user);
 }
 
 export async function transferOwnership(communityId, currentMembership, newOwnerId) {
@@ -139,6 +144,8 @@ export async function deleteCommunity(communityId) {
       await JoinRequest.deleteMany({ community: communityId }, { session });
       await Project.deleteMany({ community: communityId }, { session });
       await Task.deleteMany({ community: communityId }, { session });
+      await TeamMember.deleteMany({ community: communityId }, { session });
+      await Team.deleteMany({ community: communityId }, { session });
       await Community.deleteOne({ _id: communityId }, { session });
     });
   } finally {
@@ -204,4 +211,6 @@ export async function changeMemberRole(communityId, actorMembership, targetUserI
   if (result.matchedCount === 0) {
     throw new ApiError(409, 'Ownership changed. Refresh and try again.');
   }
+  
+  return demoteLapsedLeaders(communityId, targetUserId, role);
 }

@@ -60,7 +60,7 @@ export async function react(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteMessage(req.channel._id, req.params.messageId, req.membership);
+  await deleteMessage(req.channel._id, req.params.messageId, req.membership, req.teamRole);
 
   emitMessageDelete(req.channel._id, req.params.messageId);
   publishMessageRemoval(req.params.messageId);

@@ -3,6 +3,7 @@ import CommunityMember from '../models/CommunityMember.js';
 import CommunityBan from '../models/CommunityBan.js';
 import ApiError from '../utils/ApiError.js';
 import { outranks } from '../utils/permissions.js';
+import { removeUserFromTeams } from './team.service.js';
 
 const PERSON_FIELDS = 'username displayName avatar';
 
@@ -46,6 +47,8 @@ export async function kickMember(communityId, actorMembership, targetUserId) {
   const target = await findModerationTarget(communityId, actorMembership, targetUserId);
 
   await removeMembership(target);
+
+  return removeUserFromTeams(communityId, target.user);
 }
 
 export async function banMember(communityId, actorMembership, targetUserId, reason) {
@@ -71,6 +74,8 @@ export async function banMember(communityId, actorMembership, targetUserId, reas
     await CommunityBan.deleteOne({ community: communityId, user: targetUserId });
     throw error;
   }
+
+  return removeUserFromTeams(communityId, target.user);
 }
 
 export async function listBans(communityId) {

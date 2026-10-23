@@ -33,7 +33,7 @@ export function registerCommunityHandlers(socket) {
       await socket.join(room);
       reply(ack, { ok: true });
       await sendPresenceSync(socket, communityId);
-      sendVoiceSync(socket, communityId, membership.role);
+      await sendVoiceSync(socket, communityId, membership.role);
     } catch (error) {
       console.error('community:join failed:', error.message);
       reply(ack, { ok: false, error: 'Something went wrong' });

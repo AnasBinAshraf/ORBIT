@@ -9,6 +9,7 @@ const PERMISSIONS = {
   'community:edit': ['owner', 'admin'],
   'project:manage': ['owner', 'admin'],
   'task:manage': ['owner', 'admin', 'moderator'],
+  'team:manage': ['owner', 'admin'],
 };
 
 const ROLE_RANK = { member: 1, moderator: 2, admin: 3, owner: 4 };

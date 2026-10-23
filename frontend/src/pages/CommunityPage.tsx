@@ -20,15 +20,21 @@ import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
 import { voiceClient } from '../services/voice.service'
 import { useVoiceStore } from '../store/voice.store'
+import { useTeamRealtime } from '../hooks/useTeamRealtime'
+import TeamSections from '../components/TeamSections'
+import TeamView from '../components/TeamView'
 
 export default function CommunityPage() {
   const navigate = useNavigate()
   const { communityId, channelId } = useParams<{ communityId: string; channelId: string }>()
   usePresence(communityId)
   useCommunityRealtime(communityId)
+  useTeamRealtime(communityId)
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
   const isProfileView = useMatch('/communities/:communityId/profile') !== null
   const isProjectsView = useMatch('/communities/:communityId/projects/*') !== null
+  const teamId = useMatch('/communities/:communityId/teams/:teamId')?.params.teamId
+  const isTeamView = teamId !== undefined
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
   const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
@@ -52,9 +58,10 @@ export default function CommunityPage() {
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
   const isOwner = community?.role === 'owner'
-  const textChannels = channels.filter((c) => c.type !== 'voice')
-  const voiceChannels = channels.filter((c) => c.type === 'voice')
-  const activeChannel = textChannels.find((c) => c._id === channelId)
+  const communityChannels = channels.filter((c) => !c.team)
+  const textChannels = communityChannels.filter((c) => c.type !== 'voice')
+  const voiceChannels = communityChannels.filter((c) => c.type === 'voice')
+  const activeChannel = channels.find((c) => c._id === channelId && c.type !== 'voice')
 
   useEffect(() => {
     if (communityId) fetchChannels(communityId)
@@ -67,13 +74,13 @@ export default function CommunityPage() {
   useEffect(() => {
     if (!communityId || isLoading || channels.length === 0) return
     if (channelsCommunityId !== communityId) return
-    const firstText = channels.find((c) => c.type !== 'voice')
+    const firstText = channels.find((c) => c.type !== 'voice' && !c.team)
     if (!firstText) return
     if (channels.some((c) => c._id === channelId && c.type !== 'voice')) return
-    if (isActivityView || isProfileView || isProjectsView) return
+    if (isActivityView || isProfileView || isProjectsView || isTeamView) return
 
     navigate(`/communities/${communityId}/channels/${firstText._id}`, { replace: true })
-    }, [isActivityView, isProfileView, isProjectsView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
+    }, [isActivityView, isProfileView, isProjectsView, isTeamView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -313,6 +320,15 @@ export default function CommunityPage() {
             Projects
           </Link>
         )}
+        {communityId && (
+          <TeamSections
+            communityId={communityId}
+            activeChannelId={channelId}
+            activeTeamId={teamId}
+            canCreate={canManage}
+            onJoinVoice={handleJoinVoice}
+          />
+        )}
         {community && (
           <div className={styles.footer}>
             {canManage && communityId && <InviteCode key={communityId} communityId={communityId} />}
@@ -354,7 +370,9 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
-                  ) : communityId && isProjectsView ? (
+                  ) : communityId && teamId ? (
+          <TeamView key={teamId} communityId={communityId} teamId={teamId} />
+        ) : communityId && isProjectsView ? (
           <ProjectsView key={communityId} communityId={communityId} />
         ) : communityId && isProfileView ? (
           <CommunityProfile key={communityId} communityId={communityId} />

@@ -6,7 +6,8 @@ import { deleteAttachments } from './upload.service.js';
 import User from '../models/User.js';
 import CommunityMember from '../models/CommunityMember.js';
 import Channel from '../models/Channel.js';
-import { rolesWithAccess } from '../utils/channelAccess.js';
+import { channelReaderFilter } from '../utils/teamAccess.js';
+import { hasTeamPermission } from '../utils/teamPermissions.js';
 import { hasPermission } from '../utils/permissions.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
@@ -17,7 +18,7 @@ const MENTION_PATTERN = /(?:^|\s)@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
 const MAX_MENTIONS = 10;
 
 // Turns "@name" tokens into mentions: real users who belong to this community, minus the author.
-async function findMentions(communityId, content, authorId, minRole) {
+async function findMentions(channel, content, authorId) {
   const usernames = [
     ...new Set([...content.matchAll(MENTION_PATTERN)].map((match) => match[1].toLowerCase())),
   ].slice(0, MAX_MENTIONS);
@@ -31,10 +32,10 @@ async function findMentions(communityId, content, authorId, minRole) {
 
   if (users.length === 0) return [];
 
-    const memberIds = await CommunityMember.distinct('user', {
-    community: communityId,
+  const readers = await channelReaderFilter(channel);
+  const memberIds = await CommunityMember.distinct('user', {
+    ...readers,
     user: { $in: users.map((user) => user._id) },
-    role: { $in: rolesWithAccess(minRole) },
   });
   const members = new Set(memberIds.map(String));
 
@@ -42,7 +43,6 @@ async function findMentions(communityId, content, authorId, minRole) {
     .filter((user) => members.has(String(user._id)))
     .map((user) => ({ user: user._id, username: user.username }));
 }
-
 function toMessageResponse(message) {
   return {
     _id: message._id,
@@ -169,9 +169,10 @@ async function editInScope(scope, messageId, userId, content) {
   }
 
   message.content = content;
-      if (message.community) {
-    const channel = await Channel.findById(message.channel).select('minRole');
-    message.mentions = await findMentions(message.community, content, userId, channel?.minRole);
+        if (message.community) {
+    const channel = await Channel.findById(message.channel).select('community minRole team');
+
+    if (channel) message.mentions = await findMentions(channel, content, userId);
   }
   message.editedAt = new Date();
   await message.save();
@@ -210,7 +211,7 @@ export function getMessages(channelId, options) {
 }
 
 export async function createMessage(channel, userId, content, attachments = []) {
-  const mentions = await findMentions(channel.community, content, userId, channel.minRole);
+  const mentions = await findMentions(channel, content, userId);
 
   const message = await Message.create({
     community: channel.community,
@@ -234,9 +235,13 @@ export function toggleReaction(channelId, messageId, userId, emoji) {
   return toggleReactionInScope({ channel: channelId }, messageId, userId, emoji);
 }
 
-async function canDeleteOthersMessage(message, role) {
+async function canDeleteOthersMessage(message, role, teamRole) {
   if (hasPermission(role, 'message:delete-any')) return true;
-  if (!hasPermission(role, 'message:delete-member')) return false;
+
+  const mayDeleteMembers =
+    hasPermission(role, 'message:delete-member') || hasTeamPermission(teamRole, 'team:moderate');
+
+  if (!mayDeleteMembers) return false;
 
   const author = await CommunityMember.findOne({
     community: message.community,
@@ -246,18 +251,17 @@ async function canDeleteOthersMessage(message, role) {
   return !author || author.role === 'member';
 }
 
-export async function deleteMessage(channelId, messageId, membership) {
+export async function deleteMessage(channelId, messageId, membership, teamRole = null) {
   const message = await findMessage({ channel: channelId }, messageId);
   const isAuthor = String(message.author) === String(membership.user);
 
-  if (!isAuthor && !(await canDeleteOthersMessage(message, membership.role))) {
+  if (!isAuthor && !(await canDeleteOthersMessage(message, membership.role, teamRole))) {
     throw new ApiError(403, 'You cannot delete this message');
   }
 
   await message.deleteOne();
   await deleteAttachments(message.attachments);
 }
-
 // Direct messages
 
 export function getConversationMessages(conversationId, userId, options) {

@@ -13,11 +13,11 @@ export function listParticipants(channelId) {
   return entry ? [...entry.participants.values()].map(toPublic) : [];
 }
 
-export function listCommunityVoice(communityId, role) {
+export function listCommunityVoice(communityId, role, teamIds) {
   const result = [];
 
   for (const [channelId, entry] of channels) {
-    if (entry.communityId === communityId && canAccessChannel(role, entry)) {
+    if (entry.communityId === communityId && canAccessChannel(role, entry, teamIds)) {
       result.push({ channelId, participants: listParticipants(channelId) });
     }
   }
@@ -28,7 +28,9 @@ export function listCommunityVoice(communityId, role) {
 export function getChannelInfo(channelId) {
   const entry = channels.get(channelId);
 
-  return entry ? { communityId: entry.communityId, minRole: entry.minRole } : null;
+  return entry
+    ? { communityId: entry.communityId, minRole: entry.minRole, team: entry.team }
+    : null;
 }
 
 export function getParticipant(channelId, userId) {
@@ -47,11 +49,18 @@ export function isFull(channelId) {
   return (channels.get(channelId)?.participants.size ?? 0) >= MAX_VOICE_PARTICIPANTS;
 }
 
-export function addParticipant(communityId, channelId, participant, minRole = 'member') {
+export function addParticipant(communityId, channelId, participant, access = {}) {
   let entry = channels.get(channelId);
 
   if (!entry) {
-    entry = { communityId, minRole, participants: new Map() };
+    const { minRole = 'member', team = null } = access;
+
+    entry = {
+      communityId,
+      minRole,
+      team: team ? String(team) : null,
+      participants: new Map(),
+    };
     channels.set(channelId, entry);
   }
 

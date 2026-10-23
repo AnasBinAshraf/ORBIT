@@ -1,5 +1,6 @@
 import { searchMessages } from '../services/search.service.js';
 import { searchQuerySchema } from '../validators/search.validator.js';
+import { getUserTeamIds } from '../utils/teamAccess.js';
 import ApiError from '../utils/ApiError.js';
 
 export async function search(req, res) {
@@ -9,11 +10,9 @@ export async function search(req, res) {
     throw new ApiError(400, parsed.error.issues[0].message);
   }
 
-    const result = await searchMessages(
-    req.params.communityId,
-    req.membership.role,
-    parsed.data,
-  );
+  const { communityId } = req.params;
+  const teamIds = await getUserTeamIds(communityId, req.user.id);
+  const result = await searchMessages(communityId, req.membership.role, teamIds, parsed.data);
 
   res.json(result);
 }
