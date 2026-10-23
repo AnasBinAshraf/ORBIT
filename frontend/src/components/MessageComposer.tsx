@@ -10,6 +10,7 @@ import type { MentionQuery } from '../utils/mentions'
 import type { CommunityMember } from '../types/community'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
+import AttachMenu from './AttachMenu'
 import EmojiPicker from './EmojiPicker'
 import MentionSuggestions from './MentionSuggestions'
 import styles from '../styles/components/MessageComposer.module.css'
@@ -19,6 +20,7 @@ interface MessageComposerProps {
   placeholder: string
   // Only channels pass this: it turns on @mention suggestions.
   communityId?: string
+  onCreatePoll?: () => void
   // Optional: only channels and DMs that pass this get typing indicators.
   typing?: {
     notifyTyping: () => void
@@ -33,6 +35,7 @@ export default function MessageComposer({
   scope,
   placeholder,
   communityId,
+  onCreatePoll,
   typing,
 }: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
@@ -241,16 +244,11 @@ export default function MessageComposer({
           onChange={handleFileChange}
           hidden
         />
-        <button
-          type="button"
-          className={styles.attachButton}
-          onClick={() => fileInputRef.current?.click()}
+        <AttachMenu
+          onUpload={() => fileInputRef.current?.click()}
+          onPoll={onCreatePoll}
           disabled={isSending}
-          aria-label="Attach an image or PDF"
-          title="Attach an image or PDF"
-        >
-          +
-        </button>
+        />
         <EmojiPicker onSelect={insertEmoji} disabled={isSending} />
         <textarea
           ref={textareaRef}
