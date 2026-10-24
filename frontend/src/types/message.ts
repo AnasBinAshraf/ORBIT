@@ -51,13 +51,58 @@ export interface CreatePollPayload {
   anonymous: boolean
   closesAt: string | null
 }
+
+export interface ScheduleDay {
+  start: string
+  end: string
+}
+
+export interface ScheduleResponseEntry {
+  userId: string
+  cells: number[]
+}
+
+export interface ScheduleSuggestion {
+  start: string
+  end?: string
+  users: string[]
+  full?: number
+  partial?: number
+  count?: number
+}
+
+export interface Schedule {
+  _id: string
+  title: string
+  mode: 'time' | 'day'
+  days: ScheduleDay[]
+  slotMinutes: number | null
+  lengthMinutes: number | null
+  fixedStart: string | null
+  closed: boolean
+  closedAt: string | null
+  totalResponders: number
+  responses: ScheduleResponseEntry[]
+  best: ScheduleSuggestion[]
+  myCells: number[]
+}
+
+export interface CreateSchedulePayload {
+  title: string
+  mode: 'time' | 'day'
+  days: ScheduleDay[]
+  slotMinutes?: number
+  lengthMinutes?: number
+}
+
 export interface Message {
   _id: string
   channel: string | null
   conversation?: string | null
   content: string
-  kind?: 'text' | 'poll'
+  kind?: 'text' | 'poll' | 'schedule'
   poll?: Poll | null
+  schedule?: Schedule | null
   attachments: Attachment[]
   reactions: Reaction[]
   mentions: Mention[]
