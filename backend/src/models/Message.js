@@ -68,12 +68,17 @@ const messageSchema = new mongoose.Schema(
 
     kind: {
       type: String,
-      enum: ['text', 'poll'],
+      enum: ['text', 'poll', 'schedule'],
       default: 'text',
     },
     poll: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Poll',
+      default: null,
+    },
+    schedule: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Schedule',
       default: null,
     },
 
@@ -118,6 +123,10 @@ messageSchema.pre('validate', function () {
   
   if (this.kind === 'poll' && (!this.poll || !inChannel)) {
     throw new Error('A poll message needs a poll and a channel');
+  }
+
+  if (this.kind === 'schedule' && (!this.schedule || !inChannel)) {
+    throw new Error('A schedule message needs a schedule and a channel');
   }
 
 });

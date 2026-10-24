@@ -8,7 +8,7 @@ import ApiError from '../utils/ApiError.js';
 import { hasPermission } from '../utils/permissions.js';
 import { DEFAULT_TEAM_CHANNELS } from '../utils/teamChannels.js';
 import { deletePollsWhere } from '../utils/pollCleanup.js';
-
+import { deleteSchedulesWhere } from '../utils/scheduleCleanup.js';
 const PERSON_FIELDS = 'username displayName avatar';
 
 async function inTransaction(work) {
@@ -176,6 +176,7 @@ export async function deleteTeam(team) {
 
   await inTransaction(async (session) => {
     await deletePollsWhere({ channel: { $in: channelIds } }, session);
+    await deleteSchedulesWhere({ channel: { $in: channelIds } }, session);
     await Message.deleteMany({ channel: { $in: channelIds } }, { session });
     await Channel.deleteMany({ team: team._id }, { session });
     await TeamMember.deleteMany({ team: team._id }, { session });

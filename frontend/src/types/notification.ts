@@ -12,6 +12,8 @@ export type NotificationType =
   | 'task_done'
   | 'poll_created'
   | 'poll_closed'
+  | 'schedule_created'
+  | 'schedule_fixed'
 
 export interface NotificationActor {
   _id: string

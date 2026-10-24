@@ -14,6 +14,7 @@ import {
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 import { emitChannelActivity } from '../sockets/unread.events.js';
 import { attachPolls } from '../services/poll.service.js';
+import { attachSchedules } from '../services/schedule.service.js';
 import {
   publishMentionNotifications,
   publishMessageRemoval,
@@ -23,7 +24,8 @@ export async function list(req, res) {
   const { before, after, around, limit } = req.query;
   const result = await getMessages(req.channel._id, { before, after, around, limit });
 
-  const messages = await attachPolls(result.messages, req.user.id);
+    const withPolls = await attachPolls(result.messages, req.user.id);
+    const messages = await attachSchedules(withPolls, req.user.id);
 
   res.json({ ...result, messages });
 }
