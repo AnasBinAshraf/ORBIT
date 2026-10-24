@@ -4,12 +4,19 @@ import styles from '../styles/components/AttachMenu.module.css'
 interface AttachMenuProps {
   onUpload: () => void
   onPoll?: () => void
+  onSchedule?: () => void
   disabled?: boolean
 }
 
-export default function AttachMenu({ onUpload, onPoll, disabled = false }: AttachMenuProps) {
+export default function AttachMenu({
+  onUpload,
+  onPoll,
+  onSchedule,
+  disabled = false,
+}: AttachMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const hasMenu = Boolean(onPoll || onSchedule)
 
   useEffect(() => {
     if (!isOpen) return
@@ -32,7 +39,7 @@ export default function AttachMenu({ onUpload, onPoll, disabled = false }: Attac
   }, [isOpen])
 
   function handleClick() {
-    if (onPoll) setIsOpen((open) => !open)
+    if (hasMenu) setIsOpen((open) => !open)
     else onUpload()
   }
 
@@ -48,22 +55,34 @@ export default function AttachMenu({ onUpload, onPoll, disabled = false }: Attac
         className={styles.trigger}
         onClick={handleClick}
         disabled={disabled}
-        aria-label={onPoll ? 'Add to message' : 'Attach an image or PDF'}
-        aria-haspopup={onPoll ? 'menu' : undefined}
-        aria-expanded={onPoll ? isOpen : undefined}
-        title={onPoll ? 'Add to message' : 'Attach an image or PDF'}
+        aria-label={hasMenu ? 'Add to message' : 'Attach an image or PDF'}
+        aria-haspopup={hasMenu ? 'menu' : undefined}
+        aria-expanded={hasMenu ? isOpen : undefined}
+        title={hasMenu ? 'Add to message' : 'Attach an image or PDF'}
       >
         +
       </button>
 
-      {isOpen && onPoll && (
+      {isOpen && hasMenu && (
         <div className={styles.menu} role="menu">
           <button type="button" role="menuitem" className={styles.item} onClick={() => choose(onUpload)}>
             Upload file
           </button>
-          <button type="button" role="menuitem" className={styles.item} onClick={() => choose(onPoll)}>
-            Create poll
-          </button>
+          {onPoll && (
+            <button type="button" role="menuitem" className={styles.item} onClick={() => choose(onPoll)}>
+              Create poll
+            </button>
+          )}
+          {onSchedule && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={() => choose(onSchedule)}
+            >
+              Find a time
+            </button>
+          )}
         </div>
       )}
     </div>

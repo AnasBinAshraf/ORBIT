@@ -21,6 +21,7 @@ interface MessageComposerProps {
   // Only channels pass this: it turns on @mention suggestions.
   communityId?: string
   onCreatePoll?: () => void
+  onCreateSchedule?: () => void
   // Optional: only channels and DMs that pass this get typing indicators.
   typing?: {
     notifyTyping: () => void
@@ -36,6 +37,7 @@ export default function MessageComposer({
   placeholder,
   communityId,
   onCreatePoll,
+  onCreateSchedule,
   typing,
 }: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
@@ -247,6 +249,7 @@ export default function MessageComposer({
         <AttachMenu
           onUpload={() => fileInputRef.current?.click()}
           onPoll={onCreatePoll}
+          onSchedule={onCreateSchedule}
           disabled={isSending}
         />
         <EmojiPicker onSelect={insertEmoji} disabled={isSending} />

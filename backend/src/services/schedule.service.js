@@ -3,7 +3,7 @@ import Message from '../models/Message.js';
 import Schedule from '../models/Schedule.js';
 import ScheduleResponse from '../models/ScheduleResponse.js';
 import ApiError from '../utils/ApiError.js';
-import { findBest, isValidCell, isValidFixStart } from '../utils/scheduleCalc.js';
+import { findBest, hasStarted, isValidCell, isValidFixStart } from '../utils/scheduleCalc.js';
 import { toMessageResponse } from './message.service.js';
 
 const AUTHOR_FIELDS = 'username displayName avatar';
@@ -162,11 +162,13 @@ export async function saveAvailability(channel, messageId, userId, cells) {
   const before = new Set(previous?.cells ?? []);
   const now = Date.now();
 
-  if (chosen.some((cell) => cell <= now && !before.has(cell))) {
+    if (chosen.some((cell) => hasStarted(schedule, cell, now) && !before.has(cell))) {
     throw new ApiError(400, 'You cannot add slots that have already started');
   }
 
-  const kept = (previous?.cells ?? []).filter((cell) => cell <= now && !chosen.includes(cell));
+    const kept = (previous?.cells ?? []).filter(
+      (cell) => hasStarted(schedule, cell, now) && !chosen.includes(cell),
+    );
   const next = [...new Set([...chosen, ...kept])].sort((a, b) => a - b);
 
   if (next.length === 0) {

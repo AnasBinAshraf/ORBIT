@@ -10,6 +10,7 @@ import { useTeamStore } from '../store/team.store'
 import { canManagePolls } from '../utils/teamPermissions'
 import Button from './Button'
 import CreatePollForm from './CreatePollForm'
+import CreateScheduleForm from './CreateScheduleForm'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import SearchPanel from './SearchPanel'
@@ -42,6 +43,7 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
   )
   const mayManagePolls = canManagePolls(role, teamRole)
   const [pollFor, setPollFor] = useState<string | null>(null)
+  const [scheduleFor, setScheduleFor] = useState<string | null>(null)
 
   // A search result links here with ?message=<id>: open the history around it.
   // location.key changes on every navigation, so picking the same result again jumps again.
@@ -90,11 +92,31 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       {pollFor === channelId && (
         <CreatePollForm scope={scope} onClose={() => setPollFor(null)} />
       )}
+
+            {scheduleFor === channelId && (
+        <CreateScheduleForm scope={scope} onClose={() => setScheduleFor(null)} />
+      )}
+      
       <MessageComposer
         scope={scope}
         placeholder={`Message #${channelName}`}
         communityId={communityId}
-          onCreatePoll={mayManagePolls ? () => setPollFor(channelId) : undefined}
+                  onCreatePoll={
+            mayManagePolls
+              ? () => {
+                  setScheduleFor(null)
+                  setPollFor(channelId)
+                }
+              : undefined
+          }
+          onCreateSchedule={
+            mayManagePolls
+              ? () => {
+                  setPollFor(null)
+                  setScheduleFor(channelId)
+                }
+              : undefined
+          }
         typing={typing}
       />
     </section>
