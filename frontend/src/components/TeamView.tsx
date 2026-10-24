@@ -181,7 +181,9 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
         </div>
         {team.myRole === 'leader' && (
           <p className={styles.note}>
-            Ask an admin to assign a new leader before you can leave this team.
+            {isStaff
+              ? 'Make another admin or the owner the leader before you can leave this team.'
+              : 'Ask an admin to assign a new leader before you can leave this team.'}
           </p>
         )}
       </header>
