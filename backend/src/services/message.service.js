@@ -11,6 +11,7 @@ import { hasTeamPermission } from '../utils/teamPermissions.js';
 import { hasPermission } from '../utils/permissions.js';
 import { canManagePolls } from '../utils/pollAccess.js';
 import { deletePollsWhere } from '../utils/pollCleanup.js';
+import { deleteSchedulesWhere } from '../utils/scheduleCleanup.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 const DEFAULT_LIMIT = 30;
@@ -53,6 +54,7 @@ export function toMessageResponse(message) {
     content: message.content,
     kind: message.kind ?? 'text',
     poll: message.poll ? String(message.poll) : null,
+    schedule: message.schedule ? String(message.schedule) : null,
     attachments: (message.attachments ?? []).map((file) => ({
       url: file.url,
       fileName: file.fileName,
@@ -173,8 +175,8 @@ async function editInScope(scope, messageId, userId, content) {
   }
 
   
-  if (message.kind === 'poll') {
-    throw new ApiError(400, 'Polls cannot be edited');
+  if (message.kind === 'poll' || message.kind === 'schedule') {
+      throw new ApiError(400, 'This message cannot be edited');
   }
 
   message.content = content;
@@ -264,7 +266,7 @@ export async function deleteMessage(channelId, messageId, membership, teamRole =
   const message = await findMessage({ channel: channelId }, messageId);
   const isAuthor = String(message.author) === String(membership.user);
 
-    const isPollManager = message.kind === 'poll' && canManagePolls(membership.role, teamRole);
+    const isPollManager = message.kind !== 'text' && canManagePolls(membership.role, teamRole);
     const mayDelete =
       isAuthor ||
       isPollManager ||
@@ -273,8 +275,8 @@ export async function deleteMessage(channelId, messageId, membership, teamRole =
     if (!mayDelete) {
     throw new ApiError(403, 'You cannot delete this message');
   }
-
   if (message.kind === 'poll') await deletePollsWhere({ _id: message.poll });
+  if (message.kind === 'schedule') await deleteSchedulesWhere({ _id: message.schedule });
 
   await message.deleteOne();
   await deleteAttachments(message.attachments);

@@ -17,6 +17,7 @@ import { requestToJoin } from './joinRequest.service.js';
 import { getCommunityUnread } from './unread.service.js';
 import { deleteImage } from './upload.service.js';
 import { deletePollsWhere } from '../utils/pollCleanup.js';
+import { deleteSchedulesWhere } from '../utils/scheduleCleanup.js';
 import { removeUserFromTeams, demoteLapsedLeaders } from './team.service.js';
 
 export async function createCommunity({ name, description }, ownerId) {
@@ -138,6 +139,7 @@ export async function deleteCommunity(communityId) {
   try {
     await session.withTransaction(async () => {
       await deletePollsWhere({ community: communityId }, session);
+      await deleteSchedulesWhere({ community: communityId }, session);
       await Channel.deleteMany({ community: communityId }, { session });
       await CommunityMember.deleteMany({ community: communityId }, { session });
       await ActivityLog.deleteMany({ community: communityId }, { session });

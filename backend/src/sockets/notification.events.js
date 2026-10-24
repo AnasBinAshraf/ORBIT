@@ -105,3 +105,24 @@ export async function publishMessageRemoval(messageId) {
       console.error('Failed to publish poll notifications:', error.message);
     }
   }
+
+  
+export async function publishScheduleNotifications(type, channel, messageId, actorId, title) {
+  try {
+    const recipients = await getChannelRecipients(channel, actorId);
+
+    await notify(
+      recipients.map((recipient) => ({
+        recipient,
+        actor: actorId,
+        type,
+        message: messageId,
+        channel: channel._id,
+        community: channel.community,
+        subject: title,
+      })),
+    );
+  } catch (error) {
+    console.error('Failed to publish schedule notifications:', error.message);
+  }
+}
