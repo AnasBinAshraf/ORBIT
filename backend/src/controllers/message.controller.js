@@ -13,6 +13,7 @@ import {
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
 import { emitChannelActivity } from '../sockets/unread.events.js';
+import { attachPolls } from '../services/poll.service.js';
 import {
   publishMentionNotifications,
   publishMessageRemoval,
@@ -22,7 +23,9 @@ export async function list(req, res) {
   const { before, after, around, limit } = req.query;
   const result = await getMessages(req.channel._id, { before, after, around, limit });
 
-  res.json(result);
+  const messages = await attachPolls(result.messages, req.user.id);
+
+  res.json({ ...result, messages });
 }
 
 export async function create(req, res) {

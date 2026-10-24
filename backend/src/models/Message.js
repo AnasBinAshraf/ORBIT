@@ -66,6 +66,17 @@ const messageSchema = new mongoose.Schema(
       default: [],
     },
 
+    kind: {
+      type: String,
+      enum: ['text', 'poll'],
+      default: 'text',
+    },
+    poll: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Poll',
+      default: null,
+    },
+
     editedAt: {
       type: Date,
       default: null,
@@ -103,6 +114,12 @@ messageSchema.pre('validate', function () {
   if (!this.content && this.attachments.length === 0) {
     throw new Error('A message needs text or an attachment');
   }
+
+  
+  if (this.kind === 'poll' && (!this.poll || !inChannel)) {
+    throw new Error('A poll message needs a poll and a channel');
+  }
+
 });
 
 messageSchema.index({ channel: 1, _id: -1 });

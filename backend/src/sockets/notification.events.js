@@ -1,5 +1,6 @@
 import { getIO } from './index.js';
 import { userRoom } from './rooms.js';
+import { getChannelRecipients } from '../services/unread.service.js';
 import {
   createNotifications,
   getStaffIds,
@@ -83,3 +84,24 @@ export async function publishMessageRemoval(messageId) {
     console.error('Failed to remove notifications:', error.message);
   }
 }
+
+
+  export async function publishPollNotifications(type, channel, messageId, actorId, question) {
+    try {
+      const recipients = await getChannelRecipients(channel, actorId);
+
+      await notify(
+        recipients.map((recipient) => ({
+          recipient,
+          actor: actorId,
+          type,
+          message: messageId,
+          channel: channel._id,
+          community: channel.community,
+          subject: question,
+        })),
+      );
+    } catch (error) {
+      console.error('Failed to publish poll notifications:', error.message);
+    }
+  }

@@ -15,6 +15,8 @@ export const NOTIFICATION_TYPES = [
   'role_changed',
   'ownership_transferred',
   'task_done',
+  'poll_created',
+  'poll_closed',
 ];
 
 const notificationSchema = new Schema(
