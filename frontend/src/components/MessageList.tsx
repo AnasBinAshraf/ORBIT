@@ -145,7 +145,11 @@ export default function MessageList({
                 message={message}
                 scope={scope}
                 canEdit={isAuthor}
-                canDelete={isAuthor || isStaff || (message.kind === 'poll' && canManagePolls)}
+                  canDelete={
+                    isAuthor ||
+                    isStaff ||
+                    (message.kind !== undefined && message.kind !== 'text' && canManagePolls)
+                  }
                 canManagePoll={canManagePolls}
                 communityId={communityId}
                 highlighted={message._id === focusId}

@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import ReactionBar from './ReactionBar'
 import MentionText from './MentionText'
 import PollCard from './PollCard'
+import ScheduleCard from './ScheduleCard'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -47,7 +48,8 @@ export default function MessageItem({
     ? message.author.displayName || message.author.username
     : 'Deleted user'
   const isTooLong = draft.length > MAX_LENGTH
-  const editable = canEdit && message.kind !== 'poll'
+    const isPlain = !message.kind || message.kind === 'text'
+    const editable = canEdit && isPlain
 
   function startEdit() {
     setDraft(message.content)
@@ -174,7 +176,7 @@ export default function MessageItem({
               </div>
             </div>
           </div>
-        ) : message.content && message.kind !== 'poll' ? (
+        ) : message.content && isPlain ? (
           <p className={styles.content}>
             <MentionText content={message.content} mentions={message.mentions} />
           </p>
@@ -191,6 +193,18 @@ export default function MessageItem({
             onError={setError}
           />
         )}
+
+                  {message.kind === 'schedule' && message.schedule && (
+            <ScheduleCard
+              messageId={message._id}
+              schedule={message.schedule}
+              scope={scope}
+              communityId={communityId}
+              canManage={canManagePoll}
+              onError={setError}
+            />
+          )}
+          
         <ReactionBar message={message} scope={scope} onError={setError} />
         {error && (
           <p className={styles.error} role="alert">
