@@ -17,6 +17,8 @@ export const NOTIFICATION_TYPES = [
   'task_done',
   'poll_created',
   'poll_closed',
+  'schedule_created',
+  'schedule_fixed',
 ];
 
 const notificationSchema = new Schema(

@@ -1,8 +1,17 @@
 import { create } from 'zustand'
 import * as messageService from '../services/message.service'
 import * as pollService from '../services/poll.service'
+import * as scheduleService from '../services/schedule.service'
 import { getApiError } from '../utils/getApiError'
-import type { CreatePollPayload, Message, MessageScope, Poll, Reaction } from '../types/message'
+import type {
+  CreatePollPayload,
+  CreateSchedulePayload,
+  Message,
+  MessageScope,
+  Poll,
+  Reaction,
+  Schedule,
+} from '../types/message'
 
 interface MessageState {
   scopeId: string | null
@@ -31,6 +40,15 @@ interface MessageState {
   votePoll: (scope: MessageScope, messageId: string, optionIds: string[]) => Promise<void>
   closePoll: (scope: MessageScope, messageId: string) => Promise<void>
   receivePoll: (scopeId: string, messageId: string, poll: Poll, myVotes?: string[]) => void
+  createSchedule: (scope: MessageScope, payload: CreateSchedulePayload) => Promise<void>
+  saveAvailability: (scope: MessageScope, messageId: string, cells: number[]) => Promise<void>
+  fixSchedule: (scope: MessageScope, messageId: string, start: string) => Promise<void>
+  receiveSchedule: (
+    scopeId: string,
+    messageId: string,
+    schedule: Schedule,
+    myCells?: number[],
+  ) => void
   receiveNew: (message: Message) => void
   receiveEdit: (message: Message) => void
   receiveDelete: (scopeId: string, messageId: string) => void
@@ -241,6 +259,52 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
             messages: state.messages.map((m) =>
               m._id === messageId
                 ? { ...m, poll: { ...poll, myVotes: myVotes ?? m.poll?.myVotes ?? [] } }
+                : m,
+            ),
+          },
+    )
+  },
+
+    async createSchedule(scope, payload) {
+    const message = await scheduleService.createSchedule(scope.basePath, payload)
+
+    if (get().scopeId !== scope.id) return
+
+    if (get().hasNewer) {
+      await get().fetchMessages(scope)
+      return
+    }
+
+    set((state) =>
+      state.messages.some((m) => m._id === message._id)
+        ? state
+        : { messages: [...state.messages, message] },
+    )
+  },
+
+  async saveAvailability(scope, messageId, cells) {
+    const schedule = await scheduleService.saveAvailability(scope.basePath, messageId, cells)
+
+    get().receiveSchedule(scope.id, messageId, schedule, schedule.myCells)
+  },
+
+  async fixSchedule(scope, messageId, start) {
+    const schedule = await scheduleService.fixSchedule(scope.basePath, messageId, start)
+
+    get().receiveSchedule(scope.id, messageId, schedule, schedule.myCells)
+  },
+
+  receiveSchedule(scopeId, messageId, schedule, myCells) {
+    set((state) =>
+      state.scopeId !== scopeId
+        ? state
+        : {
+            messages: state.messages.map((m) =>
+              m._id === messageId
+                ? {
+                    ...m,
+                    schedule: { ...schedule, myCells: myCells ?? m.schedule?.myCells ?? [] },
+                  }
                 : m,
             ),
           },
