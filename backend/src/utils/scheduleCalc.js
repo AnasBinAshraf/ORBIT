@@ -117,3 +117,12 @@ export function findBest(schedule, responses, limit = 3) {
     ? bestDays(schedule, responses, limit)
     : bestWindows(schedule, responses, limit);
 }
+
+
+export function hasStarted(schedule, cell, now = Date.now()) {
+  if (schedule.mode === 'time') return cell <= now;
+
+  const day = findDay(schedule, cell);
+
+  return !day || toMs(day.end) <= now;
+}
