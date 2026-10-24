@@ -89,6 +89,22 @@ export function describeNotification(notification: AppNotification): Notificatio
         link: pollLink,
         detail: subject ?? undefined,
       }
+
+          case 'schedule_created':
+      return {
+        text: `asked for a good time in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+        detail: subject ?? undefined,
+      }
+    case 'schedule_fixed':
+      return {
+        text: `fixed a time in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+        detail: subject ?? undefined,
+      }
+      
     default:
       return { text: 'sent you a notification', context, link: communityLink }
   }
