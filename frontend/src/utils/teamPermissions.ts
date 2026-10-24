@@ -9,7 +9,16 @@ export function canManageTeamMembers(role: CommunityRole | undefined, teamRole: 
   return canManageTeams(role) || teamRole === 'leader'
 }
 
-
 export function canEditTeam(role: CommunityRole | undefined, teamRole: TeamRole | null) {
   return canManageTeams(role) || teamRole === 'leader'
+}
+
+export function canManagePolls(role: CommunityRole | undefined, teamRole: TeamRole | null) {
+  return (
+    role === 'owner' ||
+    role === 'admin' ||
+    role === 'moderator' ||
+    teamRole === 'leader' ||
+    teamRole === 'moderator'
+  )
 }

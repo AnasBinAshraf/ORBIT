@@ -13,9 +13,17 @@ interface MessageListProps {
   scope: MessageScope
   isStaff: boolean
   emptyText: string
+  communityId?: string
+  canManagePolls?: boolean
 }
 
-export default function MessageList({ scope, isStaff, emptyText }: MessageListProps) {
+export default function MessageList({
+  scope,
+  isStaff,
+  emptyText,
+  communityId,
+  canManagePolls = false,
+}: MessageListProps) {
   const currentUserId = useAuthStore((s) => s.user?._id)
 
   const messages = useMessageStore((s) => s.messages)
@@ -137,7 +145,9 @@ export default function MessageList({ scope, isStaff, emptyText }: MessageListPr
                 message={message}
                 scope={scope}
                 canEdit={isAuthor}
-                canDelete={isAuthor || isStaff}
+                canDelete={isAuthor || isStaff || (message.kind === 'poll' && canManagePolls)}
+                canManagePoll={canManagePolls}
+                communityId={communityId}
                 highlighted={message._id === focusId}
               />
             )

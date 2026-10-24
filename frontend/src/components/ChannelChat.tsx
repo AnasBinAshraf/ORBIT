@@ -1,11 +1,15 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useChannelRealtime } from '../hooks/useChannelRealtime'
 import { useTypingEmitter } from '../hooks/useTypingEmitter'
 import { channelScope } from '../services/message.service'
 import { useCommunityStore } from '../store/community.store'
 import { useMessageStore } from '../store/message.store'
+import { useChannelStore } from '../store/channel.store'
+import { useTeamStore } from '../store/team.store'
+import { canManagePolls } from '../utils/teamPermissions'
 import Button from './Button'
+import CreatePollForm from './CreatePollForm'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import SearchPanel from './SearchPanel'
@@ -32,6 +36,12 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
   const scope = useMemo(() => channelScope(communityId, channelId), [communityId, channelId])
   const typing = useTypingEmitter('channel', channelId)
   const isStaff = role === 'owner' || role === 'admin' || role === 'moderator'
+  const teamId = useChannelStore((s) => s.channels.find((c) => c._id === channelId)?.team ?? null)
+  const teamRole = useTeamStore((s) =>
+    teamId ? (s.teams.find((t) => t._id === teamId)?.myRole ?? null) : null,
+  )
+  const mayManagePolls = canManagePolls(role, teamRole)
+  const [pollFor, setPollFor] = useState<string | null>(null)
 
   // A search result links here with ?message=<id>: open the history around it.
   // location.key changes on every navigation, so picking the same result again jumps again.
@@ -62,6 +72,8 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       <MessageList
         scope={scope}
         isStaff={isStaff}
+        canManagePolls={mayManagePolls}
+        communityId={communityId}
         emptyText={`No messages yet. Start the conversation in #${channelName}.`}
       />
 
@@ -75,10 +87,14 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       )}
 
       <TypingIndicator scopeId={channelId} />
+      {pollFor === channelId && (
+        <CreatePollForm scope={scope} onClose={() => setPollFor(null)} />
+      )}
       <MessageComposer
         scope={scope}
         placeholder={`Message #${channelName}`}
         communityId={communityId}
+          onCreatePoll={mayManagePolls ? () => setPollFor(channelId) : undefined}
         typing={typing}
       />
     </section>

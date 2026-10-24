@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { socket } from '../services/socket'
 import { channelScope } from '../services/message.service'
 import { useMessageStore } from '../store/message.store'
-import type { Message, Reaction } from '../types/message'
+import type { Message, Poll, Reaction } from '../types/message'
 
 interface JoinResponse {
   ok: boolean
@@ -48,13 +48,23 @@ export function useChannelRealtime(communityId: string, channelId: string) {
     }) {
       useMessageStore.getState().receiveReaction(id, messageId, reactions)
     }
-
+    function handlePoll({
+      channelId: id,
+      messageId,
+      poll,
+    }: {
+      channelId: string
+      messageId: string
+      poll: Poll
+    }) {
+      useMessageStore.getState().receivePoll(id, messageId, poll)
+    }
     socket.on('connect', join)
     socket.on('message:new', handleNew)
     socket.on('message:edit', handleEdit)
     socket.on('message:delete', handleDelete)
     socket.on('message:reaction', handleReaction)
-
+    socket.on('poll:updated', handlePoll)
     if (socket.connected) join()
 
     return () => {
@@ -63,7 +73,7 @@ export function useChannelRealtime(communityId: string, channelId: string) {
       socket.off('message:edit', handleEdit)
       socket.off('message:delete', handleDelete)
       socket.off('message:reaction', handleReaction)
-
+      socket.off('poll:updated', handlePoll)
       if (socket.connected) socket.emit('channel:leave', { channelId })
     }
   }, [communityId, channelId])

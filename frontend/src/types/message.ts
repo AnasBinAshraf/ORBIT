@@ -23,11 +23,41 @@ export interface Mention {
   userId: string
   username: string
 }
+
+export interface PollOption {
+  _id: string
+  text: string
+  count: number
+  voters?: string[]
+}
+
+export interface Poll {
+  _id: string
+  question: string
+  allowMultiple: boolean
+  anonymous: boolean
+  closesAt: string | null
+  closedAt: string | null
+  closed: boolean
+  totalVoters: number
+  options: PollOption[]
+  myVotes: string[]
+}
+
+export interface CreatePollPayload {
+  question: string
+  options: string[]
+  allowMultiple: boolean
+  anonymous: boolean
+  closesAt: string | null
+}
 export interface Message {
   _id: string
   channel: string | null
   conversation?: string | null
   content: string
+  kind?: 'text' | 'poll'
+  poll?: Poll | null
   attachments: Attachment[]
   reactions: Reaction[]
   mentions: Mention[]

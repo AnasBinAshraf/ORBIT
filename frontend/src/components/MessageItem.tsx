@@ -7,6 +7,7 @@ import AttachmentList from './AttachmentList'
 import Avatar from './Avatar'
 import ReactionBar from './ReactionBar'
 import MentionText from './MentionText'
+import PollCard from './PollCard'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -15,6 +16,8 @@ interface MessageItemProps {
   canEdit: boolean
   canDelete: boolean
   highlighted?: boolean
+  canManagePoll?: boolean
+  communityId?: string
 }
 
 const MAX_LENGTH = 2000
@@ -29,6 +32,8 @@ export default function MessageItem({
   canEdit,
   canDelete,
   highlighted = false,
+  canManagePoll = false,
+  communityId,
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
   const deleteMessage = useMessageStore((s) => s.deleteMessage)
@@ -42,6 +47,7 @@ export default function MessageItem({
     ? message.author.displayName || message.author.username
     : 'Deleted user'
   const isTooLong = draft.length > MAX_LENGTH
+  const editable = canEdit && message.kind !== 'poll'
 
   function startEdit() {
     setDraft(message.content)
@@ -115,9 +121,9 @@ export default function MessageItem({
           </time>
           {message.editedAt && <span className={styles.edited}>(edited)</span>}
 
-          {!isEditing && (canEdit || canDelete) && (
+          {!isEditing && (editable || canDelete) && (
             <div className={styles.actions}>
-              {canEdit && (
+              {editable && (
                 <button type="button" className={styles.actionButton} onClick={startEdit}>
                   Edit
                 </button>
@@ -168,13 +174,23 @@ export default function MessageItem({
               </div>
             </div>
           </div>
-        ) : message.content ? (
+        ) : message.content && message.kind !== 'poll' ? (
           <p className={styles.content}>
             <MentionText content={message.content} mentions={message.mentions} />
           </p>
         ) : null}
 
         {message.attachments.length > 0 && <AttachmentList attachments={message.attachments} />}
+        {message.kind === 'poll' && message.poll && (
+          <PollCard
+            messageId={message._id}
+            poll={message.poll}
+            scope={scope}
+            communityId={communityId}
+            canManage={canManagePoll}
+            onError={setError}
+          />
+        )}
         <ReactionBar message={message} scope={scope} onError={setError} />
         {error && (
           <p className={styles.error} role="alert">
