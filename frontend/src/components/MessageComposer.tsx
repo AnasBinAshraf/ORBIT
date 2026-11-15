@@ -9,7 +9,6 @@ import { getMentionQuery } from '../utils/mentions'
 import type { MentionQuery } from '../utils/mentions'
 import type { CommunityMember } from '../types/community'
 import type { MessageScope } from '../types/message'
-import Button from './Button'
 import AttachMenu from './AttachMenu'
 import EmojiPicker from './EmojiPicker'
 import MentionSuggestions from './MentionSuggestions'
@@ -31,6 +30,10 @@ interface MessageComposerProps {
 
 const MAX_LENGTH = 2000
 const MAX_SUGGESTIONS = 6
+
+function characters(count: number) {
+  return `${count} ${count === 1 ? 'character' : 'characters'}`
+}
 
 export default function MessageComposer({
   scope,
@@ -63,7 +66,7 @@ export default function MessageComposer({
     if (!mentionQuery) return []
     const query = mentionQuery.query.toLowerCase()
 
-    return(members ?? [])
+    return (members ?? [])
       .filter(
         (member) =>
           member.userId !== currentUserId &&
@@ -252,7 +255,7 @@ export default function MessageComposer({
           onSchedule={onCreateSchedule}
           disabled={isSending}
         />
-        <EmojiPicker onSelect={insertEmoji} disabled={isSending} />
+        <span className={styles.divider} aria-hidden="true" />
         <textarea
           ref={textareaRef}
           className={styles.input}
@@ -264,9 +267,28 @@ export default function MessageComposer({
           aria-label={placeholder}
           rows={1}
         />
-        <Button type="submit" loading={isSending} disabled={!canSend}>
-          Send
-        </Button>
+        <EmojiPicker onSelect={insertEmoji} disabled={isSending} />
+        <button
+          type="submit"
+          className={styles.sendButton}
+          disabled={!canSend || isSending}
+          aria-label={isSending ? 'Sending message' : 'Send message'}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
       </div>
 
       {remaining <= 200 && (
@@ -275,8 +297,8 @@ export default function MessageComposer({
           aria-live="polite"
         >
           {isTooLong
-            ? `${-remaining} characters over the ${MAX_LENGTH} limit`
-            : `${remaining} characters left`}
+            ? `${characters(-remaining)} over the ${MAX_LENGTH} limit`
+            : `${characters(remaining)} left`}
         </p>
       )}
     </form>

@@ -1,33 +1,55 @@
 .card {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: var(--space-4);
+  border: 24px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 24px stretch;
+  background: var(--color-panel);
+  color: var(--color-text, #efe2d6);
 }
 
 .title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
-  font-size: 1.05rem;
+  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title::before {
+  content: '\269C';
+  font-variant-emoji: text;
+  font-size: 1rem;
+}
+
+.title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-gold), transparent);
 }
 
 .hint {
   margin: 0;
-  font-size: 0.875rem;
   color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 .status {
   margin: 0;
-  font-size: 0.875rem;
   color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 .error {
   margin: 0;
-  font-size: 0.875rem;
   color: var(--color-danger);
+  font-size: 0.875rem;
 }
 
 .list {
@@ -44,7 +66,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-gold-faint);
 }
 
 .person {
@@ -66,17 +88,17 @@
 
 .username {
   margin: 0;
-  font-size: 0.8125rem;
   color: var(--color-text-muted);
+  font-size: 0.8125rem;
 }
 
 .unblock {
   flex-shrink: 0;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-gold);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -85,10 +107,23 @@
 
 .unblock:hover:not(:disabled) {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text, #efe2d6);
+}
+
+.unblock:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .unblock:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: var(--space-2);
+    border-width: 16px;
+    border-image-width: 16px;
+  }
 }

@@ -8,15 +8,26 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-soft);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-surface-glass);
+  color: var(--color-gold);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .trigger:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-gold);
+  background: var(--color-surface-raised);
+  color: var(--color-gold-bright);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
 }
 
 .badgeSlot {
@@ -34,13 +45,16 @@
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  width: min(360px, calc(100vw - 2rem));
-  max-height: 420px;
+  width: min(380px, calc(100vw - 2rem));
+  max-height: 440px;
   overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 10, 15, 0.6),
+    inset 0 0 0 4px var(--color-gold-faint),
+    0 16px 40px rgba(0, 0, 0, 0.6);
 }
 
 .panelHeader {
@@ -49,25 +63,55 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-gold-faint);
 }
 
 .title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.95rem;
+  color: var(--color-gold-bright);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.title::before {
+  content: '\269C';
+  font-variant-emoji: text;
+  font-size: 0.9rem;
+  color: var(--color-gold);
 }
 
 .markAll {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-accent);
-  font-size: 0.8rem;
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-gold);
+  font-family: inherit;
+  font-size: 0.78rem;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.markAll:hover:not(:disabled) {
+  background: var(--color-gold-faint);
+  color: var(--color-gold-bright);
+}
+
+.markAll:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .markAll:disabled {
+  border-color: var(--color-gold-faint);
   color: var(--color-text-muted);
   cursor: default;
 }
@@ -75,9 +119,9 @@
 .status {
   margin: 0;
   padding: var(--space-6) var(--space-4);
-  text-align: center;
   color: var(--color-text-muted);
   font-size: 0.9rem;
+  text-align: center;
 }
 
 .error {
@@ -97,9 +141,14 @@
   padding: var(--space-3);
   border: none;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-gold);
+  font-family: inherit;
   font-size: 0.85rem;
   cursor: pointer;
+}
+
+.more:hover:not(:disabled) {
+  color: var(--color-gold-bright);
 }
 
 .more:disabled {
@@ -110,12 +159,20 @@
 .viewAll {
   display: block;
   padding: var(--space-3);
-  color: var(--color-accent);
+  border-top: 1px solid var(--color-gold-faint);
+  color: var(--color-gold);
   font-size: 0.85rem;
+  letter-spacing: 0.03em;
   text-align: center;
   text-decoration: none;
 }
 
 .viewAll:hover {
+  color: var(--color-gold-bright);
   text-decoration: underline;
+}
+
+.viewAll:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
 }

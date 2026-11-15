@@ -60,16 +60,29 @@ export default function AttachMenu({
         aria-expanded={hasMenu ? isOpen : undefined}
         title={hasMenu ? 'Add to message' : 'Attach an image or PDF'}
       >
-        +
+        <span className={styles.plus} aria-hidden="true">
+          +
+        </span>
+        <span className={styles.label}>Add</span>
       </button>
 
       {isOpen && hasMenu && (
         <div className={styles.menu} role="menu">
-          <button type="button" role="menuitem" className={styles.item} onClick={() => choose(onUpload)}>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.item}
+            onClick={() => choose(onUpload)}
+          >
             Upload file
           </button>
           {onPoll && (
-            <button type="button" role="menuitem" className={styles.item} onClick={() => choose(onPoll)}>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={() => choose(onPoll)}
+            >
               Create poll
             </button>
           )}

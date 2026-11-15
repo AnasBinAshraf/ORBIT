@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/auth.store'
 import { getApiError } from '../utils/getApiError'
 import type { User } from '../types/auth'
 import Avatar from './Avatar'
+import AvatarFrame from './AvatarFrame'
 import Button from './Button'
 import styles from '../styles/components/SettingsSection.module.css'
 
@@ -39,7 +40,7 @@ export default function AvatarUploader() {
     if (!file) return
 
     if (file.size > MAX_SIZE) {
-      setError('Image is too large (max 10 MB)')
+      setError('Image is too large (maximum 10 MB).')
       return
     }
 
@@ -53,7 +54,9 @@ export default function AvatarUploader() {
       </h2>
 
       <div className={styles.avatarRow}>
-        <Avatar name={user?.displayName ?? ''} src={user?.avatar} size="xl" />
+        <AvatarFrame>
+          <Avatar name={user?.displayName ?? ''} src={user?.avatar} size="xl" />
+        </AvatarFrame>
 
         <div className={styles.avatarActions}>
           <input
@@ -68,7 +71,7 @@ export default function AvatarUploader() {
           </Button>
           {user?.avatar && (
             <Button type="button" variant="ghost" disabled={isBusy} onClick={() => run(removeAvatar)}>
-              Remove
+              Remove avatar
             </Button>
           )}
           <p className={styles.description}>JPEG, PNG, GIF or WebP, up to 10 MB.</p>

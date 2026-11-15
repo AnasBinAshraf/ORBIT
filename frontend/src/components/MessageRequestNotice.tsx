@@ -14,7 +14,7 @@ export default function MessageRequestNotice({ conversation }: MessageRequestNot
   return (
     <section className={styles.notice}>
       <Link to="/dashboard" className={styles.back}>
-        Back to dashboard
+        ← Back to dashboard
       </Link>
 
       <div className={styles.card}>

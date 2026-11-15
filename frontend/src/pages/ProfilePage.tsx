@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
+import AvatarFrame from '../components/AvatarFrame'
 import BlockToggle from '../components/BlockToggle'
 import Button from '../components/Button'
 import { startConversation } from '../services/conversation.service'
@@ -83,7 +84,7 @@ function ProfileView({ userId }: { userId: string }) {
         ← Back to dashboard
       </Link>
 
-      {isLoading && <p className={styles.status}>Loading profile...</p>}
+      {isLoading && <p className={styles.status}>Loading profile…</p>}
 
       {error && (
         <div className={styles.status} role="alert">
@@ -98,7 +99,9 @@ function ProfileView({ userId }: { userId: string }) {
 
       {profile && (
         <section className={styles.card}>
-          <Avatar name={profile.displayName} src={profile.avatar} size="xl" />
+          <AvatarFrame>
+            <Avatar name={profile.displayName} src={profile.avatar} size="xl" />
+          </AvatarFrame>
           <h1 className={styles.name}>{profile.displayName}</h1>
           <p className={styles.username}>@{profile.username}</p>
           {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}

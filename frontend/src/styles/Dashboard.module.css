@@ -1,27 +1,76 @@
 .page {
-  max-width: 720px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-4);
+  padding: var(--space-8) var(--space-4) var(--space-12);
 }
+
+.section {
+  margin-bottom: var(--space-8);
+}
+
+/* ---------- Header ---------- */
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-4);
   margin-bottom: var(--space-8);
 }
 
+.welcome {
+  min-width: 0;
+}
+
+.brand {
+  display: inline-block;
+  margin: 0 0 var(--space-6);
+  padding-bottom: var(--space-2);
+  font-family: var(--font-royal);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+  /* gold hairline fading out under the wordmark */
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--color-gold-soft), transparent) 1;
+}
+
+/* small crown beside the wordmark */
+.brand::before {
+  content: '';
+  display: inline-block;
+  width: 30px;
+  height: 26px;
+  margin-right: var(--space-3);
+  vertical-align: middle;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cpath fill='%23c9a56a' d='M2 19 4 7l6 6 5-9 5 9 6-6 2 12z'/%3E%3Crect x='2' y='21' width='26' height='3' fill='%23c9a56a'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
 .greeting {
   margin: 0;
-  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  color: var(--color-gold);
 }
 
 .name {
   margin: var(--space-1) 0 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.headerTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 .headerAction {
@@ -29,16 +78,108 @@
   flex-shrink: 0;
 }
 
-.sectionTitle {
-  margin: 0 0 var(--space-4);
-  font-size: 1rem;
-  font-weight: 600;
+.profileLink {
+  display: inline-flex;
+  border-radius: 50%;
 }
+
+.settingsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.settingsLink:hover {
+  border-color: var(--color-gold);
+  background: var(--color-surface-raised);
+}
+
+.settingsIcon {
+  color: var(--color-gold);
+}
+
+.profileLink:focus-visible,
+.settingsLink:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Section headings ---------- */
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.sectionTitle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  min-width: 12rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+/* gold diamond before each section title */
+.sectionTitle::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
+}
+
+/* gold hairline after each section title */
+.sectionTitle::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-gold-soft), transparent);
+}
+
+.sectionLabel {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.sectionActions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.sectionAction {
+  width: 170px;
+  flex-shrink: 0;
+}
+
+/* ---------- Status and errors ---------- */
 
 .status {
   margin: 0;
   padding: var(--space-6);
-  border: 1px dashed var(--color-border);
+  border: 1px dashed var(--color-gold-soft);
   border-radius: var(--radius-md);
   text-align: center;
   color: var(--color-text-muted);
@@ -59,29 +200,50 @@
   margin: 0;
 }
 
-.list {
+/* ---------- Community cards ---------- */
+
+.grid {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* double-line frame: outer border + inner hairline */
 .card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  position: relative;
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-lg);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -5px;
+  background: var(--color-surface-glass);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(6px);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--color-gold);
+  transform: translateY(-2px);
+}
+
+.card:focus-within {
+  border-color: var(--color-gold);
 }
 
 .cardLink {
   display: block;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-6);
   color: inherit;
   text-decoration: none;
 }
 
-.card:hover {
-  border-color: var(--color-accent);
+.cardLink:focus-visible {
+  outline: none;
 }
 
 .cardTop {
@@ -91,53 +253,68 @@
   gap: var(--space-3);
 }
 
-.cardName {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.role {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  text-transform: capitalize;
-  color: var(--color-text-muted);
-}
-
-.cardDescription {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.sectionHeader {
+.cardTitle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.sectionHeader .sectionTitle {
+.cardName {
   margin: 0;
-}
-
-.sectionAction {
-  width: 170px;
-  flex-shrink: 0;
+  font-family: var(--font-royal);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cardMeta {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.cardDescription {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Role pill with a small gold dot */
+.role {
+  position: relative;
+  padding: 3px var(--space-3);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  color: var(--color-gold);
+}
+
+.card .role::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-gold);
 }
 
 .unread {
   min-width: 20px;
   padding: 2px var(--space-2);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: #fff;
   font-size: 0.75rem;
@@ -145,37 +322,107 @@
   text-align: center;
 }
 
-.headerTools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.profileLink {
-  display: inline-flex;
-  border-radius: 50%;
+/* ---------- Direct messages ---------- */
+
+.dmList {
+  position: relative;
+  margin: 0;
+  padding: var(--space-2) var(--space-6);
+  list-style: none;
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-lg);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -5px;
+  background: var(--color-surface-glass);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(6px);
 }
 
-.settingsLink {
+.dmItem + .dmItem {
+  border-top: 1px solid var(--color-gold-faint);
+}
+
+.dmLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   color: inherit;
-  font-size: 0.9rem;
   text-decoration: none;
-  opacity: 0.8;
 }
 
-.settingsLink:hover {
-  text-decoration: underline;
-  opacity: 1;
+.dmLink:hover .dmName {
+  color: var(--color-gold);
 }
 
-.profileLink:focus-visible,
-.settingsLink:focus-visible {
-  outline: 2px solid #5b8def;
-  outline-offset: 2px;
+.dmName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
 }
 
-.cardTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
+.username {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Gold corner brackets (cards + DM panel) ---------- */
+
+.card::before,
+.dmList::before,
+.card::after,
+.dmList::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.card::before,
+.dmList::before {
+  top: 4px;
+  left: 4px;
+  border-top: 2px solid var(--color-gold);
+  border-left: 2px solid var(--color-gold);
+  border-top-left-radius: 8px;
+}
+
+.card::after,
+.dmList::after {
+  right: 4px;
+  bottom: 4px;
+  border-right: 2px solid var(--color-gold);
+  border-bottom: 2px solid var(--color-gold);
+  border-bottom-right-radius: 8px;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 600px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .sectionActions {
+    width: 100%;
+  }
+
+  .sectionAction {
+    flex: 1;
+    width: auto;
+  }
+
+  .cardLink {
+    padding: var(--space-4);
+  }
+
+  .dmList {
+    padding: var(--space-1) var(--space-4);
+  }
 }

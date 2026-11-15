@@ -2,14 +2,20 @@
   max-width: 420px;
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-lg);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -5px;
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .question {
   margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
   font-weight: 600;
+  color: var(--color-gold);
   overflow-wrap: anywhere;
 }
 
@@ -37,8 +43,8 @@
   width: 100%;
   padding: var(--space-2) var(--space-3);
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-faint);
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -47,11 +53,11 @@
 }
 
 .optionSelected {
-  border-color: var(--color-accent);
+  border-color: var(--color-gold);
 }
 
 .option:hover:not(:disabled) {
-  border-color: var(--color-accent);
+  border-color: var(--color-gold-soft);
 }
 
 .option:disabled,
@@ -59,10 +65,11 @@
   cursor: default;
 }
 
+/* Vote percentage bar */
 .bar {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgb(99 102 241 / 22%);
+  background: rgba(122, 35, 56, 0.55);
   transition: width 0.25s ease;
 }
 
@@ -71,7 +78,7 @@
   flex-shrink: 0;
   width: 16px;
   height: 16px;
-  border: 2px solid var(--color-text-muted);
+  border: 2px solid var(--color-gold-soft);
   border-radius: 50%;
 }
 
@@ -80,8 +87,8 @@
 }
 
 .optionSelected .mark {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-gold);
+  background: var(--color-gold);
 }
 
 .optionText {
@@ -119,7 +126,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-gold);
   font: inherit;
   cursor: pointer;
 }

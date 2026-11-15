@@ -15,6 +15,7 @@ import Avatar from '../components/Avatar'
 import CommunityProfile from '../components/CommunityProfile'
 import ProjectsView from '../components/ProjectsView'
 import UnreadBadge from '../components/UnreadBadge'
+import { LockIcon, SpeakerIcon } from '../components/Icons'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
@@ -80,7 +81,18 @@ export default function CommunityPage() {
     if (isActivityView || isProfileView || isProjectsView || isTeamView) return
 
     navigate(`/communities/${communityId}/channels/${firstText._id}`, { replace: true })
-    }, [isActivityView, isProfileView, isProjectsView, isTeamView, communityId, channelId, channels, channelsCommunityId, isLoading, navigate])
+  }, [
+    isActivityView,
+    isProfileView,
+    isProjectsView,
+    isTeamView,
+    communityId,
+    channelId,
+    channels,
+    channelsCommunityId,
+    isLoading,
+    navigate,
+  ])
 
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
@@ -199,7 +211,7 @@ export default function CommunityPage() {
                 <Link
                   to={`/communities/${communityId}/channels/${channel._id}`}
                   className={styles.channelLink}
-                  aria-current={isActive ? 'page': undefined}
+                  aria-current={isActive ? 'page' : undefined}
                 >
                   <span className={styles.hash}>#</span>
                   {channel.name}
@@ -210,7 +222,7 @@ export default function CommunityPage() {
                       title={accessLabel(channel.minRole)}
                       aria-label={accessLabel(channel.minRole)}
                     >
-                      🔒
+                      <LockIcon />
                     </span>
                   )}
                   <UnreadBadge count={isActive ? 0 : channel.unreadCount} />
@@ -229,7 +241,8 @@ export default function CommunityPage() {
             )
           })}
         </ul>
-                        {voiceChannels.length > 0 && (
+
+        {voiceChannels.length > 0 && (
           <>
             <div className={`${styles.sectionHeader} ${styles.voiceHeader}`}>
               <h2 className={styles.sectionLabel}>Voice</h2>
@@ -248,9 +261,9 @@ export default function CommunityPage() {
                         disabled={activeVoiceChannelId === channel._id}
                       >
                         <span className={styles.hash} aria-hidden="true">
-                          🔊
+                          <SpeakerIcon />
                         </span>
-                                                {channel.name}
+                        {channel.name}
                         {channel.minRole !== 'member' && (
                           <span
                             className={styles.lock}
@@ -258,7 +271,7 @@ export default function CommunityPage() {
                             title={accessLabel(channel.minRole)}
                             aria-label={accessLabel(channel.minRole)}
                           >
-                            🔒
+                            <LockIcon />
                           </span>
                         )}
                       </button>
@@ -370,7 +383,7 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
-                  ) : communityId && teamId ? (
+        ) : communityId && teamId ? (
           <TeamView key={teamId} communityId={communityId} teamId={teamId} />
         ) : communityId && isProjectsView ? (
           <ProjectsView key={communityId} communityId={communityId} />
@@ -388,8 +401,12 @@ export default function CommunityPage() {
         )}
       </main>
 
-            {communityId && (
-        <MembersPanel key={communityId} communityId={communityId} role={community?.role ?? 'member'} />
+      {communityId && (
+        <MembersPanel
+          key={communityId}
+          communityId={communityId}
+          role={community?.role ?? 'member'}
+        />
       )}
     </div>
   )
