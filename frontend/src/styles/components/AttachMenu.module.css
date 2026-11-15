@@ -3,22 +3,37 @@
   flex: 0 0 auto;
 }
 
+/* Oval gold button: "+ Add" */
 .trigger {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-pill);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.trigger:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-text);
+.trigger:hover:not(:disabled),
+.trigger[aria-expanded='true'] {
+  border-color: var(--color-gold);
+  background: var(--color-gold-faint);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
 .trigger:disabled {
@@ -26,19 +41,25 @@
   cursor: not-allowed;
 }
 
+.plus {
+  color: var(--color-gold);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .menu {
   position: absolute;
-  bottom: calc(100% + var(--space-2));
+  bottom: calc(100% + var(--space-3));
   left: 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  min-width: 160px;
+  min-width: 170px;
   padding: var(--space-1);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-soft);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 .item {
@@ -48,12 +69,25 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   text-align: left;
   cursor: pointer;
 }
 
 .item:hover,
 .item:focus-visible {
-  background: var(--color-border);
+  background: var(--color-gold-faint);
+  color: var(--color-gold);
+  outline: none;
+}
+
+/* On phones only the "+" shows, to leave room for the text box */
+@media (max-width: 700px) {
+  .label {
+    display: none;
+  }
+
+  .trigger {
+    padding: 0 14px;
+  }
 }

@@ -1,42 +1,54 @@
 .page {
   max-width: 36rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: var(--space-8) var(--space-4);
 }
 
 .back {
   display: inline-block;
-  margin-bottom: 1.5rem;
-  color: inherit;
+  margin-bottom: var(--space-6);
+  color: var(--color-gold);
   font-size: 0.9rem;
   text-decoration: none;
-  opacity: 0.75;
+  letter-spacing: 0.03em;
 }
 
 .back:hover {
-  opacity: 1;
+  color: var(--color-gold-bright);
+  text-decoration: underline;
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  padding: 2rem 1.5rem;
-  border: 1px solid rgb(128 128 128 / 30%);
-  border-radius: 1rem;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 32px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 32px stretch;
+  background: var(--color-panel);
+  color: var(--color-text);
   text-align: center;
 }
 
 .name {
   margin: 0;
-  font-size: 1.5rem;
+  color: var(--color-gold-bright);
+  font-family: var(--font-blackletter);
+  font-size: 2.25rem;
+  font-weight: 400;
+  text-shadow: var(--glow-gold-text);
   overflow-wrap: anywhere;
 }
 
 .username {
   margin: 0;
-  opacity: 0.7;
+  color: var(--color-text-muted);
 }
 
 .bio {
@@ -48,40 +60,54 @@
 
 .muted {
   margin: 0;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
-  opacity: 0.65;
 }
 
 .actions {
   width: min(14rem, 100%);
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 .settingsLink {
   display: block;
-  padding: 0.5rem 1rem;
-  border: 1px solid rgb(128 128 128 / 40%);
-  border-radius: 0.5rem;
-  color: inherit;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  color: var(--color-gold);
   text-align: center;
   text-decoration: none;
 }
 
 .settingsLink:hover {
-  background: rgb(128 128 128 / 15%);
+  background: var(--color-accent-soft);
+  color: var(--color-gold-bright);
 }
 
 .settingsLink:focus-visible {
-  outline: 2px solid #5b8def;
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
 
 .status {
+  color: var(--color-text-muted);
   text-align: center;
 }
 
 .error {
   margin: 0;
+  color: var(--color-danger);
   font-size: 0.875rem;
-  color: #d64545;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: var(--space-3) var(--space-2);
+    border-width: 20px;
+    border-image-width: 20px;
+  }
+
+  .name {
+    font-size: 1.75rem;
+  }
 }

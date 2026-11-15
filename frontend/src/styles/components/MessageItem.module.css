@@ -1,6 +1,13 @@
 .message {
   display: flex;
   gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background 0.15s ease;
+}
+
+.message:hover {
+  background: rgba(201, 165, 106, 0.06);
 }
 
 .avatar {
@@ -28,8 +35,9 @@
 }
 
 .author {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
+  color: var(--color-text);
 }
 
 .time,
@@ -44,11 +52,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Edit / Delete appear on hover */
 .actions {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
   opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
 .message:hover .actions,
@@ -73,13 +83,15 @@
 }
 
 .actionButton:hover:not(:disabled) {
-  color: var(--color-text);
+  color: var(--color-gold);
 }
 
 .actionButton:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---------- Inline editor ---------- */
 
 .editor {
   display: flex;
@@ -93,8 +105,8 @@
   min-height: 42px;
   max-height: 160px;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -105,7 +117,7 @@
 }
 
 .editInput:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-gold);
   outline-offset: -1px;
 }
 
@@ -134,7 +146,7 @@
 .cancelButton,
 .saveButton {
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-faint);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
@@ -144,9 +156,9 @@
 }
 
 .saveButton {
-  border-color: var(--color-accent);
+  border-color: var(--color-gold-soft);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text);
 }
 
 .saveButton:hover:not(:disabled) {
@@ -154,7 +166,8 @@
 }
 
 .cancelButton:hover {
-  background: var(--color-border);
+  border-color: var(--color-gold-soft);
+  background: var(--color-gold-faint);
 }
 
 .saveButton:disabled {
@@ -167,6 +180,7 @@
   font-size: 0.8125rem;
   color: var(--color-danger);
 }
+
 /* The message a search result jumped to; the colour fades out on its own. */
 .highlighted {
   animation: jumpFlash 2.5s ease-out;
@@ -175,7 +189,7 @@
 @keyframes jumpFlash {
   0%,
   60% {
-    background-color: rgb(255 200 0 / 22%);
+    background-color: rgba(201, 165, 106, 0.22);
   }
 
   100% {
@@ -186,6 +200,6 @@
 @media (prefers-reduced-motion: reduce) {
   .highlighted {
     animation: none;
-    background-color: rgb(255 200 0 / 22%);
+    background-color: rgba(201, 165, 106, 0.22);
   }
 }

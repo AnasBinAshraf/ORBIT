@@ -40,7 +40,7 @@ export default function BlockedUsers() {
         People you block can't reach you by direct message. They aren't told that you blocked them.
       </p>
 
-      {!isLoaded && !error && <p className={styles.status}>Loading...</p>}
+      {!isLoaded && !error && <p className={styles.status}>Loading…</p>}
 
       {error && (
         <p className={styles.error} role="alert">

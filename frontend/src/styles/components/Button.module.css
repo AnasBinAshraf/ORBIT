@@ -2,38 +2,58 @@
   width: 100%;
   padding: var(--space-3) var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font: inherit;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-gold-bright);
   outline-offset: 2px;
 }
 
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
+/* Burgundy with a double gold line */
 .primary {
-  background: var(--color-accent);
-  color: #fff;
+  border-color: var(--color-gold);
+  background: linear-gradient(180deg, var(--color-accent-hover) 0%, var(--color-accent) 100%);
+  color: var(--color-gold-bright);
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 10, 15, 0.55),
+    inset 0 0 0 4px var(--color-gold-soft),
+    0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  border-color: var(--color-gold-bright);
+  background: linear-gradient(180deg, #a03350 0%, var(--color-accent-hover) 100%);
 }
 
+/* Outlined gold secondary */
 .ghost {
+  border-color: var(--color-gold);
   background: transparent;
-  border-color: var(--color-border);
-  color: var(--color-text);
+  color: var(--color-gold);
 }
 
 .ghost:hover:not(:disabled) {
-  background: var(--color-surface);
+  border-color: var(--color-gold-bright);
+  background: var(--color-gold-faint);
+  color: var(--color-gold-bright);
 }

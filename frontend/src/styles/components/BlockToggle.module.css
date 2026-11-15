@@ -1,16 +1,21 @@
 .toggle {
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: transparent;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
+/* Block: gold outline, turns red on hover as a warning */
 .block {
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
+  border: 1px solid var(--color-gold-soft);
+  color: var(--color-gold);
 }
 
 .block:hover:not(:disabled) {
@@ -18,14 +23,21 @@
   color: var(--color-danger);
 }
 
+/* Unblock: burgundy fill with a gold edge */
 .unblock {
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  border: 1px solid var(--color-gold-soft);
+  background: var(--color-accent);
+  color: var(--color-text);
 }
 
 .unblock:hover:not(:disabled) {
-  background: var(--color-accent);
-  color: #fff;
+  border-color: var(--color-gold);
+  background: var(--color-accent-hover);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .toggle:disabled {

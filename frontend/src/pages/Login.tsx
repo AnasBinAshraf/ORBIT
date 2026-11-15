@@ -24,10 +24,10 @@ function validate(form: LoginForm): FormErrors {
   const errors: FormErrors = {}
 
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-    errors.email = 'Enter a valid email address'
+    errors.email = 'Enter a valid email address.'
   }
   if (!form.password) {
-    errors.password = 'Password is required'
+    errors.password = 'Password is required.'
   }
 
   return errors
@@ -77,7 +77,7 @@ export default function Login() {
       subtitle="Log in to continue to Orbit."
       footer={
         <>
-          Don't have an account?{' '}
+          Don’t have an account?{' '}
           <Link to="/register" className={styles.link}>
             Sign up
           </Link>

@@ -77,12 +77,12 @@ export default function NotificationBell() {
               onClick={markAllRead}
               disabled={unreadCount === 0}
             >
-              Mark all read
+              Mark all as read
             </button>
           </div>
 
           {isLoading && notifications.length === 0 && (
-            <p className={styles.status}>Loading...</p>
+            <p className={styles.status}>Loading…</p>
           )}
 
           {error && (
@@ -113,7 +113,7 @@ export default function NotificationBell() {
               onClick={fetchMore}
               disabled={isLoadingMore}
             >
-              {isLoadingMore ? 'Loading...' : 'Load older'}
+              {isLoadingMore ? 'Loading…' : 'Load older notifications'}
             </button>
           )}
 

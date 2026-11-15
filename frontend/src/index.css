@@ -6,8 +6,50 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: var(--font-sans);
-  background: var(--color-bg);
   color: var(--color-text);
+  background-color: var(--color-bg);
+  /* top layer first: vignette, wine glow, castle scene, base gradient */
+  background-image:
+    radial-gradient(ellipse at 50% 35%, transparent 35%, rgba(8, 4, 6, 0.7) 100%),
+    radial-gradient(ellipse at 80% 0%, rgba(122, 35, 56, 0.3), transparent 55%),
+    url('/royal-bg.svg'),
+    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
+  background-size: auto, auto, cover, auto;
+  background-position: 0 0, 0 0, center bottom, 0 0;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Browsers do not apply the page font to form controls by default */
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Subtle scrollbars that match the theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gold-faint) transparent;
 }

@@ -19,7 +19,7 @@ export default function Button({
       disabled={disabled || loading}
       {...rest}
     >
-      {loading ? 'Please wait...' : children}
+      {loading ? 'Please wait…' : children}
     </button>
   )
 }

@@ -118,7 +118,7 @@ export default function UserSearch() {
           disabled={sendingId === user.userId}
           onClick={() => handleSend(user.userId)}
         >
-          {sendingId === user.userId ? 'Sending...' : 'Send request'}
+          {sendingId === user.userId ? 'Sending…' : 'Send request'}
         </button>
       )
     }
@@ -159,7 +159,7 @@ export default function UserSearch() {
         autoComplete="off"
       />
 
-      {isActive && !answered && <p className={styles.status}>Searching...</p>}
+      {isActive && !answered && <p className={styles.status}>Searching…</p>}
 
       {answered && answer.error && (
         <p className={styles.error} role="alert">
@@ -168,7 +168,7 @@ export default function UserSearch() {
       )}
 
       {answered && !answer.error && answer.users.length === 0 && (
-        <p className={styles.status}>No one found for "{term}".</p>
+        <p className={styles.status}>No one found for “{term}”.</p>
       )}
 
       {sendError && (

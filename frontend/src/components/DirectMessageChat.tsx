@@ -79,7 +79,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
       ) : (
         <>
           <TypingIndicator scopeId={conversationId} />
-          <MessageComposer scope={scope} placeholder={`Message ${name}`} typing={typing} />
+          <MessageComposer scope={scope} placeholder="Type a message…" typing={typing} />
         </>
       )}
     </section>
