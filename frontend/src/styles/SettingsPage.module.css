@@ -1,43 +1,67 @@
 .page {
-  max-width: 40rem;
+  max-width: 42rem;
   margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+  padding: var(--space-8) var(--space-4) var(--space-12);
 }
 
 .back {
   display: inline-block;
-  margin-bottom: 1.5rem;
-  color: inherit;
+  margin-bottom: var(--space-6);
+  color: var(--color-gold);
   font-size: 0.9rem;
   text-decoration: none;
-  opacity: 0.75;
+  letter-spacing: 0.03em;
 }
 
 .back:hover {
-  opacity: 1;
+  color: var(--color-gold-bright);
+  text-decoration: underline;
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
 .header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-8);
+  text-align: center;
 }
 
 .title {
-  margin: 0 0 0.25rem;
-  font-size: 1.5rem;
+  margin: 0 0 var(--space-2);
+  color: var(--color-gold-bright);
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.title::after {
+  content: '';
+  display: block;
+  width: min(14rem, 60%);
+  height: 1px;
+  margin: var(--space-3) auto 0;
+  background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
 }
 
 .account {
   margin: 0;
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
-  opacity: 0.75;
 }
 
 .link {
-  color: inherit;
+  color: var(--color-gold);
+}
+
+.link:hover {
+  color: var(--color-gold-bright);
 }
 
 .stack {
   display: grid;
-  gap: 1.5rem;
+  gap: var(--space-6);
 }

@@ -7,17 +7,24 @@
 .label {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-text);
+  letter-spacing: 0.02em;
+  color: var(--color-gold);
 }
 
+/* Gold border with an inner hairline, like the other framed fields */
 .input {
   width: 100%;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-soft);
   border-radius: var(--radius-sm);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .input::placeholder {
@@ -25,13 +32,19 @@
 }
 
 .input:focus {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgba(201, 165, 106, 0.2);
 }
 
 .invalid {
   border-color: var(--color-danger);
+}
+
+.invalid:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px rgba(255, 138, 138, 0.2);
 }
 
 .error {

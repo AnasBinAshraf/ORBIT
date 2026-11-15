@@ -28,16 +28,16 @@ function validate(form: RegisterForm): FormErrors {
   const errors: FormErrors = {}
 
   if (!/^[a-z0-9_]{3,20}$/i.test(form.username.trim())) {
-    errors.username = 'Use 3-20 letters, numbers or underscores'
+    errors.username = 'Use 3–20 letters, numbers or underscores.'
   }
   if (!form.displayName.trim()) {
-    errors.displayName = 'Display name is required'
+    errors.displayName = 'Display name is required.'
   }
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-    errors.email = 'Enter a valid email address'
+    errors.email = 'Enter a valid email address.'
   }
   if (form.password.length < 8) {
-    errors.password = 'Password must be at least 8 characters'
+    errors.password = 'Password must be at least 8 characters.'
   }
 
   return errors

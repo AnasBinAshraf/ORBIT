@@ -21,7 +21,7 @@ export default function NotificationsPage() {
   return (
     <main className={styles.page}>
       <Link to="/dashboard" className={styles.back}>
-        &larr; Back to dashboard
+        ← Back to dashboard
       </Link>
 
       <header className={styles.header}>
@@ -37,12 +37,12 @@ export default function NotificationsPage() {
           onClick={markAllRead}
           disabled={unreadCount === 0}
         >
-          Mark all read
+          Mark all as read
         </button>
       </header>
 
       {isLoading && notifications.length === 0 && (
-        <p className={styles.status}>Loading your notifications...</p>
+        <p className={styles.status}>Loading your notifications…</p>
       )}
 
       {error && (
@@ -75,7 +75,7 @@ export default function NotificationsPage() {
               onClick={fetchMore}
               disabled={isLoadingMore}
             >
-              {isLoadingMore ? 'Loading...' : 'Load older'}
+              {isLoadingMore ? 'Loading…' : 'Load older notifications'}
             </button>
           )}
         </div>

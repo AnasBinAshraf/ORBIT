@@ -71,7 +71,7 @@ export default function PasswordForm() {
             autoComplete="new-password"
             maxLength={72}
           />
-          <span className={styles.counter}>At least 8 characters</span>
+          <span className={styles.counter}>At least 8 characters.</span>
         </div>
 
         <div className={styles.field}>
@@ -87,7 +87,7 @@ export default function PasswordForm() {
             autoComplete="new-password"
             maxLength={72}
           />
-          {mismatch && <span className={styles.counterOver}>Passwords do not match</span>}
+          {mismatch && <span className={styles.counterOver}>Passwords do not match.</span>}
         </div>
 
         {error && (

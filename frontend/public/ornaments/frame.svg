@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" fill="none" stroke="#e8c872" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="corner">
+      <path d="M3 48 V13 Q3 3 13 3 H48" stroke-width="3" />
+      <path d="M10 48 V17 Q10 10 17 10 H48" stroke-width="1.5" opacity="0.7" />
+      <path d="M19 42 C19 29 29 19 42 19" stroke-width="2" />
+      <path d="M26 36 C26 31 31 26 36 26" stroke-width="1.5" />
+      <path d="M14 14 l5 5 -5 5 -5 -5 z" fill="#f6dd9a" stroke="none" />
+    </g>
+  </defs>
+
+  <!-- Edges -->
+  <path d="M48 3 H96" stroke-width="3" />
+  <path d="M48 10 H96" stroke-width="1.5" opacity="0.7" />
+  <path d="M48 141 H96" stroke-width="3" />
+  <path d="M48 134 H96" stroke-width="1.5" opacity="0.7" />
+  <path d="M3 48 V96" stroke-width="3" />
+  <path d="M10 48 V96" stroke-width="1.5" opacity="0.7" />
+  <path d="M141 48 V96" stroke-width="3" />
+  <path d="M134 48 V96" stroke-width="1.5" opacity="0.7" />
+
+  <!-- Corners -->
+  <use href="#corner" />
+  <use href="#corner" transform="translate(144 0) scale(-1 1)" />
+  <use href="#corner" transform="translate(0 144) scale(1 -1)" />
+  <use href="#corner" transform="translate(144 144) scale(-1 -1)" />
+</svg>

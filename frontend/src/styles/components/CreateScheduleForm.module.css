@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-gold-soft);
   background: var(--color-surface);
 }
 
@@ -15,7 +15,10 @@
 
 .title {
   margin: 0;
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--color-gold);
 }
 
 .close {
@@ -43,6 +46,7 @@
   gap: var(--space-2);
   font-size: 0.875rem;
   cursor: pointer;
+  accent-color: var(--color-accent);
 }
 
 .fields {
@@ -63,8 +67,8 @@
 .control {
   min-width: 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-faint);
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-text);
   color-scheme: dark;
@@ -72,8 +76,8 @@
 }
 
 .control:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -1px;
+  outline: none;
+  border-color: var(--color-gold);
 }
 
 .error {
@@ -91,4 +95,10 @@
 .actions > button {
   width: auto;
   min-width: 96px;
+}
+
+@media (max-width: 700px) {
+  .form {
+    padding: var(--space-4);
+  }
 }

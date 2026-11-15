@@ -4,5 +4,12 @@
   padding: 0 var(--space-6);
   font-size: 0.8125rem;
   font-style: italic;
-  color: var(--color-text-muted);
+  color: var(--color-gold);
+  opacity: 0.85;
+}
+
+@media (max-width: 700px) {
+  .typing {
+    padding: 0 var(--space-4);
+  }
 }

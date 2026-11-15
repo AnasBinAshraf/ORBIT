@@ -6,7 +6,12 @@
   border-radius: 50%;
   object-fit: cover;
   color: #fff;
+  font-family: var(--font-display);
   font-weight: 600;
+  /* gap + thin gold ring */
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 3px var(--color-gold-soft);
   user-select: none;
 }
 
@@ -22,14 +27,24 @@
   font-size: 0.85rem;
 }
 
+/* Double ring */
 .lg {
   width: 3rem;
   height: 3rem;
   font-size: 1.1rem;
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 3px var(--color-gold),
+    0 0 0 5px var(--color-bg),
+    0 0 0 6px var(--color-gold-soft);
 }
 
+/* One bright ring: the wreath draws the rest */
 .xl {
   width: 6rem;
   height: 6rem;
   font-size: 2.25rem;
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 3px var(--color-gold);
 }

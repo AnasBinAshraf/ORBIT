@@ -1,27 +1,67 @@
 :root {
-  /* Colors */
-  --color-bg: #0b0f1a;
-  --color-surface: #131a2b;
-  --color-border: #232c42;
-  --color-text: #e6e9f2;
-  --color-text-muted: #8b93a7;
-  --color-accent: #6366f1;
-  --color-accent-hover: #4f52e0;
-  --color-danger: #f87171;
-  --color-success: #4ade80;
+  /* Colors — base (plum-wine) */
+  --color-bg: #120a0f;
+  --color-bg-deep: #0c070a;
+  --color-surface: #241119;
+  --color-surface-raised: #331824;
+  --color-surface-glass: rgba(52, 24, 36, 0.62);
+  --color-border: #4a2a38;
+  --color-text: #efe2d6;
+  --color-text-muted: #b39a9a;
+
+  /* Translucent panels */
+  --color-panel: rgba(18, 10, 15, 0.55);
+  --color-panel-light: rgba(18, 10, 15, 0.42);
+
+  /* Colors — accent (burgundy) */
+  --color-accent: #7a2338;
+  --color-accent-hover: #8f2c45;
+  --color-accent-soft: rgba(122, 35, 56, 0.45);
+
+  /* Colors — bright gold
+     gold         = main gold (text, borders, icons)
+     gold-bright  = highlight gold (titles, hover, names)
+     gold-deep    = shadow tone for gradients
+     gold-soft / gold-faint are TRANSPARENT: use for lines and rings, never for text */
+  --color-gold: #e8c872;
+  --color-gold-bright: #f6dd9a;
+  --color-gold-deep: #b8913f;
+  --color-gold-soft: rgba(232, 200, 114, 0.5);
+  --color-gold-faint: rgba(232, 200, 114, 0.22);
+
+  /* Colors — status */
+  --color-danger: #ff8a8a;
+  --color-success: #7fd6a0;
 
   /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
 
   /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
 
-  /* Typography */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Shadows and glow */
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 0 0 1px var(--color-gold-faint), 0 8px 28px rgba(0, 0, 0, 0.5);
+  /* Text glow: usernames only */
+  --glow-gold-text: 0 0 8px rgba(246, 221, 154, 0.55), 0 0 20px rgba(232, 200, 114, 0.35);
+
+  /* Typography
+     --font-sans keeps its old name so no other file needs editing, but it is now Lora (serif). */
+  --font-sans: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  /* Blackletter: large titles only (community name, channel or person name) */
+  --font-blackletter: 'UnifrakturCook', 'Playfair Display', Georgia, serif;
+  /* Old name kept so earlier CSS keeps working until we redo those pages */
+  --font-royal: var(--font-display);
 }

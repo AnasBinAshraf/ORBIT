@@ -5,19 +5,35 @@
 .title {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+/* gold diamond before the heading */
+.title::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .count {
-  min-width: 20px;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
+  min-width: 22px;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text);
   font-size: 0.75rem;
+  letter-spacing: 0;
   text-align: center;
 }
 
@@ -35,10 +51,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: var(--space-4) 26px;
+  border: 2px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 18px stretch;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(6px);
 }
 
 .person {

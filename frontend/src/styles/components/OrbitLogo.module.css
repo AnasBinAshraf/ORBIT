@@ -1,0 +1,18 @@
+.logo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sm {
+  width: 9rem;
+}
+
+.md {
+  width: 15rem;
+}
+
+.lg {
+  width: 24rem;
+}
