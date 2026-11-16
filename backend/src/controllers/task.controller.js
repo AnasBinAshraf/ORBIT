@@ -8,59 +8,61 @@ import {
 } from '../services/task.service.js';
 import { emitTaskCreated, emitTaskUpdated, emitTaskDeleted } from '../sockets/task.events.js';
 import { notify } from '../sockets/notification.events.js';
+import { canManageInScope } from '../utils/projectAccess.js';
 
 export async function list(req, res) {
-  const { communityId, projectId } = req.params;
-  const tasks = await getTasks(communityId, projectId);
+  const tasks = await getTasks(req.projectScope, req.params.projectId);
 
   res.json({ tasks });
 }
 
 export async function create(req, res) {
-  const { communityId, projectId } = req.params;
-  const task = await createTask(communityId, projectId, req.body, req.user.id);
+  const task = await createTask(req.projectScope, req.params.projectId, req.body, req.user.id);
 
-  emitTaskCreated(task);
+  await emitTaskCreated(task);
 
   res.status(201).json({ task });
 }
 
 export async function update(req, res) {
-  const { communityId, projectId, taskId } = req.params;
-  const task = await updateTask(communityId, projectId, taskId, req.body);
+  const { projectId, taskId } = req.params;
+  const task = await updateTask(req.projectScope, projectId, taskId, req.body);
 
-  emitTaskUpdated(task);
+  await emitTaskUpdated(task);
 
   res.json({ task });
 }
 
 export async function remove(req, res) {
-  const { communityId, projectId, taskId } = req.params;
-  const task = await deleteTask(communityId, projectId, taskId);
+  const { projectId, taskId } = req.params;
+  const task = await deleteTask(req.projectScope, projectId, taskId);
 
-  emitTaskDeleted(task);
+  await emitTaskDeleted(task);
 
   res.status(204).send();
 }
 
 export async function setStatus(req, res) {
-  const { communityId, projectId, taskId } = req.params;
+  const { projectId, taskId } = req.params;
+  const scope = req.projectScope;
+  const isManager = canManageInScope(scope, req.membership, req.teamMember, 'task:manage');
+
   const { task, finished } = await changeTaskStatus(
-    communityId,
+    scope,
     projectId,
     taskId,
     req.body.status,
-    req.membership,
+    { userId: req.user.id, isManager },
   );
 
-  emitTaskUpdated(task);
+  await emitTaskUpdated(task);
 
   if (finished && task.createdBy !== req.user.id) {
     await notify({
       recipient: task.createdBy,
       actor: req.user.id,
       type: 'task_done',
-      community: communityId,
+      community: scope.community,
       project: projectId,
       subject: task.title,
     });
@@ -70,10 +72,10 @@ export async function setStatus(req, res) {
 }
 
 export async function claim(req, res) {
-  const { communityId, projectId, taskId } = req.params;
-  const task = await claimTask(communityId, projectId, taskId, req.user.id);
+  const { projectId, taskId } = req.params;
+  const task = await claimTask(req.projectScope, projectId, taskId, req.user.id);
 
-  emitTaskUpdated(task);
+  await emitTaskUpdated(task);
 
   res.json({ task });
 }
