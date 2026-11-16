@@ -108,6 +108,7 @@ export interface Message {
   mentions: Mention[]
   createdAt: string
   editedAt: string | null
+  editableUntil?: string
   author: MessageAuthor | null
 }
 

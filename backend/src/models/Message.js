@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 export const MAX_MESSAGE_LENGTH = 2000;
+export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🙏', '💯', '🚀'];
 
 const messageSchema = new mongoose.Schema(

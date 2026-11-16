@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
+import { useNow } from '../hooks/useNow'
 import type { Message, MessageScope } from '../types/message'
 import AttachmentList from './AttachmentList'
 import Avatar from './Avatar'
@@ -48,8 +49,11 @@ export default function MessageItem({
     ? message.author.displayName || message.author.username
     : 'Deleted user'
   const isTooLong = draft.length > MAX_LENGTH
-    const isPlain = !message.kind || message.kind === 'text'
-    const editable = canEdit && isPlain
+  const isPlain = !message.kind || message.kind === 'text'
+  const mayEdit = canEdit && isPlain
+  const now = useNow(mayEdit ? 15000 : null)
+  const editable =
+    mayEdit && (!message.editableUntil || now < new Date(message.editableUntil).getTime())
 
   function startEdit() {
     setDraft(message.content)
