@@ -90,7 +90,7 @@ export default function MessageItem({
 
   async function handleDelete() {
     if (isBusy) return
-    if (!window.confirm('Delete this message? This cannot be undone.')) return
+    if (!window.confirm('Delete this message for everyone? This cannot be undone.')) return
 
     setIsBusy(true)
     setError('')
@@ -111,7 +111,27 @@ export default function MessageItem({
       saveEdit()
     }
   }
+  if (message.deleted) {
+    return (
+      <li className={styles.message} data-message-id={message._id}>
+        <Avatar name={authorName} src={message.author?.avatar} size="md" />
 
+        <div className={styles.body}>
+          <div className={styles.meta}>
+            <span className={styles.author}>{authorName}</span>
+            <time className={styles.time} dateTime={message.createdAt}>
+              {formatTime(message.createdAt)}
+            </time>
+          </div>
+          <p className={styles.deletedText}>
+            {message.deletedByName
+              ? `This message was deleted by ${message.deletedByName}`
+              : 'This message was deleted'}
+          </p>
+        </div>
+      </li>
+    )
+  }
   return (
         <li
       className={highlighted ? `${styles.message} ${styles.highlighted}` : styles.message}

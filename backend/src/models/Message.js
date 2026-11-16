@@ -87,6 +87,17 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+
+    deletedByName: {
+      type: String,
+      default: null,
+    },
+
     hiddenFrom: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -117,7 +128,7 @@ messageSchema.pre('validate', function () {
     throw new Error('A channel message needs a community');
   }
 
-  if (!this.content && this.attachments.length === 0) {
+  if (!this.deletedAt && !this.content && this.attachments.length === 0) {
     throw new Error('A message needs text or an attachment');
   }
 

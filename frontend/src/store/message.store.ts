@@ -209,11 +209,15 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     }))
   },
 
-  async deleteMessage(scope, messageId) {
-    await messageService.deleteMessage(scope.basePath, messageId)
+    async deleteMessage(scope, messageId) {
+    const tombstone = await messageService.deleteMessage(scope.basePath, messageId)
 
     if (get().scopeId !== scope.id) return
-    set((state) => ({ messages: state.messages.filter((m) => m._id !== messageId) }))
+    set((state) => ({
+      messages: tombstone
+        ? state.messages.map((m) => (m._id === messageId ? tombstone : m))
+        : state.messages.filter((m) => m._id !== messageId),
+    }))
   },
 
   async toggleReaction(scope, messageId, emoji) {

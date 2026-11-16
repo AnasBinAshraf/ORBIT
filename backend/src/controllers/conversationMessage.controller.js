@@ -11,6 +11,7 @@ import {
   emitConversationMessageNew,
   emitConversationMessageEdit,
   emitConversationMessageDelete,
+  emitConversationMessageTombstone,
   emitConversationMessageReaction,
 } from '../sockets/message.events.js';
 import { emitConversationUpdated } from '../sockets/conversation.events.js';
@@ -65,10 +66,14 @@ export async function react(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteConversationMessage(req.conversation._id, req.params.messageId, req.user.id);
+  const tombstone = await deleteConversationMessage(
+    req.conversation._id,
+    req.params.messageId,
+    req.user.id,
+  );
 
-  emitConversationMessageDelete(req.conversation._id, req.params.messageId);
-  res.status(204).send();
+  emitConversationMessageTombstone(tombstone);
+  res.json({ message: tombstone });
 }
 
 export async function upload(req, res) {

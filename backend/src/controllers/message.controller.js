@@ -9,6 +9,7 @@ import {
   emitMessageNew,
   emitMessageEdit,
   emitMessageDelete,
+  emitMessageTombstone,
   emitMessageReaction,
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
@@ -65,10 +66,19 @@ export async function react(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteMessage(req.channel._id, req.params.messageId, req.membership, req.teamRole);
+  const tombstone = await deleteMessage(
+    req.channel._id,
+    req.params.messageId,
+    req.membership,
+    req.teamRole,
+  );
 
-  emitMessageDelete(req.channel._id, req.params.messageId);
+  if (tombstone) emitMessageTombstone(tombstone);
+  else emitMessageDelete(req.channel._id, req.params.messageId);
+
   publishMessageRemoval(req.params.messageId);
+
+  if (tombstone) return res.json({ message: tombstone });
   res.status(204).send();
 }
 

@@ -73,6 +73,8 @@ export function toMessageResponse(message) {
     createdAt: message.createdAt,
     editedAt: message.editedAt,
     editableUntil: new Date(new Date(message.createdAt).getTime() + EDIT_WINDOW_MS).toISOString(),
+    deleted: Boolean(message.deletedAt),
+    deletedByName: message.deletedByName ?? null,    
     author: message.author
       ? {
           _id: message.author._id,
@@ -167,6 +169,28 @@ async function listMessages(scope, { before, after, around, limit }) {
     hasNewer: false,
   };
 }
+function assertNotDeleted(message) {
+  if (message.deletedAt) {
+    throw new ApiError(400, 'This message was deleted');
+  }
+}
+
+async function buildTombstone(message, deletedByName = null) {
+  const files = message.attachments.map(({ publicId }) => ({ publicId }));
+
+  message.content = '';
+  message.attachments = [];
+  message.reactions = [];
+  message.mentions = [];
+  message.deletedAt = new Date();
+  message.deletedByName = deletedByName;
+
+  await message.save();
+  await deleteAttachments(files);
+  await message.populate('author', AUTHOR_FIELDS);
+
+  return toMessageResponse(message);
+}
 
 async function editInScope(scope, messageId, userId, content) {
   const message = await findMessage(scope, messageId);
@@ -179,7 +203,7 @@ async function editInScope(scope, messageId, userId, content) {
   if (message.kind === 'poll' || message.kind === 'schedule') {
       throw new ApiError(400, 'This message cannot be edited');
   }
-  
+  assertNotDeleted(message);
   if (Date.now() - message.createdAt.getTime() > EDIT_WINDOW_MS) {
     throw new ApiError(
       403,
@@ -201,6 +225,7 @@ async function editInScope(scope, messageId, userId, content) {
 
 async function toggleReactionInScope(scope, messageId, userId, emoji) {
   const message = await findMessage(scope, messageId);
+  assertNotDeleted(message);
   const reacted = (id) => String(id) === String(userId);
   const entry = message.reactions.find((reaction) => reaction.emoji === emoji);
 
@@ -271,22 +296,32 @@ async function canDeleteOthersMessage(message, role, teamRole) {
 
 export async function deleteMessage(channelId, messageId, membership, teamRole = null) {
   const message = await findMessage({ channel: channelId }, messageId);
+  assertNotDeleted(message);
+
   const isAuthor = String(message.author) === String(membership.user);
+  const isCard = message.kind === 'poll' || message.kind === 'schedule';
+  const mayDelete =
+    isAuthor ||
+    (isCard && canManagePolls(membership.role, teamRole)) ||
+    (await canDeleteOthersMessage(message, membership.role, teamRole));
 
-    const isPollManager = message.kind !== 'text' && canManagePolls(membership.role, teamRole);
-    const mayDelete =
-      isAuthor ||
-      isPollManager ||
-      (await canDeleteOthersMessage(message, membership.role, teamRole));
-
-    if (!mayDelete) {
+  if (!mayDelete) {
     throw new ApiError(403, 'You cannot delete this message');
   }
-  if (message.kind === 'poll') await deletePollsWhere({ _id: message.poll });
-  if (message.kind === 'schedule') await deleteSchedulesWhere({ _id: message.schedule });
 
-  await message.deleteOne();
-  await deleteAttachments(message.attachments);
+  if (isCard) {
+    if (message.kind === 'poll') await deletePollsWhere({ _id: message.poll });
+    else await deleteSchedulesWhere({ _id: message.schedule });
+
+    await message.deleteOne();
+    return null;
+  }
+
+  if (isAuthor) return buildTombstone(message);
+
+  const actor = await User.findById(membership.user).select('username displayName');
+
+  return buildTombstone(message, actor?.displayName || actor?.username || null);
 }
 // Direct messages
 
@@ -332,11 +367,11 @@ export function toggleConversationReaction(conversationId, messageId, userId, em
 
 export async function deleteConversationMessage(conversationId, messageId, userId) {
   const message = await findMessage({ conversation: conversationId }, messageId);
+  assertNotDeleted(message);
 
   if (String(message.author) !== String(userId)) {
     throw new ApiError(403, 'You can only delete your own messages');
   }
 
-  await message.deleteOne();
-  await deleteAttachments(message.attachments);
+  return buildTombstone(message);
 }

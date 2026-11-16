@@ -35,6 +35,7 @@ function countUnread(conversation, userId) {
   const filter = {
     conversation: conversation._id,
     author: { $ne: userId },
+    deletedAt: null,
     hiddenFrom: { $ne: userId },
   };
 

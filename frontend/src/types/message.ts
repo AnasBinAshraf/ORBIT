@@ -109,6 +109,8 @@ export interface Message {
   createdAt: string
   editedAt: string | null
   editableUntil?: string
+  deleted?: boolean
+  deletedByName?: string | null
   author: MessageAuthor | null
 }
 
