@@ -24,6 +24,7 @@ export function countChannelUnread(channelId, membership) {
       channel: channelId,
       author: { $ne: membership.user },
       deletedAt: null,
+      hiddenBy: { $ne: membership.user },
       _id: { $gt: marker },
     },
     { limit: COUNT_LIMIT },

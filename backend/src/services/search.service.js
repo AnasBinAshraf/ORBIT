@@ -20,7 +20,7 @@ export async function searchMessages(
   communityId,
   role,
   teamIds,
-  { q, channelId, before, limit },
+  { q, channelId, before, limit, userId },
 ) {
   const pageSize = limit ?? DEFAULT_LIMIT;
   const channels = await readableChannels(communityId, role, teamIds);
@@ -36,6 +36,7 @@ export async function searchMessages(
     community: communityId,
     channel: { $in: channelIds },
     $text: { $search: q },
+    hiddenBy: { $ne: userId },
   };
 
   if (before) filter._id = { $lt: before };

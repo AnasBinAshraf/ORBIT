@@ -36,6 +36,7 @@ function countUnread(conversation, userId) {
     conversation: conversation._id,
     author: { $ne: userId },
     deletedAt: null,
+    hiddenBy: { $ne: userId },
     hiddenFrom: { $ne: userId },
   };
 

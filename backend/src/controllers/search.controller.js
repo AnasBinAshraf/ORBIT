@@ -12,7 +12,10 @@ export async function search(req, res) {
 
   const { communityId } = req.params;
   const teamIds = await getUserTeamIds(communityId, req.user.id);
-  const result = await searchMessages(communityId, req.membership.role, teamIds, parsed.data);
+  const result = await searchMessages(communityId, req.membership.role, teamIds, {
+    ...parsed.data,
+    userId: req.user.id,
+  });
 
   res.json(result);
 }

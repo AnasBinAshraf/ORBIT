@@ -98,6 +98,12 @@ const messageSchema = new mongoose.Schema(
       default: null,
     },
 
+    hiddenBy: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+      select: false,
+    },
+
     hiddenFrom: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

@@ -195,6 +195,13 @@ export default function MessageItem({
             <time className={styles.time} dateTime={message.createdAt}>
               {formatTime(message.createdAt)}
             </time>
+            {!selecting && onStartSelect && (
+              <div className={styles.actions}>
+                <button type="button" className={styles.actionButton} onClick={onStartSelect}>
+                  Select
+                </button>
+              </div>
+            )}
           </div>
           <p className={styles.deletedText}>
             {message.deletedByName
