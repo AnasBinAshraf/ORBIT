@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import Message from '../models/Message.js';
+import Message, { EDIT_WINDOW_MS } from '../models/Message.js';
 import Conversation from '../models/Conversation.js';
 import ApiError from '../utils/ApiError.js';
 import { deleteAttachments } from './upload.service.js';
@@ -72,6 +72,7 @@ export function toMessageResponse(message) {
     })),
     createdAt: message.createdAt,
     editedAt: message.editedAt,
+    editableUntil: new Date(new Date(message.createdAt).getTime() + EDIT_WINDOW_MS).toISOString(),
     author: message.author
       ? {
           _id: message.author._id,
@@ -178,7 +179,13 @@ async function editInScope(scope, messageId, userId, content) {
   if (message.kind === 'poll' || message.kind === 'schedule') {
       throw new ApiError(400, 'This message cannot be edited');
   }
-
+  
+  if (Date.now() - message.createdAt.getTime() > EDIT_WINDOW_MS) {
+    throw new ApiError(
+      403,
+      `Messages can only be edited within ${EDIT_WINDOW_MS / 60000} minutes of sending`,
+    );
+  }
   message.content = content;
         if (message.community) {
     const channel = await Channel.findById(message.channel).select('community minRole team');
