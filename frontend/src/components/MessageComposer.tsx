@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent, KeyboardEvent, SyntheticEvent } from 'reac
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
+import { useSelectionStore } from '../store/selection.store'
 import { FILE_INPUT_ACCEPT, formatFileSize, getFileError } from '../utils/attachments'
 import { getApiError } from '../utils/getApiError'
 import { getMentionQuery } from '../utils/mentions'
@@ -46,6 +47,7 @@ export default function MessageComposer({
   const sendMessage = useMessageStore((s) => s.sendMessage)
   const sendAttachment = useMessageStore((s) => s.sendAttachment)
   const currentUserId = useAuthStore((s) => s.user?._id)
+  const isSelecting = useSelectionStore((s) => s.isSelecting)
   const members = useCommunityMembers(communityId)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -211,7 +213,11 @@ export default function MessageComposer({
   }
 
   return (
-    <form className={styles.composer} onSubmit={handleSubmit}>
+        <form
+      className={styles.composer}
+      onSubmit={handleSubmit}
+      style={isSelecting ? { display: 'none' } : undefined}
+    >
       {error && (
         <p className={styles.error} role="alert">
           {error}

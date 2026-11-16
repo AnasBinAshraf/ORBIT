@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { Message, MessagePage, MessageScope } from '../types/message'
+import type { BulkDeleteResult, Message, MessagePage, MessageScope } from '../types/message'
 
 export function channelScope(communityId: string, channelId: string): MessageScope {
   return {
@@ -71,5 +71,12 @@ export async function getMessagesAround(basePath: string, messageId: string): Pr
 
 export async function getMessagesAfter(basePath: string, messageId: string): Promise<MessagePage> {
   const { data } = await api.get<MessagePage>(basePath, { params: { after: messageId } })
+  return data
+}
+export async function bulkDeleteMessages(
+  basePath: string,
+  messageIds: string[],
+): Promise<BulkDeleteResult> {
+  const { data } = await api.post<BulkDeleteResult>(`${basePath}/bulk-delete`, { messageIds })
   return data
 }

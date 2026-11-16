@@ -210,3 +210,23 @@
   font-style: italic;
   opacity: 0.6;
 }
+
+.check {
+  flex-shrink: 0;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  pointer-events: none;
+}
+
+.selectable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.selected,
+.selected:hover {
+  background: rgba(201, 165, 106, 0.14);
+}

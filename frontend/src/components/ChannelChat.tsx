@@ -14,6 +14,7 @@ import CreateScheduleForm from './CreateScheduleForm'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import SearchPanel from './SearchPanel'
+import SelectionBar from './SelectionBar'
 import TypingIndicator from './TypingIndicator'
 import { useChannelRead } from '../hooks/useChannelRead'
 import styles from '../styles/components/ChannelChat.module.css'
@@ -89,6 +90,7 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
       )}
 
       <TypingIndicator scopeId={channelId} />
+      <SelectionBar scope={scope} isStaff={isStaff} canManagePolls={mayManagePolls} />
       {pollFor === channelId && (
         <CreatePollForm scope={scope} onClose={() => setPollFor(null)} />
       )}

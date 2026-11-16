@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
+import { useSelectionStore } from '../store/selection.store'
+import { canDeleteMessage } from '../utils/messageAccess'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
@@ -40,6 +42,13 @@ export default function MessageList({
   const loadNewer = useMessageStore((s) => s.loadNewer)
   const clearFocus = useMessageStore((s) => s.clearFocus)
 
+  const isSelecting = useSelectionStore((s) => s.isSelecting)
+  const selectedIds = useSelectionStore((s) => s.selectedIds)
+  const startSelection = useSelectionStore((s) => s.start)
+  const toggleSelection = useSelectionStore((s) => s.toggle)
+  const selectRange = useSelectionStore((s) => s.selectRange)
+  const clearSelection = useSelectionStore((s) => s.clear)
+
   const listRef = useRef<HTMLDivElement>(null)
   const heightBeforeOlder = useRef<number | null>(null)
   // True while newer messages are being added below the reader.
@@ -48,6 +57,13 @@ export default function MessageList({
   const newestId = messages[messages.length - 1]?._id
   const oldestId = messages[0]?._id
   const showLoading = isLoading || storeScopeId !== scope.id
+  const selectedSet = new Set(selectedIds)
+  const messageIds = messages.map((m) => m._id)
+
+  useEffect(() => {
+    clearSelection()
+    return clearSelection
+  }, [scope.id, clearSelection])
 
   // New newest message (first load, or someone sent one): jump to the bottom.
   // Not while reading history: around a search result, or after loading newer messages.
@@ -145,14 +161,18 @@ export default function MessageList({
                 message={message}
                 scope={scope}
                 canEdit={isAuthor}
-                  canDelete={
-                    isAuthor ||
-                    isStaff ||
-                    (message.kind !== undefined && message.kind !== 'text' && canManagePolls)
-                  }
+                canDelete={canDeleteMessage(message, { currentUserId, isStaff, canManagePolls })}
                 canManagePoll={canManagePolls}
                 communityId={communityId}
                 highlighted={message._id === focusId}
+                selecting={isSelecting}
+                selected={selectedSet.has(message._id)}
+                onToggleSelect={(extendRange) =>
+                  extendRange
+                    ? selectRange(messageIds, message._id)
+                    : toggleSelection(message._id)
+                }
+                onStartSelect={() => startSelection(message._id)}
               />
             )
           })}

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import { useNow } from '../hooks/useNow'
@@ -20,9 +20,14 @@ interface MessageItemProps {
   highlighted?: boolean
   canManagePoll?: boolean
   communityId?: string
+  selecting?: boolean
+  selected?: boolean
+  onToggleSelect?: (extendRange: boolean) => void
+  onStartSelect?: () => void
 }
 
 const MAX_LENGTH = 2000
+const LONG_PRESS_MS = 450
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -36,6 +41,10 @@ export default function MessageItem({
   highlighted = false,
   canManagePoll = false,
   communityId,
+  selecting = false,
+  selected = false,
+  onToggleSelect,
+  onStartSelect,
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
   const deleteMessage = useMessageStore((s) => s.deleteMessage)
@@ -54,6 +63,42 @@ export default function MessageItem({
   const now = useNow(mayEdit ? 15000 : null)
   const editable =
     mayEdit && (!message.editableUntil || now < new Date(message.editableUntil).getTime())
+
+      const pressTimer = useRef<number | null>(null)
+  const longPressed = useRef(false)
+
+  function cancelPress() {
+    if (pressTimer.current === null) return
+
+    window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLLIElement>) {
+    longPressed.current = false
+    if (selecting || isEditing || event.pointerType !== 'touch' || !onStartSelect) return
+
+    cancelPress()
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      pressTimer.current = null
+      onStartSelect()
+    }, LONG_PRESS_MS)
+  }
+
+  function handleRowClick(event: MouseEvent<HTMLLIElement>) {
+    if (!selecting) return
+
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (longPressed.current) {
+      longPressed.current = false
+      return
+    }
+
+    onToggleSelect?.(event.shiftKey)
+  }
 
   function startEdit() {
     setDraft(message.content)
@@ -111,9 +156,37 @@ export default function MessageItem({
       saveEdit()
     }
   }
+  const rowClass = [
+    styles.message,
+    highlighted ? styles.highlighted : '',
+    selecting ? styles.selectable : '',
+    selected ? styles.selected : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const rowEvents = {
+    onClickCapture: handleRowClick,
+    onPointerDown: handlePointerDown,
+    onPointerUp: cancelPress,
+    onPointerCancel: cancelPress,
+    onPointerLeave: cancelPress,
+  }
+
+  const checkbox = selecting ? (
+    <input
+      type="checkbox"
+      className={styles.check}
+      checked={selected}
+      readOnly
+      aria-label="Select message"
+    />
+  ) : null
+
   if (message.deleted) {
     return (
-      <li className={styles.message} data-message-id={message._id}>
+            <li className={rowClass} data-message-id={message._id} {...rowEvents}>
+        {checkbox}
         <Avatar name={authorName} src={message.author?.avatar} size="md" />
 
         <div className={styles.body}>
@@ -134,9 +207,11 @@ export default function MessageItem({
   }
   return (
         <li
-      className={highlighted ? `${styles.message} ${styles.highlighted}` : styles.message}
+      className={rowClass}
+      {...rowEvents}
       data-message-id={message._id}
     >
+      {checkbox}
       <Avatar name={authorName} src={message.author?.avatar} size="md" />
 
       <div className={styles.body}>
@@ -147,8 +222,13 @@ export default function MessageItem({
           </time>
           {message.editedAt && <span className={styles.edited}>(edited)</span>}
 
-          {!isEditing && (editable || canDelete) && (
+          {!isEditing && !selecting && (
             <div className={styles.actions}>
+              {onStartSelect && (
+                <button type="button" className={styles.actionButton} onClick={onStartSelect}>
+                  Select
+                </button>
+              )}
               {editable && (
                 <button type="button" className={styles.actionButton} onClick={startEdit}>
                   Edit
