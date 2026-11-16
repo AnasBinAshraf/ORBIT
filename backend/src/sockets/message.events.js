@@ -54,3 +54,11 @@ export function emitConversationMessageReaction(message) {
     reactions: message.reactions,
   });
 }
+
+export function emitMessageTombstone(message) {
+  emitToRoom(channelRoom(message.channel), 'message:tombstone', { message });
+}
+
+export function emitConversationMessageTombstone(message) {
+  emitToRoom(conversationRoom(message.conversation), 'message:tombstone', { message });
+}

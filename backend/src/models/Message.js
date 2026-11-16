@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 export const MAX_MESSAGE_LENGTH = 2000;
+export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🙏', '💯', '🚀'];
 
 const messageSchema = new mongoose.Schema(
@@ -86,6 +87,17 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+
+    deletedByName: {
+      type: String,
+      default: null,
+    },
+
     hiddenFrom: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -116,7 +128,7 @@ messageSchema.pre('validate', function () {
     throw new Error('A channel message needs a community');
   }
 
-  if (!this.content && this.attachments.length === 0) {
+  if (!this.deletedAt && !this.content && this.attachments.length === 0) {
     throw new Error('A message needs text or an attachment');
   }
 

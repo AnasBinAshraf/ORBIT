@@ -1,19 +1,21 @@
 import { Router } from 'express';
 import { validate } from '../middleware/validate.js';
 import { receiveFile } from '../middleware/upload.js';
-import { uploadRateLimiter } from '../middleware/rateLimit.js';
+import { uploadRateLimiter, bulkDeleteRateLimiter } from '../middleware/rateLimit.js';
 import { requireUnblocked } from '../middleware/requireUnblocked.js';
 import {
   createMessageSchema,
   editMessageSchema,
   uploadMessageSchema,
   reactionSchema,
+  bulkDeleteSchema,
 } from '../validators/message.validator.js';
 import {
   list,
   create,
   edit,
   remove,
+  bulkRemove,
   upload,
   react,
 } from '../controllers/conversationMessage.controller.js';
@@ -21,6 +23,7 @@ import {
 const router = Router({ mergeParams: true });
 
 router.get('/', list);
+router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
 router.post('/', requireUnblocked, validate(createMessageSchema), create);
 router.post(
   '/upload',

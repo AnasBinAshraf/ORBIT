@@ -3,12 +3,14 @@ import {
   createMessage,
   editMessage,
   deleteMessage,
+  bulkDeleteMessages,
   toggleReaction,
 } from '../services/message.service.js';
 import {
   emitMessageNew,
   emitMessageEdit,
   emitMessageDelete,
+  emitMessageTombstone,
   emitMessageReaction,
 } from '../sockets/message.events.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
@@ -65,10 +67,19 @@ export async function react(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteMessage(req.channel._id, req.params.messageId, req.membership, req.teamRole);
+  const tombstone = await deleteMessage(
+    req.channel._id,
+    req.params.messageId,
+    req.membership,
+    req.teamRole,
+  );
 
-  emitMessageDelete(req.channel._id, req.params.messageId);
+  if (tombstone) emitMessageTombstone(tombstone);
+  else emitMessageDelete(req.channel._id, req.params.messageId);
+
   publishMessageRemoval(req.params.messageId);
+
+  if (tombstone) return res.json({ message: tombstone });
   res.status(204).send();
 }
 
@@ -88,4 +99,21 @@ export async function upload(req, res) {
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
   res.status(201).json({ message });
+}
+
+export async function bulkRemove(req, res) {
+  const { tombstones, removed, skipped } = await bulkDeleteMessages(
+    req.channel._id,
+    req.body.messageIds,
+    req.membership,
+    req.teamRole,
+  );
+
+  tombstones.forEach((message) => emitMessageTombstone(message));
+  removed.forEach((id) => emitMessageDelete(req.channel._id, id));
+  [...tombstones.map((message) => message._id), ...removed].forEach((id) =>
+    publishMessageRemoval(id),
+  );
+
+  res.json({ deleted: tombstones, removed, skipped });
 }

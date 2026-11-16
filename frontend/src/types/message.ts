@@ -108,9 +108,17 @@ export interface Message {
   mentions: Mention[]
   createdAt: string
   editedAt: string | null
+  editableUntil?: string
+  deleted?: boolean
+  deletedByName?: string | null
   author: MessageAuthor | null
 }
 
+export interface BulkDeleteResult {
+  deleted: Message[]
+  removed: string[]
+  skipped: number
+}
 export interface MessagePage {
   messages: Message[]
   hasMore: boolean

@@ -99,3 +99,14 @@ export const pollRateLimiter = rateLimit({
     message: 'Too many poll actions. Please slow down.',
   },
 });
+
+export const bulkDeleteRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many bulk deletes. Please slow down.',
+  },
+});
