@@ -294,10 +294,7 @@ async function canDeleteOthersMessage(message, role, teamRole) {
   return !author || author.role === 'member';
 }
 
-export async function deleteMessage(channelId, messageId, membership, teamRole = null) {
-  const message = await findMessage({ channel: channelId }, messageId);
-  assertNotDeleted(message);
-
+async function removeChannelMessage(message, membership, teamRole) {
   const isAuthor = String(message.author) === String(membership.user);
   const isCard = message.kind === 'poll' || message.kind === 'schedule';
   const mayDelete =
@@ -322,6 +319,37 @@ export async function deleteMessage(channelId, messageId, membership, teamRole =
   const actor = await User.findById(membership.user).select('username displayName');
 
   return buildTombstone(message, actor?.displayName || actor?.username || null);
+}
+
+export async function deleteMessage(channelId, messageId, membership, teamRole = null) {
+  const message = await findMessage({ channel: channelId }, messageId);
+  assertNotDeleted(message);
+
+  return removeChannelMessage(message, membership, teamRole);
+}
+
+export async function bulkDeleteMessages(channelId, messageIds, membership, teamRole = null) {
+  const messages = await Message.find({
+    _id: { $in: messageIds },
+    channel: channelId,
+    deletedAt: null,
+  }).sort({ _id: 1 });
+
+  const tombstones = [];
+  const removed = [];
+
+  for (const message of messages) {
+    try {
+      const tombstone = await removeChannelMessage(message, membership, teamRole);
+
+      if (tombstone) tombstones.push(tombstone);
+      else removed.push(String(message._id));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+  }
+
+  return { tombstones, removed, skipped: messageIds.length - tombstones.length - removed.length };
 }
 // Direct messages
 
@@ -374,4 +402,21 @@ export async function deleteConversationMessage(conversationId, messageId, userI
   }
 
   return buildTombstone(message);
+}
+
+export async function bulkDeleteConversationMessages(conversationId, messageIds, userId) {
+  const messages = await Message.find({
+    _id: { $in: messageIds },
+    conversation: conversationId,
+    author: userId,
+    deletedAt: null,
+  }).sort({ _id: 1 });
+
+  const tombstones = [];
+
+  for (const message of messages) {
+    tombstones.push(await buildTombstone(message));
+  }
+
+  return { tombstones, removed: [], skipped: messageIds.length - tombstones.length };
 }

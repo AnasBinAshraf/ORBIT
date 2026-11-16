@@ -3,6 +3,7 @@ import {
   createMessage,
   editMessage,
   deleteMessage,
+  bulkDeleteMessages,
   toggleReaction,
 } from '../services/message.service.js';
 import {
@@ -98,4 +99,21 @@ export async function upload(req, res) {
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
   res.status(201).json({ message });
+}
+
+export async function bulkRemove(req, res) {
+  const { tombstones, removed, skipped } = await bulkDeleteMessages(
+    req.channel._id,
+    req.body.messageIds,
+    req.membership,
+    req.teamRole,
+  );
+
+  tombstones.forEach((message) => emitMessageTombstone(message));
+  removed.forEach((id) => emitMessageDelete(req.channel._id, id));
+  [...tombstones.map((message) => message._id), ...removed].forEach((id) =>
+    publishMessageRemoval(id),
+  );
+
+  res.json({ deleted: tombstones, removed, skipped });
 }

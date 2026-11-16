@@ -9,6 +9,7 @@ import BlockedChatNotice from './BlockedChatNotice'
 import BlockToggle from './BlockToggle'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
+import SelectionBar from './SelectionBar'
 import TypingIndicator from './TypingIndicator'
 import styles from '../styles/components/DirectMessageChat.module.css'
 import { useDirectPresence } from '../hooks/useDirectPresence'
@@ -73,7 +74,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         isStaff={false}
         emptyText={`No messages yet. Say hi to ${name}.`}
       />
-
+      <SelectionBar scope={scope} isStaff={false} />
       {isBlocked && otherUserId ? (
         <BlockedChatNotice userId={otherUserId} name={name} />
       ) : (

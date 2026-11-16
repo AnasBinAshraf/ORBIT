@@ -114,6 +114,11 @@ export interface Message {
   author: MessageAuthor | null
 }
 
+export interface BulkDeleteResult {
+  deleted: Message[]
+  removed: string[]
+  skipped: number
+}
 export interface MessagePage {
   messages: Message[]
   hasMore: boolean

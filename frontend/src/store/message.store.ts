@@ -4,6 +4,7 @@ import * as pollService from '../services/poll.service'
 import * as scheduleService from '../services/schedule.service'
 import { getApiError } from '../utils/getApiError'
 import type {
+  BulkDeleteResult,
   CreatePollPayload,
   CreateSchedulePayload,
   Message,
@@ -35,6 +36,7 @@ interface MessageState {
   sendAttachment: (scope: MessageScope, file: File, content: string) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
+  bulkDelete: (scope: MessageScope, messageIds: string[]) => Promise<BulkDeleteResult>
   toggleReaction: (scope: MessageScope, messageId: string, emoji: string) => Promise<void>
   createPoll: (scope: MessageScope, payload: CreatePollPayload) => Promise<void>
   votePoll: (scope: MessageScope, messageId: string, optionIds: string[]) => Promise<void>
@@ -218,6 +220,23 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
         ? state.messages.map((m) => (m._id === messageId ? tombstone : m))
         : state.messages.filter((m) => m._id !== messageId),
     }))
+  },
+
+    async bulkDelete(scope, messageIds) {
+    const result = await messageService.bulkDeleteMessages(scope.basePath, messageIds)
+
+    if (get().scopeId === scope.id) {
+      const tombstones = new Map(result.deleted.map((m) => [m._id, m]))
+      const removed = new Set(result.removed)
+
+      set((state) => ({
+        messages: state.messages
+          .filter((m) => !removed.has(m._id))
+          .map((m) => tombstones.get(m._id) ?? m),
+      }))
+    }
+
+    return result
   },
 
   async toggleReaction(scope, messageId, emoji) {
