@@ -58,6 +58,7 @@ export function useConversationRealtime(conversationId: string) {
     socket.on('connect', join)
     socket.on('message:new', handleNew)
     socket.on('message:edit', handleEdit)
+    socket.on('message:tombstone', handleEdit)
     socket.on('message:delete', handleDelete)
     socket.on('message:reaction', handleReaction)
 
@@ -67,6 +68,7 @@ export function useConversationRealtime(conversationId: string) {
       socket.off('connect', join)
       socket.off('message:new', handleNew)
       socket.off('message:edit', handleEdit)
+      socket.off('message:tombstone', handleEdit)
       socket.off('message:delete', handleDelete)
       socket.off('message:reaction', handleReaction)
 

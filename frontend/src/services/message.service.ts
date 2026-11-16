@@ -34,8 +34,9 @@ export async function editMessage(
   return data.message
 }
 
-export async function deleteMessage(basePath: string, messageId: string): Promise<void> {
-  await api.delete(`${basePath}/${messageId}`)
+export async function deleteMessage(basePath: string, messageId: string): Promise<Message | null> {
+  const { data } = await api.delete<{ message?: Message }>(`${basePath}/${messageId}`)
+  return data?.message ?? null
 }
 
 export async function sendAttachment(

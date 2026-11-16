@@ -203,3 +203,10 @@
     background-color: rgba(201, 165, 106, 0.22);
   }
 }
+
+.deletedText {
+  margin: 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  opacity: 0.6;
+}

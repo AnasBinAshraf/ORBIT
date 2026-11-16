@@ -20,7 +20,12 @@ export function countChannelUnread(channelId, membership) {
   const marker = membership.lastRead?.get(String(channelId)) ?? idFromDate(membership.joinedAt);
 
   return Message.countDocuments(
-    { channel: channelId, author: { $ne: membership.user }, _id: { $gt: marker } },
+    {
+      channel: channelId,
+      author: { $ne: membership.user },
+      deletedAt: null,
+      _id: { $gt: marker },
+    },
     { limit: COUNT_LIMIT },
   );
 }
