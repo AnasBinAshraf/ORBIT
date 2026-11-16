@@ -10,6 +10,7 @@ import channelRoutes from './channel.routes.js';
 import activityRoutes from './activity.routes.js';
 import projectRoutes from './project.routes.js';
 import teamRoutes from './team.routes.js';
+import { useCommunityScope } from '../middleware/requireProjectScope.js';
 import {
   createCommunitySchema,
   joinCommunitySchema,
@@ -63,7 +64,7 @@ router.use('/:communityId/channels', requireMember, channelRoutes);
 
 router.use('/:communityId/activity', requireMember, activityRoutes);
 
-router.use('/:communityId/projects', requireMember, projectRoutes);
+router.use('/:communityId/projects', requireMember, useCommunityScope, projectRoutes);
 
 router.use('/:communityId/teams', requireMember, teamRoutes);
 

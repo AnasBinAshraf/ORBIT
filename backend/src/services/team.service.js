@@ -3,6 +3,8 @@ import Team from '../models/Team.js';
 import TeamMember, { TEAM_ROLES } from '../models/TeamMember.js';
 import Channel from '../models/Channel.js';
 import Message from '../models/Message.js';
+import Project from '../models/Project.js';
+import Task from '../models/Task.js';
 import CommunityMember from '../models/CommunityMember.js';
 import ApiError from '../utils/ApiError.js';
 import { hasPermission } from '../utils/permissions.js';
@@ -177,6 +179,8 @@ export async function deleteTeam(team) {
   await inTransaction(async (session) => {
     await deletePollsWhere({ channel: { $in: channelIds } }, session);
     await deleteSchedulesWhere({ channel: { $in: channelIds } }, session);
+    await Task.deleteMany({ team: team._id }, { session });
+    await Project.deleteMany({ team: team._id }, { session });
     await Message.deleteMany({ channel: { $in: channelIds } }, { session });
     await Channel.deleteMany({ team: team._id }, { session });
     await TeamMember.deleteMany({ team: team._id }, { session });

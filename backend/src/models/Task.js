@@ -14,6 +14,11 @@ const taskSchema = new mongoose.Schema(
       ref: 'Community',
       required: true,
     },
+    team: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Team',
+      default: null,
+    },
     title: {
       type: String,
       required: true,
@@ -60,6 +65,7 @@ const taskSchema = new mongoose.Schema(
 
 taskSchema.index({ project: 1, createdAt: 1 });
 taskSchema.index({ community: 1 });
+taskSchema.index({ team: 1 });
 
 const Task = mongoose.model('Task', taskSchema);
 
