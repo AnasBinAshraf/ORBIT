@@ -16,6 +16,7 @@ import {
   edit,
   remove,
   bulkRemove,
+  hide,
   upload,
   react,
 } from '../controllers/conversationMessage.controller.js';
@@ -24,6 +25,7 @@ const router = Router({ mergeParams: true });
 
 router.get('/', list);
 router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
+router.post('/hide', bulkDeleteRateLimiter, validate(bulkDeleteSchema), hide);
 router.post('/', requireUnblocked, validate(createMessageSchema), create);
 router.post(
   '/upload',

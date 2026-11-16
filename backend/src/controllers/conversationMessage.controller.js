@@ -5,6 +5,7 @@ import {
   editConversationMessage,
   deleteConversationMessage,
   bulkDeleteConversationMessages,
+  hideConversationMessages,
   toggleConversationReaction,
 } from '../services/message.service.js';
 import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
@@ -108,4 +109,14 @@ export async function bulkRemove(req, res) {
   tombstones.forEach((message) => emitConversationMessageTombstone(message));
 
   res.json({ deleted: tombstones, removed, skipped });
+}
+
+export async function hide(req, res) {
+  const hidden = await hideConversationMessages(
+    req.conversation,
+    req.body.messageIds,
+    req.user.id,
+  );
+
+  res.json({ hidden });
 }
