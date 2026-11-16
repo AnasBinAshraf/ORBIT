@@ -13,17 +13,22 @@ interface SelectionBarProps {
   canManagePolls?: boolean
 }
 
+type PendingAction = 'everyone' | 'me' | null
+
 function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: SelectionBarProps) {
   const currentUserId = useAuthStore((s) => s.user?._id)
   const messages = useMessageStore((s) => s.messages)
   const bulkDelete = useMessageStore((s) => s.bulkDelete)
+  const hideMessages = useMessageStore((s) => s.hideMessages)
   const selectedIds = useSelectionStore((s) => s.selectedIds)
   const selectAll = useSelectionStore((s) => s.selectAll)
   const drop = useSelectionStore((s) => s.drop)
   const clear = useSelectionStore((s) => s.clear)
 
-  const [isBusy, setIsBusy] = useState(false)
+  const [pending, setPending] = useState<PendingAction>(null)
   const [error, setError] = useState('')
+
+  const isBusy = pending !== null
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -41,7 +46,7 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
   )
 
   let label = 'Delete for everyone'
-  if (isBusy) label = 'Deleting...'
+  if (pending === 'everyone') label = 'Deleting...'
   else if (deletable.length !== selected.length) {
     label = `Delete for everyone (${deletable.length} of ${selected.length})`
   }
@@ -54,7 +59,7 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
       return
     }
 
-    setIsBusy(true)
+    setPending('everyone')
     setError('')
 
     try {
@@ -72,7 +77,34 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
     } catch (err) {
       setError(getApiError(err).message)
     } finally {
-      setIsBusy(false)
+      setPending(null)
+    }
+  }
+
+  async function handleHide() {
+    if (isBusy || selected.length === 0) return
+
+    const noun = selected.length === 1 ? 'message' : 'messages'
+    const pronoun = selected.length === 1 ? 'it' : 'them'
+    if (
+      !window.confirm(`Delete ${selected.length} ${noun} for you? Everyone else will still see ${pronoun}.`)
+    ) {
+      return
+    }
+
+    setPending('me')
+    setError('')
+
+    try {
+      await hideMessages(
+        scope,
+        selected.map((m) => m._id),
+      )
+      clear()
+    } catch (err) {
+      setError(getApiError(err).message)
+    } finally {
+      setPending(null)
     }
   }
 
@@ -92,6 +124,14 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
         </button>
         <button type="button" className={styles.textButton} onClick={clear}>
           Cancel
+        </button>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={handleHide}
+          disabled={isBusy || selected.length === 0}
+        >
+          {pending === 'me' ? 'Deleting...' : 'Delete for me'}
         </button>
         <button
           type="button"

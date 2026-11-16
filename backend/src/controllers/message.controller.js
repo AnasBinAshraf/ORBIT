@@ -4,6 +4,7 @@ import {
   editMessage,
   deleteMessage,
   bulkDeleteMessages,
+  hideChannelMessages,
   toggleReaction,
 } from '../services/message.service.js';
 import {
@@ -24,7 +25,7 @@ import {
 
 export async function list(req, res) {
   const { before, after, around, limit } = req.query;
-  const result = await getMessages(req.channel._id, { before, after, around, limit });
+  const result = await getMessages(req.channel._id, req.user.id, { before, after, around, limit });
 
     const withPolls = await attachPolls(result.messages, req.user.id);
     const messages = await attachSchedules(withPolls, req.user.id);
@@ -116,4 +117,11 @@ export async function bulkRemove(req, res) {
   );
 
   res.json({ deleted: tombstones, removed, skipped });
+}
+
+
+export async function hide(req, res) {
+  const hidden = await hideChannelMessages(req.channel._id, req.body.messageIds, req.user.id);
+
+  res.json({ hidden });
 }

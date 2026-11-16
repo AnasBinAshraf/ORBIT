@@ -249,8 +249,8 @@ async function toggleReactionInScope(scope, messageId, userId, emoji) {
 
 // Channels
 
-export function getMessages(channelId, options) {
-  return listMessages({ channel: channelId }, options);
+export function getMessages(channelId, userId, options) {
+  return listMessages({ channel: channelId, hiddenBy: { $ne: userId } }, options);
 }
 
 export async function createMessage(channel, userId, content, attachments = []) {
@@ -354,7 +354,10 @@ export async function bulkDeleteMessages(channelId, messageIds, membership, team
 // Direct messages
 
 export function getConversationMessages(conversationId, userId, options) {
-  return listMessages({ conversation: conversationId, hiddenFrom: { $ne: userId } }, options);
+  return listMessages(
+    { conversation: conversationId, hiddenFrom: { $ne: userId }, hiddenBy: { $ne: userId } },
+    options,
+  );
 }
 
 export async function getConversationMessage(conversationId, messageId) {
@@ -419,4 +422,51 @@ export async function bulkDeleteConversationMessages(conversationId, messageIds,
   }
 
   return { tombstones, removed: [], skipped: messageIds.length - tombstones.length };
+}
+
+
+async function addToHidden(scope, messageIds, userId) {
+  const result = await Message.updateMany(
+    { _id: { $in: messageIds }, ...scope },
+    { $addToSet: { hiddenBy: userId } },
+  );
+
+  return result.matchedCount;
+}
+
+async function purgeFullyHidden(conversation, messageIds) {
+  const participantIds = conversation.participants.map(
+    (participant) => participant._id ?? participant,
+  );
+
+  const messages = await Message.find({
+    _id: { $in: messageIds },
+    conversation: conversation._id,
+    hiddenBy: { $all: participantIds },
+  }).select('attachments');
+
+  if (messages.length === 0) return;
+
+  const files = messages.flatMap((message) =>
+    message.attachments.map(({ publicId }) => ({ publicId })),
+  );
+
+  await Message.deleteMany({ _id: { $in: messages.map((message) => message._id) } });
+  await deleteAttachments(files);
+}
+
+export function hideChannelMessages(channelId, messageIds, userId) {
+  return addToHidden({ channel: channelId }, messageIds, userId);
+}
+
+export async function hideConversationMessages(conversation, messageIds, userId) {
+  const hidden = await addToHidden(
+    { conversation: conversation._id, hiddenFrom: { $ne: userId } },
+    messageIds,
+    userId,
+  );
+
+  await purgeFullyHidden(conversation, messageIds);
+
+  return hidden;
 }

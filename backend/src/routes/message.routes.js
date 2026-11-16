@@ -9,13 +9,14 @@ import {
   reactionSchema,
   bulkDeleteSchema,
 } from '../validators/message.validator.js';
-import { list, create, edit, remove, bulkRemove, upload, react } from '../controllers/message.controller.js';
+import { list, create, edit, remove, bulkRemove, hide, upload, react } from '../controllers/message.controller.js';
 
 const router = Router({ mergeParams: true });
 
 router.get('/', list);
 router.post('/', validate(createMessageSchema), create);
 router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
+router.post('/hide', bulkDeleteRateLimiter, validate(bulkDeleteSchema), hide);
 router.post('/upload', uploadRateLimiter, receiveFile, validate(uploadMessageSchema), upload);
 router.patch('/:messageId', validate(editMessageSchema), edit);
 router.put('/:messageId/reactions', validate(reactionSchema), react);
