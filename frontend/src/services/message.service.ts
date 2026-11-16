@@ -80,3 +80,9 @@ export async function bulkDeleteMessages(
   const { data } = await api.post<BulkDeleteResult>(`${basePath}/bulk-delete`, { messageIds })
   return data
 }
+
+
+export async function hideMessages(basePath: string, messageIds: string[]): Promise<number> {
+  const { data } = await api.post<{ hidden: number }>(`${basePath}/hide`, { messageIds })
+  return data.hidden
+}

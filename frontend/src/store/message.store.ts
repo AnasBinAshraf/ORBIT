@@ -37,6 +37,7 @@ interface MessageState {
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   bulkDelete: (scope: MessageScope, messageIds: string[]) => Promise<BulkDeleteResult>
+  hideMessages: (scope: MessageScope, messageIds: string[]) => Promise<void>
   toggleReaction: (scope: MessageScope, messageId: string, emoji: string) => Promise<void>
   createPoll: (scope: MessageScope, payload: CreatePollPayload) => Promise<void>
   votePoll: (scope: MessageScope, messageId: string, optionIds: string[]) => Promise<void>
@@ -237,6 +238,16 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     }
 
     return result
+  },
+
+  async hideMessages(scope, messageIds) {
+    await messageService.hideMessages(scope.basePath, messageIds)
+
+    if (get().scopeId !== scope.id) return
+
+    const hidden = new Set(messageIds)
+
+    set((state) => ({ messages: state.messages.filter((m) => !hidden.has(m._id)) }))
   },
 
   async toggleReaction(scope, messageId, emoji) {
