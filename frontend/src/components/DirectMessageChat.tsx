@@ -7,6 +7,7 @@ import { useConversationStore } from '../store/conversation.store'
 import { useMessageStore } from '../store/message.store'
 import BlockedChatNotice from './BlockedChatNotice'
 import BlockToggle from './BlockToggle'
+import Button from './Button'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
 import SelectionBar from './SelectionBar'
@@ -21,6 +22,7 @@ interface DirectMessageChatProps {
 
 export default function DirectMessageChat({ conversationId }: DirectMessageChatProps) {
   const fetchMessages = useMessageStore((s) => s.fetchMessages)
+  const hasNewer = useMessageStore((s) => s.hasNewer)
   const conversation = useConversationStore((s) =>
     s.conversations.find((c) => c._id === conversationId),
   )
@@ -37,7 +39,9 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   useEffect(() => {
     if (unreadCount > 0) markRead(conversationId)
   }, [conversationId, unreadCount, markRead])
-
+  function jumpToLatest() {
+    fetchMessages(scope)
+  }
   useConversationRealtime(conversationId)
   const typing = useTypingEmitter('conversation', conversationId)
   useDirectPresence(conversationId)
@@ -74,6 +78,14 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         isStaff={false}
         emptyText={`No messages yet. Say hi to ${name}.`}
       />
+      {hasNewer && (
+        <div className={styles.historyBar} role="status">
+          <span>You are viewing older messages.</span>
+          <Button type="button" variant="ghost" onClick={jumpToLatest}>
+            Jump to latest
+          </Button>
+        </div>
+      )}
       <SelectionBar scope={scope} isStaff={false} />
       {isBlocked && otherUserId ? (
         <BlockedChatNotice userId={otherUserId} name={name} />
