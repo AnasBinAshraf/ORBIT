@@ -5,7 +5,7 @@ import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { useMessageStore } from '../store/message.store'
 import type { Community, CommunityDetails } from '../types/community'
-import type { Conversation } from '../types/conversation'
+import type { Conversation, ConversationReceipt } from '../types/conversation'
 import type { ProfileUpdate } from '../types/user'
 import { useChannelStore } from '../store/channel.store'
 
@@ -33,6 +33,16 @@ export function useUserRealtime() {
 
     function handleConversationDeclined({ conversationId }: { conversationId: string }) {
       useConversationStore.getState().removeConversation(conversationId)
+    }
+
+    function handleConversationRead({
+      conversationId,
+      receipt,
+    }: {
+      conversationId: string
+      receipt: ConversationReceipt
+    }) {
+      useConversationStore.getState().setReceipt(conversationId, receipt)
     }
 
     function handleChannelActivity({
@@ -78,6 +88,7 @@ export function useUserRealtime() {
     socket.on('conversation:updated', handleConversationUpdated)
     socket.on('conversation:request', handleConversationRequest)
     socket.on('conversation:declined', handleConversationDeclined)
+    socket.on('conversation:read', handleConversationRead)  
     socket.on('channel:activity', handleChannelActivity)
     socket.on('user:updated', handleUserUpdated)
     socket.on('connect', handleConnect)
@@ -89,6 +100,7 @@ export function useUserRealtime() {
       socket.off('conversation:updated', handleConversationUpdated)
       socket.off('conversation:request', handleConversationRequest)
       socket.off('conversation:declined', handleConversationDeclined)
+      socket.off('conversation:read', handleConversationRead)
       socket.off('channel:activity', handleChannelActivity)
       socket.off('user:updated', handleUserUpdated)
       socket.off('connect', handleConnect)

@@ -6,7 +6,10 @@ export interface ConversationUser {
   displayName: string
   avatar?: string | null
 }
-
+export interface ConversationReceipt {
+  messageId: string
+  at: string
+}
 export interface Conversation {
   _id: string
   lastMessageAt: string | null
@@ -15,4 +18,5 @@ export interface Conversation {
   requestedByMe: boolean
   blockedByMe: boolean
   user: ConversationUser | null
+  otherReceipt?: ConversationReceipt | null
 }

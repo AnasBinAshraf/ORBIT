@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import * as conversationService from '../services/conversation.service'
 import { getApiError } from '../utils/getApiError'
-import type { Conversation } from '../types/conversation'
+import type { Conversation, ConversationReceipt } from '../types/conversation'
 
 interface ConversationState {
   conversations: Conversation[]
@@ -14,6 +14,7 @@ interface ConversationState {
   patchConversation: (conversationId: string, patch: Partial<Conversation>) => void
   setBlocked: (userId: string, blocked: boolean) => void
   patchPartner: (userId: string, displayName: string) => void
+  setReceipt: (conversationId: string, receipt: ConversationReceipt) => void
   acceptRequest: (conversationId: string) => Promise<void>
   declineRequest: (conversationId: string) => Promise<void>
   markRead: (conversationId: string) => Promise<void>
@@ -95,7 +96,13 @@ export const useConversationStore = create<ConversationState>()((set, get) => ({
         .map((c) => (c.user?.userId === userId ? { ...c, blockedByMe: blocked } : c)),
     }))
   },
-
+  setReceipt(conversationId, receipt) {
+    set((state) => ({
+      conversations: state.conversations.map((c) =>
+        c._id === conversationId ? { ...c, otherReceipt: receipt } : c,
+      ),
+    }))
+  },
   async acceptRequest(conversationId) {
     const conversation = await conversationService.acceptConversation(conversationId)
     get().upsertConversation(conversation)
