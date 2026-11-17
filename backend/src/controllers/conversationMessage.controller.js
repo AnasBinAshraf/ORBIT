@@ -20,9 +20,11 @@ import { emitConversationUpdated } from '../sockets/conversation.events.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 export async function list(req, res) {
-  const { before, limit } = req.query;
+const { before, after, around, limit } = req.query;
     const result = await getConversationMessages(req.conversation._id, req.user.id, {
     before,
+    after,
+    around,
     limit,
   });
   res.json(result);

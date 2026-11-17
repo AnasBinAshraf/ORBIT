@@ -9,6 +9,7 @@ function isPlainText(message: Message) {
 export function isGrouped(previous: Message | undefined, current: Message) {
   if (!previous || !previous.author || !current.author) return false
   if (!isPlainText(previous) || !isPlainText(current)) return false
+  if (current.replyTo) return false
   if (previous.author._id !== current.author._id) return false
 
   const before = new Date(previous.createdAt)

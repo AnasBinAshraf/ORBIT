@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
+import { useReplyStore } from '../store/reply.store'
 import { FILE_INPUT_ACCEPT, formatFileSize, getFileError } from '../utils/attachments'
 import { getApiError } from '../utils/getApiError'
 import { getMentionQuery } from '../utils/mentions'
@@ -48,6 +49,8 @@ export default function MessageComposer({
   const sendAttachment = useMessageStore((s) => s.sendAttachment)
   const currentUserId = useAuthStore((s) => s.user?._id)
   const isSelecting = useSelectionStore((s) => s.isSelecting)
+  const replyTarget = useReplyStore((s) => (s.target?.scopeId === scope.id ? s.target : null))
+  const clearReply = useReplyStore((s) => s.clear)
   const members = useCommunityMembers(communityId)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -59,7 +62,11 @@ export default function MessageComposer({
   const [error, setError] = useState('')
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
+  const replyId = replyTarget?.messageId
 
+  useEffect(() => {
+    if (replyId) textareaRef.current?.focus()
+  }, [replyId])
   const remaining = MAX_LENGTH - content.length
   const isTooLong = remaining < 0
   const canSend = (content.trim().length > 0 || file !== null) && !isTooLong
@@ -86,10 +93,11 @@ export default function MessageComposer({
     setError('')
 
     try {
-      if (file) await sendAttachment(scope, file, text)
-      else await sendMessage(scope, text)
+      if (file) await sendAttachment(scope, file, text, replyTarget?.messageId)
+      else await sendMessage(scope, text, replyTarget?.messageId)
 
       setContent('')
+      clearReply()
       setFile(null)
       setMentionQuery(null)
     } catch (err) {
@@ -223,7 +231,23 @@ export default function MessageComposer({
           {error}
         </p>
       )}
-
+      {replyTarget && (
+        <div className={styles.reply}>
+          <div className={styles.replyText}>
+            <span className={styles.replyName}>Replying to {replyTarget.authorName}</span>
+            <span className={styles.replySnippet}>{replyTarget.snippet}</span>
+          </div>
+          <button
+            type="button"
+            className={styles.fileRemove}
+            onClick={clearReply}
+            disabled={isSending}
+            aria-label="Cancel reply"
+          >
+            ×
+          </button>
+        </div>
+      )}
       {file && (
         <div className={styles.file}>
           <span className={styles.fileName}>{file.name}</span>

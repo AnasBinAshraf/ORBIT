@@ -1,5 +1,6 @@
 export type NotificationType =
   | 'mention'
+  | 'reply'
   | 'dm_request'
   | 'join_request'
   | 'join_approved'

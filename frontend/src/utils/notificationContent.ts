@@ -25,6 +25,12 @@ export function describeNotification(notification: AppNotification): Notificatio
         context,
         link: community && channel ? `/communities/${community._id}/channels/${channel._id}` : null,
       }
+    case 'reply':
+      return {
+        text: `replied to you in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+      }
     case 'dm_request':
       return {
         text: 'sent you a message request',
