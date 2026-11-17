@@ -20,6 +20,7 @@ import { attachPolls } from '../services/poll.service.js';
 import { attachSchedules } from '../services/schedule.service.js';
 import {
   publishMentionNotifications,
+  publishReplyNotification,
   publishMessageRemoval,
 } from '../sockets/notification.events.js';
 
@@ -39,6 +40,7 @@ export async function create(req, res) {
   emitMessageNew(message);
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
+  publishReplyNotification(req.channel, message);
   res.status(201).json({ message });
 }
 
@@ -99,6 +101,7 @@ export async function upload(req, res) {
   emitMessageNew(message);
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
+  publishReplyNotification(req.channel, message);
   res.status(201).json({ message });
 }
 
