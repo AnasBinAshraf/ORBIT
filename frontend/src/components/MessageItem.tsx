@@ -10,6 +10,7 @@ import ReactionBar from './ReactionBar'
 import MentionText from './MentionText'
 import PollCard from './PollCard'
 import ScheduleCard from './ScheduleCard'
+import ReplyPreview from './ReplyPreview'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -25,6 +26,8 @@ interface MessageItemProps {
   selected?: boolean
   onToggleSelect?: (extendRange: boolean) => void
   onStartSelect?: () => void
+  onReply?: () => void
+  onJumpToReply?: (messageId: string) => void
 }
 
 const MAX_LENGTH = 2000
@@ -47,6 +50,9 @@ export default function MessageItem({
   selected = false,
   onToggleSelect,
   onStartSelect,
+  onReply,
+  onJumpToReply,
+
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
   const deleteMessage = useMessageStore((s) => s.deleteMessage)
@@ -239,6 +245,11 @@ export default function MessageItem({
                   Select
                 </button>
               )}
+              {onReply && isPlain && (
+                <button type="button" className={styles.actionButton} onClick={onReply}>
+                  Reply
+                </button>
+              )}
               {editable && (
                 <button type="button" className={styles.actionButton} onClick={startEdit}>
                   Edit
@@ -257,7 +268,9 @@ export default function MessageItem({
             </div>
           )}
         </div>
-
+        {message.replyTo && (
+          <ReplyPreview reply={message.replyTo} onJump={(id) => onJumpToReply?.(id)} />
+        )}
         {isEditing ? (
           <div className={styles.editor}>
             <textarea

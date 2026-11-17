@@ -1,0 +1,42 @@
+.quote {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-3);
+  border: none;
+  border-left: 2px solid var(--color-gold-soft);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quote:hover {
+  border-left-color: var(--color-gold);
+}
+
+.name {
+  flex-shrink: 0;
+  color: var(--color-gold);
+  font-weight: 600;
+}
+
+.snippet {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gone {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-3);
+  border-left: 2px solid var(--color-gold-faint);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}

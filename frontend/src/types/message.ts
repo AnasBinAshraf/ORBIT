@@ -94,7 +94,13 @@ export interface CreateSchedulePayload {
   slotMinutes?: number
   lengthMinutes?: number
 }
-
+export interface MessageReply {
+  _id: string
+  state: 'available' | 'deleted' | 'unavailable'
+  authorId: string | null
+  authorName: string
+  snippet: string
+}
 export interface Message {
   _id: string
   channel: string | null
@@ -103,6 +109,7 @@ export interface Message {
   kind?: 'text' | 'poll' | 'schedule'
   poll?: Poll | null
   schedule?: Schedule | null
+  replyTo?: MessageReply | null
   attachments: Attachment[]
   reactions: Reaction[]
   mentions: Mention[]
