@@ -32,6 +32,7 @@ export interface AppNotification {
   reason: string | null
   subject: string | null
   project: string | null
+  team: string | null
   actor: NotificationActor | null
   channel: { _id: string; name: string } | null
   community: { _id: string; name: string } | null

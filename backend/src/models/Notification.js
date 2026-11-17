@@ -34,6 +34,7 @@ const notificationSchema = new Schema(
     reason: { type: String, default: null },
     subject: { type: String, default: null },
     project: { type: Schema.Types.ObjectId, ref: 'Project', default: null },
+    team: { type: Schema.Types.ObjectId, ref: 'Team', default: null },
     readAt: { type: Date, default: null },
     handledAt: { type: Date, default: null },
   },

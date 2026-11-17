@@ -9,6 +9,7 @@ import {
 import { emitTaskCreated, emitTaskUpdated, emitTaskDeleted } from '../sockets/task.events.js';
 import { notify } from '../sockets/notification.events.js';
 import { canManageInScope } from '../utils/projectAccess.js';
+import { getTeamAudience } from '../sockets/team.events.js';
 
 export async function list(req, res) {
   const tasks = await getTasks(req.projectScope, req.params.projectId);
@@ -57,13 +58,17 @@ export async function setStatus(req, res) {
 
   await emitTaskUpdated(task);
 
-  if (finished && task.createdBy !== req.user.id) {
+  const creatorCanOpen =
+    !scope.team || (await getTeamAudience(scope.team, scope.community)).has(task.createdBy);
+
+  if (finished && task.createdBy !== req.user.id && creatorCanOpen) {
     await notify({
       recipient: task.createdBy,
       actor: req.user.id,
       type: 'task_done',
       community: scope.community,
       project: projectId,
+      team: scope.team,
       subject: task.title,
     });
   }
