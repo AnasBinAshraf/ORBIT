@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
@@ -19,6 +20,7 @@ interface MessageListProps {
   emptyText: string
   communityId?: string
   canManagePolls?: boolean
+  footer?: ReactNode
 }
 
 export default function MessageList({
@@ -27,6 +29,7 @@ export default function MessageList({
   emptyText,
   communityId,
   canManagePolls = false,
+  footer,
 }: MessageListProps) {
   const currentUserId = useAuthStore((s) => s.user?._id)
 
@@ -187,7 +190,7 @@ export default function MessageList({
           })}
         </ul>
       )}
-
+      {!showLoading && footer}
       {!showLoading && hasNewer && (
         <div className={styles.olderWrapper}>
           <Button type="button" variant="ghost" onClick={loadNewer} loading={isLoadingNewer}>
