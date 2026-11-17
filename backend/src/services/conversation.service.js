@@ -4,8 +4,9 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { pairKeyFor } from '../utils/conversationStatus.js';
 import { blockedIdsBy, hasBlocked, otherParticipant } from '../utils/blocks.js';
+import { receiptFor, receiptsEnabled } from '../utils/receipts.js';
 
-const USER_FIELDS = 'username displayName avatar';
+const USER_FIELDS = 'username displayName avatar readReceipts';
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 function toConversationResponse(conversation, userId, unreadCount = 0, blockedIds = new Set()) {
@@ -18,6 +19,7 @@ function toConversationResponse(conversation, userId, unreadCount = 0, blockedId
     status: conversation.status ?? 'active',
     requestedByMe: String(conversation.requestedBy) === String(userId),
     blockedByMe: other ? blockedIds.has(String(other._id)) : false,
+    otherReceipt: receiptFor(conversation, userId, other, blockedIds),
     user: other
       ? {
           userId: other._id,
@@ -201,7 +203,6 @@ export async function declineConversation(conversation, userId) {
   assertResolved(result.deletedCount);
 }
 
-// Moves this user's read marker to the newest message in the conversation.
 export async function markConversationRead(conversation, userId) {
   const latest = await Message.findOne({
     conversation: conversation._id,
@@ -210,10 +211,28 @@ export async function markConversationRead(conversation, userId) {
     .sort({ _id: -1 })
     .select('_id');
 
-  if (!latest) return;
+  if (!latest) return null;
 
   await Conversation.updateOne(
     { _id: conversation._id },
     { $set: { [`lastRead.${userId}`]: latest._id } },
   );
+
+  if (!(await receiptsEnabled(userId))) return null;
+
+  const path = `receipts.${userId}`;
+  const at = new Date();
+
+  const result = await Conversation.updateOne(
+    {
+      _id: conversation._id,
+      $or: [
+        { [`${path}.message`]: { $exists: false } },
+        { [`${path}.message`]: { $lt: latest._id } },
+      ],
+    },
+    { $set: { [path]: { message: latest._id, at } } },
+  );
+
+  return result.modifiedCount ? { messageId: latest._id, at } : null;
 }
