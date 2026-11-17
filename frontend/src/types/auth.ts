@@ -5,6 +5,7 @@ export interface User {
   email: string
   avatar: string
   bio: string
+  readReceipts?: boolean
   createdAt: string
   updatedAt: string
 }

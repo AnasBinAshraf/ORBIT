@@ -5,6 +5,7 @@ import ProfileForm from '../components/ProfileForm'
 import { useAuthStore } from '../store/auth.store'
 import styles from '../styles/SettingsPage.module.css'
 import BlockedUsers from '../components/BlockedUsers'
+import ReceiptsSetting from '../components/ReceiptsSetting'
 
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user)
@@ -31,6 +32,7 @@ export default function SettingsPage() {
         <AvatarUploader />
         <ProfileForm />
         <PasswordForm />
+        <ReceiptsSetting />
         <BlockedUsers />
       </div>
     </main>
