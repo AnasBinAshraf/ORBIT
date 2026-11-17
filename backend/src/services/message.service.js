@@ -19,6 +19,15 @@ const MAX_LIMIT = 50;
 const AUTHOR_FIELDS = 'username displayName avatar';
 const MENTION_PATTERN = /(?:^|\s)@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
 const MAX_MENTIONS = 10;
+const SNIPPET_LENGTH = 100;
+const POPULATE = [
+  { path: 'author', select: AUTHOR_FIELDS },
+  {
+    path: 'replyTo',
+    select: 'author content attachments deletedAt',
+    populate: { path: 'author', select: 'username displayName' },
+  },
+];
 
 // Turns "@name" tokens into mentions: real users who belong to this community, minus the author.
 async function findMentions(channel, content, authorId) {
@@ -46,6 +55,43 @@ async function findMentions(channel, content, authorId) {
     .filter((user) => members.has(String(user._id)))
     .map((user) => ({ user: user._id, username: user.username }));
 }
+function toSnippet(original) {
+  if (original.content) return original.content.slice(0, SNIPPET_LENGTH);
+
+  return original.attachments?.[0]?.kind === 'image' ? 'Photo' : 'File';
+}
+
+function toReply(message) {
+  const original = message.replyTo;
+  const id = message.populated('replyTo') ?? original;
+
+  if (!id) return null;
+
+  const reply = {
+    _id: String(id),
+    state: 'unavailable',
+    authorId: null,
+    authorName: '',
+    snippet: '',
+  };
+
+  if (!(original instanceof mongoose.Document)) return reply;
+
+  reply.authorId = original.author ? String(original.author._id) : null;
+  reply.authorName = original.author
+    ? original.author.displayName || original.author.username
+    : 'Deleted user';
+
+  if (original.deletedAt) {
+    reply.state = 'deleted';
+    return reply;
+  }
+
+  reply.state = 'available';
+  reply.snippet = toSnippet(original);
+
+  return reply;
+}
 export function toMessageResponse(message) {
   return {
     _id: message._id,
@@ -55,6 +101,7 @@ export function toMessageResponse(message) {
     kind: message.kind ?? 'text',
     poll: message.poll ? String(message.poll) : null,
     schedule: message.schedule ? String(message.schedule) : null,
+    replyTo: toReply(message),
     attachments: (message.attachments ?? []).map((file) => ({
       url: file.url,
       fileName: file.fileName,
@@ -115,7 +162,7 @@ async function listAfter(scope, after, pageSize) {
   const found = await Message.find({ ...scope, _id: { $gt: checkCursor(after) } })
     .sort({ _id: 1 })
     .limit(pageSize + 1)
-    .populate('author', AUTHOR_FIELDS);
+    .populate(POPULATE);
 
   return {
     messages: found.slice(0, pageSize).reverse().map(toMessageResponse),
@@ -139,7 +186,7 @@ async function listAround(scope, around, pageSize) {
   ]);
 
   const window = [...newer.slice(0, half).reverse(), target, ...older.slice(0, half)];
-  await Message.populate(window, { path: 'author', select: AUTHOR_FIELDS });
+  await Message.populate(window, POPULATE);
 
   return {
     messages: window.map(toMessageResponse),
@@ -161,7 +208,7 @@ async function listMessages(scope, { before, after, around, limit }) {
   const found = await Message.find(filter)
     .sort({ _id: -1 })
     .limit(pageSize + 1)
-    .populate('author', AUTHOR_FIELDS);
+    .populate(POPULATE);
 
   return {
     messages: found.slice(0, pageSize).map(toMessageResponse),
@@ -182,12 +229,13 @@ async function buildTombstone(message, deletedByName = null) {
   message.attachments = [];
   message.reactions = [];
   message.mentions = [];
+  message.replyTo = null;
   message.deletedAt = new Date();
   message.deletedByName = deletedByName;
 
   await message.save();
   await deleteAttachments(files);
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }
@@ -218,7 +266,7 @@ async function editInScope(scope, messageId, userId, content) {
   }
   message.editedAt = new Date();
   await message.save();
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }
@@ -242,20 +290,41 @@ async function toggleReactionInScope(scope, messageId, userId, emoji) {
   }
 
   await message.save();
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }
+async function resolveReplyTarget(scope, replyToId) {
+  if (!replyToId) return null;
 
+  const target = await Message.findOne({ _id: replyToId, ...scope }).select('kind deletedAt');
+
+  if (!target) {
+    throw new ApiError(404, 'The message you are replying to was not found');
+  }
+
+  if (target.deletedAt) {
+    throw new ApiError(400, 'You cannot reply to a deleted message');
+  }
+
+  if ((target.kind ?? 'text') !== 'text') {
+    throw new ApiError(400, 'You cannot reply to this kind of message');
+  }
+
+  return target._id;
+}
 // Channels
 
 export function getMessages(channelId, userId, options) {
   return listMessages({ channel: channelId, hiddenBy: { $ne: userId } }, options);
 }
 
-export async function createMessage(channel, userId, content, attachments = []) {
+export async function createMessage(channel, userId, content, attachments = [], replyTo = null) {
   const mentions = await findMentions(channel, content, userId);
-
+  const replyTarget = await resolveReplyTarget(
+    { channel: channel._id, hiddenBy: { $ne: userId } },
+    replyTo,
+  );
   const message = await Message.create({
     community: channel.community,
     channel: channel._id,
@@ -263,9 +332,10 @@ export async function createMessage(channel, userId, content, attachments = []) 
     content,
     attachments,
     mentions,
+    replyTo: replyTarget,
   });
 
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }
@@ -362,28 +432,32 @@ export function getConversationMessages(conversationId, userId, options) {
 
 export async function getConversationMessage(conversationId, messageId) {
   const message = await findMessage({ conversation: conversationId }, messageId);
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }
 
-export async function createConversationMessage(conversation, userId, content, attachments = []) {
+export async function createConversationMessage(conversation, userId, content, attachments = [], replyTo = null) {
   const recipientId = otherParticipant(conversation, userId);
   const hidden = recipientId ? await hasBlocked(recipientId, userId) : false;
-
+  const replyTarget = await resolveReplyTarget(
+    { conversation: conversation._id, hiddenFrom: { $ne: userId }, hiddenBy: { $ne: userId } },
+    replyTo,
+  );
   const message = await Message.create({
     conversation: conversation._id,
     author: userId,
     content,
     attachments,
     hiddenFrom: hidden ? recipientId : undefined,
+    replyTo: replyTarget,
   });
 
   if (!hidden) {
     await Conversation.updateOne({ _id: conversation._id }, { lastMessageAt: message.createdAt });
   }
 
-  await message.populate('author', AUTHOR_FIELDS);
+  await message.populate(POPULATE);
 
   return toMessageResponse(message);
 }

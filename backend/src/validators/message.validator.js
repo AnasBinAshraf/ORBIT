@@ -6,8 +6,11 @@ const content = z
   .trim()
   .min(1, 'Message cannot be empty')
   .max(MAX_MESSAGE_LENGTH, `Message must be at most ${MAX_MESSAGE_LENGTH} characters`);
-
-export const createMessageSchema = z.object({ content });
+const replyTo = z
+  .string()
+  .regex(/^[a-f\d]{24}$/i, 'Invalid message to reply to')
+  .optional();
+export const createMessageSchema = z.object({ content, replyTo });
 
 export const editMessageSchema = z.object({ content });
 
@@ -18,6 +21,7 @@ export const uploadMessageSchema = z.object({
     .max(MAX_MESSAGE_LENGTH, `Message must be at most ${MAX_MESSAGE_LENGTH} characters`)
     .optional()
     .default(''),
+    replyTo,
 });
 
 export const reactionSchema = z.object({
