@@ -30,10 +30,16 @@ interface MessageState {
   error: string
   fetchMessages: (scope: MessageScope) => Promise<void>
   fetchAround: (scope: MessageScope, messageId: string) => Promise<void>
+  jumpTo: (scope: MessageScope, messageId: string) => Promise<void>
   loadOlder: () => Promise<void>
   loadNewer: () => Promise<void>
-  sendMessage: (scope: MessageScope, content: string) => Promise<void>
-  sendAttachment: (scope: MessageScope, file: File, content: string) => Promise<void>
+  sendMessage: (scope: MessageScope, content: string, replyTo?: string) => Promise<void>
+  sendAttachment: (
+    scope: MessageScope,
+    file: File,
+    content: string,
+    replyTo?: string,
+  ) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   bulkDelete: (scope: MessageScope, messageIds: string[]) => Promise<BulkDeleteResult>
@@ -118,7 +124,14 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
       set({ error: getApiError(error).message, isLoading: false })
     }
   },
+  async jumpTo(scope, messageId) {
+    if (get().scopeId === scope.id && get().messages.some((m) => m._id === messageId)) {
+      set({ focusId: messageId })
+      return
+    }
 
+    await get().fetchAround(scope, messageId)
+  },
   async loadOlder() {
     const { scopeId, basePath, messages, hasMore, isLoadingOlder } = get()
     if (!scopeId || !basePath || !hasMore || isLoadingOlder || messages.length === 0) return
@@ -168,8 +181,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     }
   },
 
-  async sendMessage(scope, content) {
-    const message = await messageService.sendMessage(scope.basePath, content)
+  async sendMessage(scope, content, replyTo) {
+    const message = await messageService.sendMessage(scope.basePath, content, replyTo)
 
     if (get().scopeId !== scope.id) return
 
@@ -186,8 +199,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     )
   },
 
-  async sendAttachment(scope, file, content) {
-    const message = await messageService.sendAttachment(scope.basePath, file, content)
+  async sendAttachment(scope, file, content, replyTo) {
+    const message = await messageService.sendAttachment(scope.basePath, file, content, replyTo)
 
     if (get().scopeId !== scope.id) return
 

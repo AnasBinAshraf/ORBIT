@@ -82,6 +82,11 @@ const messageSchema = new mongoose.Schema(
       ref: 'Schedule',
       default: null,
     },
+    replyTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Message',
+      default: null,
+    },
 
     editedAt: {
       type: Date,

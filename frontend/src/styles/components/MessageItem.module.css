@@ -230,3 +230,33 @@
 .selected:hover {
   background: rgba(201, 165, 106, 0.14);
 }
+
+.gutter {
+  flex-shrink: 0;
+  width: 36px;
+}
+
+.grouped {
+  position: relative;
+  margin-top: calc(var(--space-2) * -1);
+  padding-top: 0;
+}
+
+.grouped .meta {
+  position: absolute;
+  top: 0;
+  right: var(--space-3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.grouped:hover .meta,
+.grouped:focus-within .meta {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .grouped .meta {
+    opacity: 1;
+  }
+}

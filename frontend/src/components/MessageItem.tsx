@@ -10,6 +10,7 @@ import ReactionBar from './ReactionBar'
 import MentionText from './MentionText'
 import PollCard from './PollCard'
 import ScheduleCard from './ScheduleCard'
+import ReplyPreview from './ReplyPreview'
 import styles from '../styles/components/MessageItem.module.css'
 
 interface MessageItemProps {
@@ -18,12 +19,15 @@ interface MessageItemProps {
   canEdit: boolean
   canDelete: boolean
   highlighted?: boolean
+  grouped?: boolean
   canManagePoll?: boolean
   communityId?: string
   selecting?: boolean
   selected?: boolean
   onToggleSelect?: (extendRange: boolean) => void
   onStartSelect?: () => void
+  onReply?: () => void
+  onJumpToReply?: (messageId: string) => void
 }
 
 const MAX_LENGTH = 2000
@@ -39,12 +43,16 @@ export default function MessageItem({
   canEdit,
   canDelete,
   highlighted = false,
+  grouped = false,
   canManagePoll = false,
   communityId,
   selecting = false,
   selected = false,
   onToggleSelect,
   onStartSelect,
+  onReply,
+  onJumpToReply,
+
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
   const deleteMessage = useMessageStore((s) => s.deleteMessage)
@@ -159,6 +167,7 @@ export default function MessageItem({
   const rowClass = [
     styles.message,
     highlighted ? styles.highlighted : '',
+    grouped ? styles.grouped : '',
     selecting ? styles.selectable : '',
     selected ? styles.selected : '',
   ]
@@ -219,7 +228,7 @@ export default function MessageItem({
       data-message-id={message._id}
     >
       {checkbox}
-      <Avatar name={authorName} src={message.author?.avatar} size="md" />
+      {grouped ? <div className={styles.gutter} /> : <Avatar name={authorName} src={message.author?.avatar} size="md" />}
 
       <div className={styles.body}>
         <div className={styles.meta}>
@@ -234,6 +243,11 @@ export default function MessageItem({
               {onStartSelect && (
                 <button type="button" className={styles.actionButton} onClick={onStartSelect}>
                   Select
+                </button>
+              )}
+              {onReply && isPlain && (
+                <button type="button" className={styles.actionButton} onClick={onReply}>
+                  Reply
                 </button>
               )}
               {editable && (
@@ -254,7 +268,9 @@ export default function MessageItem({
             </div>
           )}
         </div>
-
+        {message.replyTo && (
+          <ReplyPreview reply={message.replyTo} onJump={(id) => onJumpToReply?.(id)} />
+        )}
         {isEditing ? (
           <div className={styles.editor}>
             <textarea

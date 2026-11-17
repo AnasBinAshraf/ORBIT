@@ -20,8 +20,12 @@ export async function getMessages(basePath: string, before?: string): Promise<Me
   return data
 }
 
-export async function sendMessage(basePath: string, content: string): Promise<Message> {
-  const { data } = await api.post<{ message: Message }>(basePath, { content })
+export async function sendMessage(
+  basePath: string,
+  content: string,
+  replyTo?: string,
+): Promise<Message> {
+  const { data } = await api.post<{ message: Message }>(basePath, { content, replyTo })
   return data.message
 }
 
@@ -43,10 +47,12 @@ export async function sendAttachment(
   basePath: string,
   file: File,
   content: string,
+  replyTo?: string,
 ): Promise<Message> {
   const form = new FormData()
   form.append('file', file)
   if (content) form.append('content', content)
+  if (replyTo) form.append('replyTo', replyTo)
 
   const { data } = await api.post<{ message: Message }>(`${basePath}/upload`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
@@ -64,6 +70,7 @@ export async function toggleReaction(
   })
   return data.message
 }
+
 export async function getMessagesAround(basePath: string, messageId: string): Promise<MessagePage> {
   const { data } = await api.get<MessagePage>(basePath, { params: { around: messageId } })
   return data
@@ -73,6 +80,7 @@ export async function getMessagesAfter(basePath: string, messageId: string): Pro
   const { data } = await api.get<MessagePage>(basePath, { params: { after: messageId } })
   return data
 }
+
 export async function bulkDeleteMessages(
   basePath: string,
   messageIds: string[],
@@ -80,7 +88,6 @@ export async function bulkDeleteMessages(
   const { data } = await api.post<BulkDeleteResult>(`${basePath}/bulk-delete`, { messageIds })
   return data
 }
-
 
 export async function hideMessages(basePath: string, messageIds: string[]): Promise<number> {
   const { data } = await api.post<{ hidden: number }>(`${basePath}/hide`, { messageIds })

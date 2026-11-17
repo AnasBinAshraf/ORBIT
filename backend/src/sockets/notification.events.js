@@ -1,5 +1,7 @@
 import { getIO } from './index.js';
 import { userRoom } from './rooms.js';
+import CommunityMember from '../models/CommunityMember.js';
+import { channelReaderFilter } from '../utils/teamAccess.js';
 import { getChannelRecipients } from '../services/unread.service.js';
 import {
   createNotifications,
@@ -76,7 +78,31 @@ export async function publishMentionNotifications(channel, message) {
     console.error('Failed to publish mention notifications:', error.message);
   }
 }
+export async function publishReplyNotification(channel, message) {
+  try {
+    const original = message.replyTo;
+    const authorId = String(message.author._id);
 
+    if (!original?.authorId || original.authorId === authorId) return;
+    if (message.mentions.some((mention) => mention.userId === original.authorId)) return;
+
+    const readers = await channelReaderFilter(channel);
+    const canRead = await CommunityMember.exists({ ...readers, user: original.authorId });
+
+    if (!canRead) return;
+
+    await notify({
+      recipient: original.authorId,
+      actor: authorId,
+      type: 'reply',
+      message: message._id,
+      channel: channel._id,
+      community: channel.community,
+    });
+  } catch (error) {
+    console.error('Failed to publish reply notification:', error.message);
+  }
+}
 export async function publishMessageRemoval(messageId) {
   try {
     emitRemovals(await removeNotificationsForMessage(messageId));

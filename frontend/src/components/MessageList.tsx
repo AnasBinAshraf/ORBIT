@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
+import { useReplyStore } from '../store/reply.store'
 import { canDeleteMessage } from '../utils/messageAccess'
+import { isGrouped } from '../utils/messageGrouping'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
@@ -48,7 +50,9 @@ export default function MessageList({
   const toggleSelection = useSelectionStore((s) => s.toggle)
   const selectRange = useSelectionStore((s) => s.selectRange)
   const clearSelection = useSelectionStore((s) => s.clear)
-
+  const startReply = useReplyStore((s) => s.start)
+  const clearReply = useReplyStore((s) => s.clear)
+  const jumpTo = useMessageStore((s) => s.jumpTo)
   const listRef = useRef<HTMLDivElement>(null)
   const heightBeforeOlder = useRef<number | null>(null)
   // True while newer messages are being added below the reader.
@@ -64,6 +68,8 @@ export default function MessageList({
     clearSelection()
     return clearSelection
   }, [scope.id, clearSelection])
+
+  useEffect(() => clearReply, [scope.id, clearReply])
 
   // New newest message (first load, or someone sent one): jump to the bottom.
   // Not while reading history: around a search result, or after loading newer messages.
@@ -152,7 +158,7 @@ export default function MessageList({
 
       {!showLoading && (
         <ul className={styles.messages}>
-          {messages.map((message) => {
+          {messages.map((message, index) => {
             const isAuthor = message.author?._id === currentUserId
 
             return (
@@ -165,6 +171,7 @@ export default function MessageList({
                 canManagePoll={canManagePolls}
                 communityId={communityId}
                 highlighted={message._id === focusId}
+                grouped={isGrouped(messages[index - 1], message)}                
                 selecting={isSelecting}
                 selected={selectedSet.has(message._id)}
                 onToggleSelect={(extendRange) =>
@@ -173,6 +180,8 @@ export default function MessageList({
                     : toggleSelection(message._id)
                 }
                 onStartSelect={() => startSelection(message._id)}
+                onReply={() => startReply(scope.id, message)}
+                onJumpToReply={(id) => jumpTo(scope, id)}
               />
             )
           })}

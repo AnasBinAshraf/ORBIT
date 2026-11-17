@@ -20,16 +20,18 @@ import { emitConversationUpdated } from '../sockets/conversation.events.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 export async function list(req, res) {
-  const { before, limit } = req.query;
+const { before, after, around, limit } = req.query;
     const result = await getConversationMessages(req.conversation._id, req.user.id, {
     before,
+    after,
+    around,
     limit,
   });
   res.json(result);
 }
 
 export async function create(req, res) {
-  const message = await createConversationMessage(req.conversation, req.user.id, req.body.content);
+  const message = await createConversationMessage(req.conversation, req.user.id, req.body.content, [], req.body.replyTo)
 
   emitConversationMessageNew(message);
   emitConversationUpdated(req.conversation._id);
@@ -88,6 +90,7 @@ export async function upload(req, res) {
       req.user.id,
       req.body.content ?? '',
       [attachment],
+      req.body.replyTo,
     );
   } catch (error) {
     await deleteAttachments([attachment]);
