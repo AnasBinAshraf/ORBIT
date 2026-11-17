@@ -1,17 +1,18 @@
 import { create } from 'zustand'
 import * as projectService from '../services/project.service'
 import { getApiError } from '../utils/getApiError'
-import type { Project, ProjectChanges, ProjectInput } from '../types/project'
+import type { Project, ProjectChanges, ProjectInput, ProjectScope } from '../types/project'
 
 interface ProjectState {
   communityId: string
+  teamId: string | null
   projects: Project[]
   isLoading: boolean
   error: string
-  fetchProjects: (communityId: string) => Promise<void>
-  createProject: (communityId: string, payload: ProjectInput) => Promise<Project>
+  fetchProjects: (scope: ProjectScope) => Promise<void>
+  createProject: (scope: ProjectScope, payload: ProjectInput) => Promise<Project>
   updateProject: (
-    communityId: string,
+    scope: ProjectScope,
     projectId: string,
     changes: ProjectChanges,
   ) => Promise<Project>
@@ -25,44 +26,53 @@ function upsert(list: Project[], project: Project) {
     : [project, ...list]
 }
 
+function isSameScope(
+  state: { communityId: string; teamId: string | null },
+  scope: ProjectScope,
+) {
+  return state.communityId === scope.communityId && state.teamId === (scope.teamId ?? null)
+}
+
 export const useProjectStore = create<ProjectState>()((set, get) => ({
   communityId: '',
+  teamId: null,
   projects: [],
   isLoading: false,
   error: '',
 
-  async fetchProjects(communityId) {
+  async fetchProjects(scope) {
     set((state) => ({
-      communityId,
-      projects: state.communityId === communityId ? state.projects : [],
+      communityId: scope.communityId,
+      teamId: scope.teamId ?? null,
+      projects: isSameScope(state, scope) ? state.projects : [],
       isLoading: true,
       error: '',
     }))
 
     try {
       const [active, archived] = await Promise.all([
-        projectService.getProjects(communityId, 'active'),
-        projectService.getProjects(communityId, 'archived'),
+        projectService.getProjects(scope, 'active'),
+        projectService.getProjects(scope, 'archived'),
       ])
 
-      if (get().communityId !== communityId) return
+      if (!isSameScope(get(), scope)) return
       set({ projects: [...active, ...archived], isLoading: false })
     } catch (error) {
-      if (get().communityId !== communityId) return
+      if (!isSameScope(get(), scope)) return
       set({ error: getApiError(error).message, isLoading: false })
     }
   },
 
-  async createProject(communityId, payload) {
-    const project = await projectService.createProject(communityId, payload)
+  async createProject(scope, payload) {
+    const project = await projectService.createProject(scope, payload)
 
     get().receiveProject(project)
 
     return project
   },
 
-  async updateProject(communityId, projectId, changes) {
-    const project = await projectService.updateProject(communityId, projectId, changes)
+  async updateProject(scope, projectId, changes) {
+    const project = await projectService.updateProject(scope, projectId, changes)
 
     get().receiveProject(project)
 
@@ -71,13 +81,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
 
   receiveProject(project) {
     set((state) =>
-      project.community === state.communityId
+      project.community === state.communityId && (project.team ?? null) === state.teamId
         ? { projects: upsert(state.projects, project) }
         : state,
     )
   },
 
   reset() {
-    set({ communityId: '', projects: [], isLoading: false, error: '' })
+    set({ communityId: '', teamId: null, projects: [], isLoading: false, error: '' })
   },
 }))

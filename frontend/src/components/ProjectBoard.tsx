@@ -4,19 +4,20 @@ import Button from './Button'
 import TaskCard from './TaskCard'
 import TaskForm from './TaskForm'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
+import { useTeamMembers } from '../hooks/useTeamMembers'
 import { useAuthStore } from '../store/auth.store'
 import { useProjectStore } from '../store/project.store'
 import { useTaskStore } from '../store/task.store'
 import { getApiError } from '../utils/getApiError'
-import { canManageProjects, canManageTasks } from '../utils/projectAccess'
-import type { CommunityRole } from '../types/community'
-import type { Task, TaskStatus } from '../types/project'
+import { getProjectsPath } from '../utils/projectPaths'
+import type { ProjectAccess } from '../utils/projectAccess'
+import type { Assignable, ProjectScope, Task, TaskStatus } from '../types/project'
 import styles from '../styles/components/ProjectBoard.module.css'
 
 interface ProjectBoardProps {
-  communityId: string
+  scope: ProjectScope
   projectId: string
-  role: CommunityRole
+  access: ProjectAccess
 }
 
 const COLUMNS: { status: TaskStatus; label: string }[] = [
@@ -25,9 +26,12 @@ const COLUMNS: { status: TaskStatus; label: string }[] = [
   { status: 'done', label: 'Done' },
 ]
 
-export default function ProjectBoard({ communityId, projectId, role }: ProjectBoardProps) {
+export default function ProjectBoard({ scope, projectId, access }: ProjectBoardProps) {
+  const { communityId, teamId } = scope
   const currentUserId = useAuthStore((s) => s.user?._id)
-  const members = useCommunityMembers(communityId)
+  const communityMembers = useCommunityMembers(communityId)
+  const { members: teamMembers } = useTeamMembers(communityId, teamId)
+  const members: Assignable[] | null = teamId ? teamMembers : communityMembers
 
   const project = useProjectStore((s) => s.projects.find((p) => p._id === projectId))
   const projectsLoading = useProjectStore((s) => s.isLoading)
@@ -48,15 +52,15 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
   const [actionError, setActionError] = useState('')
 
   useEffect(() => {
-    fetchTasks(communityId, projectId)
-  }, [communityId, projectId, fetchTasks])
+    fetchTasks(scope, projectId)
+  }, [scope, projectId, fetchTasks])
 
   const memberIds = useMemo(
     () => (members ? new Set(members.map((member) => member.userId)) : null),
     [members],
   )
 
-  const backLink = `/communities/${communityId}/projects`
+  const backLink = getProjectsPath(scope)
 
   if (!project) {
     return (
@@ -72,7 +76,7 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
   }
 
   const archived = project.status === 'archived'
-  const canAddTasks = canManageTasks(role) && !archived
+  const canAddTasks = access.canManageTasks && !archived
 
   async function run(action: () => Promise<unknown>) {
     setActionError('')
@@ -87,7 +91,7 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
   function handleDelete(task: Task) {
     if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return
 
-    run(() => deleteTask(communityId, projectId, task._id))
+    run(() => deleteTask(scope, projectId, task._id))
   }
 
   function openEditor(task: Task) {
@@ -123,14 +127,14 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
               </Button>
             </div>
           )}
-          {canManageProjects(role) && (
+          {access.canManageProjects && (
             <div className={styles.actionButton}>
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() =>
                   run(() =>
-                    updateProject(communityId, projectId, {
+                    updateProject(scope, projectId, {
                       status: archived ? 'active' : 'archived',
                     }),
                   )
@@ -150,8 +154,8 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
           task={editing ?? undefined}
           onSubmit={(input) =>
             editing
-              ? updateTask(communityId, projectId, editing._id, input)
-              : createTask(communityId, projectId, input)
+              ? updateTask(scope, projectId, editing._id, input)
+              : createTask(scope, projectId, input)
           }
           onClose={closeForm}
         />
@@ -169,7 +173,7 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
         <div className={styles.errorBox} role="alert">
           <p>{error}</p>
           <div className={styles.actionButton}>
-            <Button type="button" variant="ghost" onClick={() => fetchTasks(communityId, projectId)}>
+            <Button type="button" variant="ghost" onClick={() => fetchTasks(scope, projectId)}>
               Try again
             </Button>
           </div>
@@ -195,14 +199,14 @@ export default function ProjectBoard({ communityId, projectId, role }: ProjectBo
                     <TaskCard
                       key={task._id}
                       task={task}
-                      role={role}
+                      canManage={access.canManageTasks}
                       currentUserId={currentUserId}
                       memberIds={memberIds}
                       readOnly={archived}
                       onMove={(target, status) =>
-                        run(() => moveTask(communityId, projectId, target._id, status))
+                        run(() => moveTask(scope, projectId, target._id, status))
                       }
-                      onClaim={(target) => run(() => claimTask(communityId, projectId, target._id))}
+                      onClaim={(target) => run(() => claimTask(scope, projectId, target._id))}
                       onEdit={openEditor}
                       onDelete={handleDelete}
                     />

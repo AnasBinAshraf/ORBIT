@@ -158,6 +158,12 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
           <span>
             {team.memberCount} {team.memberCount === 1 ? 'member' : 'members'}
           </span>
+          <Link
+            to={`/communities/${communityId}/teams/${teamId}/projects`}
+            className={styles.actionButton}
+          >
+            Projects
+          </Link>
           {team.myRole && <span className={styles.badge}>You: {ROLE_LABELS[team.myRole]}</span>}
           {team.myRole && team.myRole !== 'leader' && (
             <Button type="button" variant="ghost" onClick={handleLeave}>

@@ -1,13 +1,11 @@
 import Avatar from './Avatar'
-import { canManageTasks } from '../utils/projectAccess'
 import { formatDue, isOverdue } from '../utils/taskDue'
-import type { CommunityRole } from '../types/community'
 import type { Task, TaskStatus } from '../types/project'
 import styles from '../styles/components/ProjectBoard.module.css'
 
 interface TaskCardProps {
   task: Task
-  role: CommunityRole
+  canManage: boolean
   currentUserId: string | undefined
   memberIds: Set<string> | null
   readOnly: boolean
@@ -19,7 +17,7 @@ interface TaskCardProps {
 
 export default function TaskCard({
   task,
-  role,
+  canManage,
   currentUserId,
   memberIds,
   readOnly,
@@ -29,9 +27,8 @@ export default function TaskCard({
   onDelete,
 }: TaskCardProps) {
   const { assignee } = task
-  const isStaff = canManageTasks(role)
   const isAssignee = assignee !== null && assignee.userId === currentUserId
-  const canMove = !readOnly && (isStaff || isAssignee)
+  const canMove = !readOnly && (canManage || isAssignee)
   const canClaim = !readOnly && assignee === null
   const removed =
     assignee !== null && (memberIds ? !memberIds.has(assignee.userId) : !assignee.isMember)
@@ -61,7 +58,7 @@ export default function TaskCard({
         )}
       </div>
 
-      {(canMove || canClaim || (isStaff && !readOnly)) && (
+      {(canMove || canClaim || (canManage && !readOnly)) && (
         <div className={styles.taskActions}>
           {canMove && (
             <select
@@ -80,7 +77,7 @@ export default function TaskCard({
               Claim
             </button>
           )}
-          {isStaff && !readOnly && (
+          {canManage && !readOnly && (
             <>
               <button type="button" className={styles.miniButton} onClick={() => onEdit(task)}>
                 Edit
