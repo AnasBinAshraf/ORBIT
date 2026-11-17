@@ -63,6 +63,17 @@
   background: var(--color-success);
 }
 
+.historyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 1rem;
+  border-top: 1px solid var(--color-gold-faint);
+  background: var(--color-gold-faint);
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
 @media (max-width: 700px) {
   .chat {
     height: 85vh;
