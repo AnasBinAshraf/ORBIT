@@ -34,7 +34,7 @@ export async function list(req, res) {
 }
 
 export async function create(req, res) {
-  const message = await createMessage(req.channel, req.user.id, req.body.content);
+  const message = await createMessage(req.channel, req.user.id, req.body.content, [], req.body.replyTo)
 
   emitMessageNew(message);
   emitChannelActivity(req.channel, req.user.id);
@@ -89,7 +89,7 @@ export async function upload(req, res) {
 
   let message;
   try {
-    message = await createMessage(req.channel, req.user.id, req.body.content ?? '', [attachment]);
+    message = await createMessage(req.channel, req.user.id, req.body.content ?? '', [attachment], req.body.replyTo)
   } catch (error) {
     // Don't leave an orphaned file behind if the message could not be saved.
     await deleteAttachments([attachment]);

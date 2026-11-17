@@ -29,7 +29,7 @@ export async function list(req, res) {
 }
 
 export async function create(req, res) {
-  const message = await createConversationMessage(req.conversation, req.user.id, req.body.content);
+  const message = await createConversationMessage(req.conversation, req.user.id, req.body.content, [], req.body.replyTo)
 
   emitConversationMessageNew(message);
   emitConversationUpdated(req.conversation._id);
@@ -88,6 +88,7 @@ export async function upload(req, res) {
       req.user.id,
       req.body.content ?? '',
       [attachment],
+      req.body.replyTo,
     );
   } catch (error) {
     await deleteAttachments([attachment]);
