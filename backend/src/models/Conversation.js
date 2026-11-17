@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const receiptSchema = new mongoose.Schema(
+  {
+    message: { type: mongoose.Schema.Types.ObjectId, required: true },
+    at: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
 const conversationSchema = new mongoose.Schema(
   {
     participants: {
@@ -14,6 +22,7 @@ const conversationSchema = new mongoose.Schema(
     requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     lastMessageAt: { type: Date, default: Date.now },
     lastRead: { type: Map, of: mongoose.Schema.Types.ObjectId, default: {} },
+    receipts: { type: Map, of: receiptSchema, default: {} },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

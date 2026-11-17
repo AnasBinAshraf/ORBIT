@@ -38,7 +38,11 @@ const userSchema = new mongoose.Schema(
       default: '',
       maxlength: 160,
     },
-        avatarPublicId: {
+    readReceipts: {
+      type: Boolean,
+      default: true,
+    },
+    avatarPublicId: {
       type: String,
       default: '',
       select: false,
