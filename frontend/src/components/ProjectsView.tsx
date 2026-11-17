@@ -6,19 +6,24 @@ import ProjectForm from './ProjectForm'
 import { useProjectRealtime } from '../hooks/useProjectRealtime'
 import { useCommunityStore } from '../store/community.store'
 import { useProjectStore } from '../store/project.store'
-import { canManageProjects } from '../utils/projectAccess'
+import { useTeamStore } from '../store/team.store'
+import { getProjectAccess } from '../utils/projectAccess'
+import { getProjectsPath } from '../utils/projectPaths'
 import type { ProjectStatus } from '../types/project'
 import styles from '../styles/components/ProjectsView.module.css'
+import boardStyles from '../styles/components/ProjectBoard.module.css'
 
 interface ProjectsViewProps {
   communityId: string
+  teamId?: string
 }
 
-export default function ProjectsView({ communityId }: ProjectsViewProps) {
+export default function ProjectsView({ communityId, teamId }: ProjectsViewProps) {
   const { projectId } = useParams<{ projectId: string }>()
   const role = useCommunityStore(
     (s) => s.communities.find((c) => c._id === communityId)?.role ?? 'member',
   )
+  const team = useTeamStore((s) => s.teams.find((t) => t._id === teamId))
 
   const projects = useProjectStore((s) => s.projects)
   const isLoading = useProjectStore((s) => s.isLoading)
@@ -29,11 +34,14 @@ export default function ProjectsView({ communityId }: ProjectsViewProps) {
   const [tab, setTab] = useState<ProjectStatus>('active')
   const [showForm, setShowForm] = useState(false)
 
-  useProjectRealtime(communityId)
+  const scope = useMemo(() => ({ communityId, teamId }), [communityId, teamId])
+  const access = getProjectAccess(role, teamId, team?.myRole ?? null)
+
+  useProjectRealtime(scope)
 
   useEffect(() => {
-    fetchProjects(communityId)
-  }, [communityId, fetchProjects])
+    fetchProjects(scope)
+  }, [scope, fetchProjects])
 
   const visible = useMemo(
     () =>
@@ -44,14 +52,20 @@ export default function ProjectsView({ communityId }: ProjectsViewProps) {
   )
 
   if (projectId) {
-    return <ProjectBoard communityId={communityId} projectId={projectId} role={role} />
+    return <ProjectBoard scope={scope} projectId={projectId} access={access} />
   }
 
   return (
     <section className={styles.root}>
+      {teamId && (
+        <Link to={`/communities/${communityId}/teams/${teamId}`} className={boardStyles.back}>
+          &larr; Back to team
+        </Link>
+      )}
+
       <header className={styles.header}>
-        <h2 className={styles.title}>Projects</h2>
-        {canManageProjects(role) && !showForm && (
+        <h2 className={styles.title}>{team ? `${team.name} projects` : 'Projects'}</h2>
+        {access.canManageProjects && !showForm && (
           <div className={styles.headerAction}>
             <Button type="button" onClick={() => setShowForm(true)}>
               New project
@@ -63,7 +77,7 @@ export default function ProjectsView({ communityId }: ProjectsViewProps) {
       {showForm && (
         <ProjectForm
           onSubmit={async (payload) => {
-            await createProject(communityId, payload)
+            await createProject(scope, payload)
           }}
           onClose={() => setShowForm(false)}
         />
@@ -94,7 +108,7 @@ export default function ProjectsView({ communityId }: ProjectsViewProps) {
         <div className={styles.errorBox} role="alert">
           <p>{error}</p>
           <div className={styles.headerAction}>
-            <Button type="button" variant="ghost" onClick={() => fetchProjects(communityId)}>
+            <Button type="button" variant="ghost" onClick={() => fetchProjects(scope)}>
               Try again
             </Button>
           </div>
@@ -110,10 +124,7 @@ export default function ProjectsView({ communityId }: ProjectsViewProps) {
       <ul className={styles.list}>
         {visible.map((project) => (
           <li key={project._id} className={styles.card}>
-            <Link
-              to={`/communities/${communityId}/projects/${project._id}`}
-              className={styles.cardLink}
-            >
+            <Link to={`${getProjectsPath(scope)}/${project._id}`} className={styles.cardLink}>
               <div className={styles.cardTop}>
                 <h3 className={styles.cardName}>{project.name}</h3>
                 {project.status === 'archived' && <span className={styles.badge}>Archived</span>}

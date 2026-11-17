@@ -34,8 +34,9 @@ export default function CommunityPage() {
   const isActivityView = useMatch('/communities/:communityId/activity') !== null
   const isProfileView = useMatch('/communities/:communityId/profile') !== null
   const isProjectsView = useMatch('/communities/:communityId/projects/*') !== null
-  const teamId = useMatch('/communities/:communityId/teams/:teamId')?.params.teamId
+  const teamId = useMatch('/communities/:communityId/teams/:teamId/*')?.params.teamId
   const isTeamView = teamId !== undefined
+  const isTeamProjects = useMatch('/communities/:communityId/teams/:teamId/projects/*') !== null
   const communities = useCommunityStore((s) => s.communities)
   const fetchCommunities = useCommunityStore((s) => s.fetchCommunities)
   const leaveCommunity = useCommunityStore((s) => s.leaveCommunity)
@@ -383,6 +384,8 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
+            ) : communityId && teamId && isTeamProjects ? (
+          <ProjectsView key={`${communityId}:${teamId}`} communityId={communityId} teamId={teamId} />
         ) : communityId && teamId ? (
           <TeamView key={teamId} communityId={communityId} teamId={teamId} />
         ) : communityId && isProjectsView ? (
