@@ -9,6 +9,7 @@ export const updateProfileSchema = z
       .max(40, 'Display name must be at most 40 characters')
       .optional(),
     bio: z.string().trim().max(160, 'Bio must be at most 160 characters').optional(),
+    readReceipts: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
 
