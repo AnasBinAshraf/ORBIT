@@ -18,6 +18,7 @@ interface MessageItemProps {
   canEdit: boolean
   canDelete: boolean
   highlighted?: boolean
+  grouped?: boolean
   canManagePoll?: boolean
   communityId?: string
   selecting?: boolean
@@ -39,6 +40,7 @@ export default function MessageItem({
   canEdit,
   canDelete,
   highlighted = false,
+  grouped = false,
   canManagePoll = false,
   communityId,
   selecting = false,
@@ -159,6 +161,7 @@ export default function MessageItem({
   const rowClass = [
     styles.message,
     highlighted ? styles.highlighted : '',
+    grouped ? styles.grouped : '',
     selecting ? styles.selectable : '',
     selected ? styles.selected : '',
   ]
@@ -219,7 +222,7 @@ export default function MessageItem({
       data-message-id={message._id}
     >
       {checkbox}
-      <Avatar name={authorName} src={message.author?.avatar} size="md" />
+      {grouped ? <div className={styles.gutter} /> : <Avatar name={authorName} src={message.author?.avatar} size="md" />}
 
       <div className={styles.body}>
         <div className={styles.meta}>
