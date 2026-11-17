@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { requirePermission } from '../middleware/requirePermission.js';
 import { requireTeam, requireTeamPermission } from '../middleware/requireTeam.js';
 import { validate } from '../middleware/validate.js';
+import { useTeamScope } from '../middleware/requireProjectScope.js';
+import projectRoutes from './project.routes.js';
 import {
   createTeamSchema,
   updateTeamSchema,
@@ -33,7 +35,7 @@ router.get('/', list);
 router.post('/', canManageTeams, validate(createTeamSchema), create);
 
 router.use('/:teamId', requireTeam);
-
+router.use('/:teamId/projects', useTeamScope, projectRoutes);
 router.get('/:teamId', show);
 router.patch('/:teamId', canEditTeam, validate(updateTeamSchema), update);
 router.delete('/:teamId', canManageTeams, remove);

@@ -4,6 +4,8 @@ const TEAM_PERMISSIONS = {
   'team:manage-members': ['leader'],
   'team:edit': ['leader'],
   'team:moderate': ['leader', 'moderator'],
+  'project:manage': ['leader'],
+  'task:manage': ['leader', 'moderator'],
 };
 
 export function hasTeamPermission(teamRole, permission) {

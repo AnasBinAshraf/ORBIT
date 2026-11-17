@@ -11,6 +11,7 @@ import {
   setTeamLeader,
 } from '../services/team.service.js';
 import { closeVoiceChannel } from '../sockets/voice.events.js';
+import { publishRemoved } from '../sockets/notification.events.js';
 import {
   emitTeamCreated,
   emitTeamUpdated,
@@ -53,7 +54,7 @@ export async function remove(req, res) {
 
   channelIds.forEach((channelId) => closeVoiceChannel(channelId));
   emitTeamDeleted(team, audience, channelIds);
-
+  await publishRemoved({ team: team._id });
   res.status(204).send();
 }
 

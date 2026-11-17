@@ -2,42 +2,59 @@ import { useEffect } from 'react'
 import { socket } from '../services/socket'
 import { useProjectStore } from '../store/project.store'
 import { useTaskStore } from '../store/task.store'
-import type { Project, Task } from '../types/project'
+import type { Project, ProjectScope, Task } from '../types/project'
 
-export function useProjectRealtime(communityId: string) {
+interface ScopedEvent {
+  communityId: string
+  teamId?: string | null
+}
+
+interface ProjectEvent extends ScopedEvent {
+  project: Project
+}
+
+interface TaskEvent extends ScopedEvent {
+  task: Task
+}
+
+interface TaskDeletedEvent extends ScopedEvent {
+  projectId: string
+  taskId: string
+}
+
+export function useProjectRealtime({ communityId, teamId }: ProjectScope) {
   useEffect(() => {
-    function handleProject({ communityId: id, project }: { communityId: string; project: Project }) {
-      if (id !== communityId) return
+    const scope = { communityId, teamId }
+    const activeTeamId = teamId ?? null
 
-      useProjectStore.getState().receiveProject(project)
+    function inScope(event: ScopedEvent) {
+      return event.communityId === communityId && (event.teamId ?? null) === activeTeamId
     }
 
-    function handleTask({ communityId: id, task }: { communityId: string; task: Task }) {
-      if (id !== communityId) return
+    function handleProject(event: ProjectEvent) {
+      if (!inScope(event)) return
 
-      useTaskStore.getState().receiveTask(task)
+      useProjectStore.getState().receiveProject(event.project)
     }
 
-    function handleTaskDeleted({
-      communityId: id,
-      projectId,
-      taskId,
-    }: {
-      communityId: string
-      projectId: string
-      taskId: string
-    }) {
-      if (id !== communityId) return
+    function handleTask(event: TaskEvent) {
+      if (!inScope(event)) return
 
-      useTaskStore.getState().removeTask(projectId, taskId)
+      useTaskStore.getState().receiveTask(event.task)
+    }
+
+    function handleTaskDeleted(event: TaskDeletedEvent) {
+      if (!inScope(event)) return
+
+      useTaskStore.getState().removeTask(event.projectId, event.taskId)
     }
 
     function handleConnect() {
-      useProjectStore.getState().fetchProjects(communityId)
+      useProjectStore.getState().fetchProjects(scope)
 
       const tasks = useTaskStore.getState()
-      if (tasks.communityId === communityId && tasks.projectId) {
-        tasks.fetchTasks(communityId, tasks.projectId)
+      if (tasks.communityId === communityId && tasks.teamId === activeTeamId && tasks.projectId) {
+        tasks.fetchTasks(scope, tasks.projectId)
       }
     }
 
@@ -56,5 +73,5 @@ export function useProjectRealtime(communityId: string) {
       socket.off('task:deleted', handleTaskDeleted)
       socket.off('connect', handleConnect)
     }
-  }, [communityId])
+  }, [communityId, teamId])
 }

@@ -1,30 +1,31 @@
 import { create } from 'zustand'
 import * as taskService from '../services/task.service'
 import { getApiError } from '../utils/getApiError'
-import type { Task, TaskInput, TaskStatus } from '../types/project'
+import type { ProjectScope, Task, TaskInput, TaskStatus } from '../types/project'
 
 interface TaskState {
   communityId: string
+  teamId: string | null
   projectId: string
   tasks: Task[]
   isLoading: boolean
   error: string
-  fetchTasks: (communityId: string, projectId: string) => Promise<void>
-  createTask: (communityId: string, projectId: string, payload: TaskInput) => Promise<void>
+  fetchTasks: (scope: ProjectScope, projectId: string) => Promise<void>
+  createTask: (scope: ProjectScope, projectId: string, payload: TaskInput) => Promise<void>
   updateTask: (
-    communityId: string,
+    scope: ProjectScope,
     projectId: string,
     taskId: string,
     changes: Partial<TaskInput>,
   ) => Promise<void>
-  deleteTask: (communityId: string, projectId: string, taskId: string) => Promise<void>
+  deleteTask: (scope: ProjectScope, projectId: string, taskId: string) => Promise<void>
   moveTask: (
-    communityId: string,
+    scope: ProjectScope,
     projectId: string,
     taskId: string,
     status: TaskStatus,
   ) => Promise<void>
-  claimTask: (communityId: string, projectId: string, taskId: string) => Promise<void>
+  claimTask: (scope: ProjectScope, projectId: string, taskId: string) => Promise<void>
   receiveTask: (task: Task) => void
   removeTask: (projectId: string, taskId: string) => void
   reset: () => void
@@ -38,14 +39,16 @@ function upsert(list: Task[], task: Task) {
 
 export const useTaskStore = create<TaskState>()((set, get) => ({
   communityId: '',
+  teamId: null,
   projectId: '',
   tasks: [],
   isLoading: false,
   error: '',
 
-  async fetchTasks(communityId, projectId) {
+  async fetchTasks(scope, projectId) {
     set((state) => ({
-      communityId,
+      communityId: scope.communityId,
+      teamId: scope.teamId ?? null,
       projectId,
       tasks: state.projectId === projectId ? state.tasks : [],
       isLoading: true,
@@ -53,7 +56,7 @@ export const useTaskStore = create<TaskState>()((set, get) => ({
     }))
 
     try {
-      const tasks = await taskService.getTasks(communityId, projectId)
+      const tasks = await taskService.getTasks(scope, projectId)
 
       if (get().projectId !== projectId) return
       set({ tasks, isLoading: false })
@@ -63,25 +66,25 @@ export const useTaskStore = create<TaskState>()((set, get) => ({
     }
   },
 
-  async createTask(communityId, projectId, payload) {
-    get().receiveTask(await taskService.createTask(communityId, projectId, payload))
+  async createTask(scope, projectId, payload) {
+    get().receiveTask(await taskService.createTask(scope, projectId, payload))
   },
 
-  async updateTask(communityId, projectId, taskId, changes) {
-    get().receiveTask(await taskService.updateTask(communityId, projectId, taskId, changes))
+  async updateTask(scope, projectId, taskId, changes) {
+    get().receiveTask(await taskService.updateTask(scope, projectId, taskId, changes))
   },
 
-  async deleteTask(communityId, projectId, taskId) {
-    await taskService.deleteTask(communityId, projectId, taskId)
+  async deleteTask(scope, projectId, taskId) {
+    await taskService.deleteTask(scope, projectId, taskId)
     get().removeTask(projectId, taskId)
   },
 
-  async moveTask(communityId, projectId, taskId, status) {
-    get().receiveTask(await taskService.changeTaskStatus(communityId, projectId, taskId, status))
+  async moveTask(scope, projectId, taskId, status) {
+    get().receiveTask(await taskService.changeTaskStatus(scope, projectId, taskId, status))
   },
 
-  async claimTask(communityId, projectId, taskId) {
-    get().receiveTask(await taskService.claimTask(communityId, projectId, taskId))
+  async claimTask(scope, projectId, taskId) {
+    get().receiveTask(await taskService.claimTask(scope, projectId, taskId))
   },
 
   receiveTask(task) {
@@ -99,6 +102,6 @@ export const useTaskStore = create<TaskState>()((set, get) => ({
   },
 
   reset() {
-    set({ communityId: '', projectId: '', tasks: [], isLoading: false, error: '' })
+    set({ communityId: '', teamId: null, projectId: '', tasks: [], isLoading: false, error: '' })
   },
 }))

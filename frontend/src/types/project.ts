@@ -1,9 +1,21 @@
 export type ProjectStatus = 'active' | 'archived'
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
 
+export interface ProjectScope {
+  communityId: string
+  teamId?: string
+}
+
+export interface Assignable {
+  userId: string
+  username: string
+  displayName: string
+}
+
 export interface Project {
   _id: string
   community: string
+  team: string | null
   name: string
   description: string
   status: ProjectStatus
@@ -24,6 +36,7 @@ export interface Task {
   _id: string
   project: string
   community: string
+  team: string | null
   title: string
   description: string
   status: TaskStatus

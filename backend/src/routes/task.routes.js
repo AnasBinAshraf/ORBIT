@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requirePermission } from '../middleware/requirePermission.js';
+import { requireProjectPermission } from '../middleware/requireProjectScope.js';
 import { validate } from '../middleware/validate.js';
 import {
   createTaskSchema,
@@ -10,7 +10,7 @@ import { list, create, update, remove, setStatus, claim } from '../controllers/t
 
 const router = Router({ mergeParams: true });
 
-const canManageTasks = requirePermission('task:manage');
+const canManageTasks = requireProjectPermission('task:manage');
 
 router.get('/', list);
 router.post('/', canManageTasks, validate(createTaskSchema), create);

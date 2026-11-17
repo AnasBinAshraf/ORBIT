@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import Task from '../models/Task.js';
 import Project from '../models/Project.js';
 import CommunityMember from '../models/CommunityMember.js';
+import TeamMember from '../models/TeamMember.js';
 import ApiError from '../utils/ApiError.js';
-import { hasPermission } from '../utils/permissions.js';
 
 const ASSIGNEE_FIELDS = 'username displayName avatar';
 
@@ -14,6 +14,7 @@ function toTaskResponse(task, activeIds) {
     _id: task._id,
     project: String(task.project),
     community: String(task.community),
+    team: task.team ? String(task.team) : null,
     title: task.title,
     description: task.description,
     status: task.status,
@@ -33,6 +34,16 @@ function toTaskResponse(task, activeIds) {
   };
 }
 
+function findCurrentMembers(sample, userIds) {
+  const users = { $in: userIds };
+
+  if (sample.team) {
+    return TeamMember.find({ team: sample.team, user: users }).select('user');
+  }
+
+  return CommunityMember.find({ community: sample.community, user: users }).select('user');
+}
+
 async function present(tasks) {
   if (tasks.length === 0) return [];
 
@@ -40,12 +51,7 @@ async function present(tasks) {
   const assigneeIds = populated.filter((task) => task.assignee).map((task) => task.assignee._id);
 
   const memberships =
-    assigneeIds.length > 0
-      ? await CommunityMember.find({
-          community: populated[0].community,
-          user: { $in: assigneeIds },
-        }).select('user')
-      : [];
+    assigneeIds.length > 0 ? await findCurrentMembers(populated[0], assigneeIds) : [];
 
   const activeIds = new Set(memberships.map((membership) => String(membership.user)));
 
@@ -58,12 +64,16 @@ async function presentOne(task) {
   return response;
 }
 
-async function findProject(communityId, projectId) {
+async function findProject(scope, projectId) {
   if (!mongoose.isValidObjectId(projectId)) {
     throw new ApiError(404, 'Project not found');
   }
 
-  const project = await Project.findOne({ _id: projectId, community: communityId });
+  const project = await Project.findOne({
+    _id: projectId,
+    community: scope.community,
+    team: scope.team,
+  });
 
   if (!project) {
     throw new ApiError(404, 'Project not found');
@@ -72,8 +82,8 @@ async function findProject(communityId, projectId) {
   return project;
 }
 
-async function findEditableProject(communityId, projectId) {
-  const project = await findProject(communityId, projectId);
+async function findEditableProject(scope, projectId) {
+  const project = await findProject(scope, projectId);
 
   if (project.status === 'archived') {
     throw new ApiError(409, 'This project is archived');
@@ -88,18 +98,25 @@ function assertTaskId(taskId) {
   }
 }
 
-async function assertMember(communityId, userId) {
+async function assertMember(scope, userId) {
   if (!userId) return;
 
-  const isMember = await CommunityMember.exists({ community: communityId, user: userId });
+  const isMember = scope.team
+    ? await TeamMember.exists({ team: scope.team, user: userId })
+    : await CommunityMember.exists({ community: scope.community, user: userId });
 
   if (!isMember) {
-    throw new ApiError(400, 'The assignee must be a member of this community');
+    throw new ApiError(
+      400,
+      scope.team
+        ? 'The assignee must be a member of this team'
+        : 'The assignee must be a member of this community',
+    );
   }
 }
 
-export async function getTasks(communityId, projectId) {
-  await findProject(communityId, projectId);
+export async function getTasks(scope, projectId) {
+  await findProject(scope, projectId);
 
   const tasks = await Task.find({ project: projectId }).sort({ createdAt: 1, _id: 1 });
 
@@ -107,18 +124,19 @@ export async function getTasks(communityId, projectId) {
 }
 
 export async function createTask(
-  communityId,
+  scope,
   projectId,
   { title, description, assignee, dueDate },
   userId,
 ) {
-  const project = await findEditableProject(communityId, projectId);
+  const project = await findEditableProject(scope, projectId);
 
-  await assertMember(communityId, assignee);
+  await assertMember(scope, assignee);
 
   const task = await Task.create({
     project: project._id,
-    community: communityId,
+    community: scope.community,
+    team: scope.team,
     title,
     description,
     assignee: assignee ?? null,
@@ -129,13 +147,13 @@ export async function createTask(
   return presentOne(task);
 }
 
-export async function updateTask(communityId, projectId, taskId, changes) {
-  await findEditableProject(communityId, projectId);
+export async function updateTask(scope, projectId, taskId, changes) {
+  await findEditableProject(scope, projectId);
   assertTaskId(taskId);
-  await assertMember(communityId, changes.assignee);
+  await assertMember(scope, changes.assignee);
 
   const task = await Task.findOneAndUpdate(
-    { _id: taskId, project: projectId, community: communityId },
+    { _id: taskId, project: projectId, community: scope.community },
     changes,
     { returnDocument: 'after', runValidators: true },
   );
@@ -147,14 +165,14 @@ export async function updateTask(communityId, projectId, taskId, changes) {
   return presentOne(task);
 }
 
-export async function deleteTask(communityId, projectId, taskId) {
-  await findEditableProject(communityId, projectId);
+export async function deleteTask(scope, projectId, taskId) {
+  await findEditableProject(scope, projectId);
   assertTaskId(taskId);
 
   const task = await Task.findOneAndDelete({
     _id: taskId,
     project: projectId,
-    community: communityId,
+    community: scope.community,
   });
 
   if (!task) {
@@ -164,19 +182,23 @@ export async function deleteTask(communityId, projectId, taskId) {
   return task;
 }
 
-export async function changeTaskStatus(communityId, projectId, taskId, status, membership) {
-  await findEditableProject(communityId, projectId);
+export async function changeTaskStatus(scope, projectId, taskId, status, actor) {
+  await findEditableProject(scope, projectId);
   assertTaskId(taskId);
 
-  const task = await Task.findOne({ _id: taskId, project: projectId, community: communityId });
+  const task = await Task.findOne({
+    _id: taskId,
+    project: projectId,
+    community: scope.community,
+  });
 
   if (!task) {
     throw new ApiError(404, 'Task not found');
   }
 
-  const isAssignee = task.assignee && String(task.assignee) === String(membership.user);
+  const isAssignee = task.assignee && String(task.assignee) === String(actor.userId);
 
-  if (!hasPermission(membership.role, 'task:manage') && !isAssignee) {
+  if (!actor.isManager && !isAssignee) {
     throw new ApiError(403, 'You can only move tasks assigned to you');
   }
 
@@ -188,11 +210,15 @@ export async function changeTaskStatus(communityId, projectId, taskId, status, m
   return { task: await presentOne(task), finished };
 }
 
-export async function claimTask(communityId, projectId, taskId, userId) {
-  await findEditableProject(communityId, projectId);
+export async function claimTask(scope, projectId, taskId, userId) {
+  await findEditableProject(scope, projectId);
   assertTaskId(taskId);
 
-  const filter = { _id: taskId, project: projectId, community: communityId };
+  if (scope.team) {
+    await assertMember(scope, userId);
+  }
+
+  const filter = { _id: taskId, project: projectId, community: scope.community };
   const task = await Task.findOneAndUpdate(
     { ...filter, assignee: null },
     { assignee: userId },

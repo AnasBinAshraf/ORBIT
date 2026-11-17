@@ -2,18 +2,17 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from './Button'
 import { getApiError } from '../utils/getApiError'
-import type { CommunityMember } from '../types/community'
-import type { Task, TaskInput } from '../types/project'
+  import type { Assignable, Task, TaskInput } from '../types/project'
 import styles from '../styles/components/ProjectBoard.module.css'
 
 interface TaskFormProps {
-  members: CommunityMember[] | null
+  members: Assignable[] | null
   task?: Task
   onSubmit: (input: TaskInput) => Promise<void>
   onClose: () => void
 }
 
-function initialAssignee(task: Task | undefined, members: CommunityMember[] | null) {
+function initialAssignee(task: Task | undefined, members: Assignable[] | null) {
   const current = task?.assignee
 
   if (!current) return ''

@@ -9,16 +9,19 @@ interface TeamEvent {
   teamId: string
 }
 
-export function useTeamMembers(communityId: string, teamId: string) {
+export function useTeamMembers(communityId: string, teamId: string | undefined) {
   const [members, setMembers] = useState<TeamMember[] | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
+    if (!teamId) return
+
+    const activeTeamId = teamId
     let ignore = false
 
     function load() {
-      getTeamMembers(communityId, teamId)
+      getTeamMembers(communityId, activeTeamId)
         .then((data) => {
           if (ignore) return
           setMembers(data)
@@ -30,7 +33,7 @@ export function useTeamMembers(communityId: string, teamId: string) {
     }
 
     function handleChanged(event: TeamEvent) {
-      if (event.teamId === teamId) load()
+      if (event.teamId === activeTeamId) load()
     }
 
     load()
