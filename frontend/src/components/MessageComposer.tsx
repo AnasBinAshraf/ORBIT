@@ -6,7 +6,6 @@ import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
 import { useReplyStore } from '../store/reply.store'
 import { FILE_INPUT_ACCEPT, formatFileSize, getFileError } from '../utils/attachments'
-import { getApiError } from '../utils/getApiError'
 import { getMentionQuery } from '../utils/mentions'
 import type { MentionQuery } from '../utils/mentions'
 import type { CommunityMember } from '../types/community'
@@ -58,7 +57,6 @@ export default function MessageComposer({
 
   const [content, setContent] = useState('')
   const [file, setFile] = useState<File | null>(null)
-  const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -84,36 +82,22 @@ export default function MessageComposer({
       .slice(0, MAX_SUGGESTIONS)
   }, [members, mentionQuery, currentUserId])
 
-  async function submit() {
+  function submit() {
     const text = content.trim()
-    if (!canSend || isSending) return
+    if (!canSend) return
 
     typing?.stopTyping()
     setError('')
 
-    if (!file) {
-      void sendMessage(scope, text, replyTarget?.messageId)
-      setContent('')
-      clearReply()
-      setMentionQuery(null)
-      return
-    }
+    if (file) void sendAttachment(scope, file, text, replyTarget?.messageId)
+    else void sendMessage(scope, text, replyTarget?.messageId)
 
-    setIsSending(true)
-
-    try {
-      await sendAttachment(scope, file, text, replyTarget?.messageId)
-
-      setContent('')
-      clearReply()
-      setFile(null)
-      setMentionQuery(null)
-    } catch (err) {
-      setError(getApiError(err).message)
-    } finally {
-      setIsSending(false)
-    }
+    setContent('')
+    clearReply()
+    setFile(null)
+    setMentionQuery(null)
   }
+
   function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
     const value = event.target.value
     setContent(value)
@@ -228,7 +212,7 @@ export default function MessageComposer({
   }
 
   return (
-        <form
+    <form
       className={styles.composer}
       onSubmit={handleSubmit}
       style={isSelecting ? { display: 'none' } : undefined}
@@ -248,7 +232,6 @@ export default function MessageComposer({
             type="button"
             className={styles.fileRemove}
             onClick={clearReply}
-            disabled={isSending}
             aria-label="Cancel reply"
           >
             ×
@@ -263,7 +246,6 @@ export default function MessageComposer({
             type="button"
             className={styles.fileRemove}
             onClick={() => setFile(null)}
-            disabled={isSending}
             aria-label="Remove attachment"
           >
             ×
@@ -290,7 +272,6 @@ export default function MessageComposer({
           onUpload={() => fileInputRef.current?.click()}
           onPoll={onCreatePoll}
           onSchedule={onCreateSchedule}
-          disabled={isSending}
         />
         <span className={styles.divider} aria-hidden="true" />
         <textarea
@@ -304,12 +285,12 @@ export default function MessageComposer({
           aria-label={placeholder}
           rows={1}
         />
-        <EmojiPicker onSelect={insertEmoji} disabled={isSending} />
+        <EmojiPicker onSelect={insertEmoji} />
         <button
           type="submit"
           className={styles.sendButton}
-          disabled={!canSend || isSending}
-          aria-label={isSending ? 'Sending message' : 'Send message'}
+          disabled={!canSend}
+          aria-label="Send message"
         >
           <svg
             viewBox="0 0 24 24"

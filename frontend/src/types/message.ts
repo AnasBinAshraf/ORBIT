@@ -145,6 +145,8 @@ export interface PendingMessage {
   basePath: string
   content: string
   replyTo?: string
+  file?: File
+  progress?: number
   status: 'sending' | 'failed'
   error: string
   createdAt: string

@@ -39,6 +39,7 @@ interface MessageState {
   sendMessage: (scope: MessageScope, content: string, replyTo?: string) => Promise<void>
   retryPending: (localId: string) => Promise<void>
   dismissPending: (localId: string) => void
+  cancelPending: (localId: string) => void
   sendAttachment: (
     scope: MessageScope,
     file: File,
@@ -89,7 +90,27 @@ let latestRequest = 0
 function getScopeId(message: Message) {
   return message.channel ?? message.conversation ?? null
 }
+const uploads = new Map<string, AbortController>()
 
+function createPending(
+  scope: MessageScope,
+  content: string,
+  replyTo?: string,
+  file?: File,
+): PendingMessage {
+  return {
+    localId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    scopeId: scope.id,
+    basePath: scope.basePath,
+    content,
+    replyTo,
+    file,
+    progress: 0,
+    status: 'sending',
+    error: '',
+    createdAt: new Date().toISOString(),
+  }
+}
 export const useMessageStore = create<MessageState>()((set, get) => ({
   scopeId: null,
   basePath: null,
@@ -187,37 +208,60 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
   },
 
   async sendMessage(scope, content, replyTo) {
-    const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const entry: PendingMessage = {
-      localId,
-      scopeId: scope.id,
-      basePath: scope.basePath,
-      content,
-      replyTo,
-      status: 'sending',
-      error: '',
-      createdAt: new Date().toISOString(),
-    }
+    const entry = createPending(scope, content, replyTo)
 
     set((state) => ({ pending: [...state.pending, entry] }))
 
     if (get().scopeId === scope.id && get().hasNewer) void get().fetchMessages(scope)
 
-    await get().retryPending(localId)
+    await get().retryPending(entry.localId)
+  },
+
+  async sendAttachment(scope, file, content, replyTo) {
+    const entry = createPending(scope, content, replyTo, file)
+
+    set((state) => ({ pending: [...state.pending, entry] }))
+
+    if (get().scopeId === scope.id && get().hasNewer) void get().fetchMessages(scope)
+
+    await get().retryPending(entry.localId)
   },
 
   async retryPending(localId) {
     const entry = get().pending.find((p) => p.localId === localId)
     if (!entry) return
 
+    const controller = new AbortController()
+    uploads.set(localId, controller)
+
     set((state) => ({
       pending: state.pending.map((p) =>
-        p.localId === localId ? { ...p, status: 'sending' as const, error: '' } : p,
+        p.localId === localId ? { ...p, status: 'sending' as const, error: '', progress: 0 } : p,
       ),
     }))
 
     try {
-      const message = await messageService.sendMessage(entry.basePath, entry.content, entry.replyTo)
+      const message = entry.file
+        ? await messageService.sendAttachment(
+            entry.basePath,
+            entry.file,
+            entry.content,
+            entry.replyTo,
+            {
+              signal: controller.signal,
+              onProgress: (percent) =>
+                set((state) =>
+                  state.pending.some((p) => p.localId === localId && p.progress !== percent)
+                    ? {
+                        pending: state.pending.map((p) =>
+                          p.localId === localId ? { ...p, progress: percent } : p,
+                        ),
+                      }
+                    : state,
+                ),
+            },
+          )
+        : await messageService.sendMessage(entry.basePath, entry.content, entry.replyTo)
 
       set((state) => {
         const append =
@@ -235,6 +279,11 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
         await get().fetchMessages({ id: entry.scopeId, basePath: entry.basePath })
       }
     } catch (error) {
+      if (controller.signal.aborted) {
+        set((state) => ({ pending: state.pending.filter((p) => p.localId !== localId) }))
+        return
+      }
+
       const reason = getApiError(error).message
 
       set((state) => ({
@@ -242,6 +291,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
           p.localId === localId ? { ...p, status: 'failed' as const, error: reason } : p,
         ),
       }))
+    } finally {
+      uploads.delete(localId)
     }
   },
 
@@ -249,23 +300,9 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     set((state) => ({ pending: state.pending.filter((p) => p.localId !== localId) }))
   },
 
-  async sendAttachment(scope, file, content, replyTo) {
-    const message = await messageService.sendAttachment(scope.basePath, file, content, replyTo)
-
-    if (get().scopeId !== scope.id) return
-
-    if (get().hasNewer) {
-      await get().fetchMessages(scope)
-      return
-    }
-
-    set((state) =>
-      state.messages.some((m) => m._id === message._id)
-        ? state
-        : { messages: [...state.messages, message] },
-    )
+  cancelPending(localId) {
+    uploads.get(localId)?.abort()
   },
-
   async editMessage(scope, messageId, content) {
     const updated = await messageService.editMessage(scope.basePath, messageId, content)
 
@@ -416,8 +453,9 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
       const matches = (p: PendingMessage) =>
         p.scopeId === target &&
         p.content === message.content &&
-        p.replyTo === message.replyTo?._id
-      const isMine = message.author?._id === currentUserId && message.attachments.length === 0
+        p.replyTo === message.replyTo?._id &&
+        Boolean(p.file) === (message.attachments.length > 0)
+      const isMine = message.author?._id === currentUserId
       const index = isMine ? state.pending.findIndex(matches) : -1
       const visible =
         Boolean(target) &&
@@ -478,6 +516,7 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
   reset() {
     latestRequest++
+    uploads.forEach((controller) => controller.abort())
     set({ scopeId: null, basePath: null, ...emptyList, pending: [] })
   },
 }))
