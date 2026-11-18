@@ -6,6 +6,7 @@ import TaskForm from './TaskForm'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useTeamMembers } from '../hooks/useTeamMembers'
 import { useAuthStore } from '../store/auth.store'
+import { confirmAction } from '../store/confirm.store'
 import { useProjectStore } from '../store/project.store'
 import { useTaskStore } from '../store/task.store'
 import { getApiError } from '../utils/getApiError'
@@ -88,8 +89,14 @@ export default function ProjectBoard({ scope, projectId, access }: ProjectBoardP
     }
   }
 
-  function handleDelete(task: Task) {
-    if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return
+  async function handleDelete(task: Task) {
+    const confirmed = await confirmAction({
+      title: 'Delete task',
+      message: `Delete "${task.title}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     run(() => deleteTask(scope, projectId, task._id))
   }

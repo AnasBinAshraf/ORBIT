@@ -13,6 +13,7 @@ import {
   setTeamLeader,
 } from '../services/team.service'
 import { useAuthStore } from '../store/auth.store'
+import { confirmAction } from '../store/confirm.store'
 import { useCommunityStore } from '../store/community.store'
 import { useTeamStore } from '../store/team.store'
 import { getApiError } from '../utils/getApiError'
@@ -99,23 +100,36 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
     })
   }
 
-  function handleRemove(member: TeamMember) {
-    if (!window.confirm(`Remove ${getName(member)} from ${team?.name}?`)) return
+  async function handleRemove(member: TeamMember) {
+    const confirmed = await confirmAction({
+      title: 'Remove member',
+      message: `Remove ${getName(member)} from ${team?.name}?`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     return run(member.userId, () => removeTeamMember(communityId, teamId, member.userId))
   }
 
-  function handleLeader(member: TeamMember) {
-    const confirmed = window.confirm(
-      `Make ${getName(member)} the leader of ${team?.name}? The current leader becomes a moderator.`,
-    )
+  async function handleLeader(member: TeamMember) {
+    const confirmed = await confirmAction({
+      title: 'Change team leader',
+      message: `Make ${getName(member)} the leader of ${team?.name}? The current leader becomes a moderator.`,
+      confirmLabel: 'Make leader',
+    })
     if (!confirmed) return
 
     return run(member.userId, () => setTeamLeader(communityId, teamId, member.userId))
   }
 
   async function handleLeave() {
-    if (!window.confirm(`Leave ${team?.name}? A leader can add you back.`)) return
+     const confirmed = await confirmAction({
+      title: 'Leave team',
+      message: `Leave ${team?.name}? A leader can add you back.`,
+      confirmLabel: 'Leave',
+    })
+    if (!confirmed) return
 
     setActionError('')
 
@@ -128,9 +142,12 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
   }
 
   async function handleDelete() {
-    const confirmed = window.confirm(
-      `Delete ${team?.name}? Its channels and all their messages will be permanently deleted.`,
-    )
+    const confirmed = await confirmAction({
+      title: 'Delete team',
+      message: `Delete ${team?.name}? Its channels and all their messages will be permanently deleted.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
     if (!confirmed) return
 
     setActionError('')
