@@ -27,7 +27,7 @@ export async function updateProfile(userId, { displayName, bio, readReceipts }) 
   if (displayName !== undefined) changes.displayName = displayName;
   if (bio !== undefined) changes.bio = bio;
   if (readReceipts !== undefined) changes.readReceipts = readReceipts;
-  return User.findByIdAndUpdate(userId, changes, { new: true, runValidators: true });
+  return User.findByIdAndUpdate(userId, changes, { returnDocument: 'after', runValidators: true });
 }
 
 export async function updateAvatar(userId, file) {
