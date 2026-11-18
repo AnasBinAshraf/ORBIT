@@ -21,3 +21,16 @@ export interface CreateChannelPayload {
   type?: ChannelType
   minRole?: ChannelMinRole
 }
+
+export interface SeenUser {
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+}
+
+export interface SeenList {
+  enabled: boolean
+  count: number
+  users: SeenUser[]
+}

@@ -10,6 +10,7 @@ import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
 import PendingMessageItem from './PendingMessageItem'
+import SeenBy from './SeenBy'
 import styles from '../styles/components/MessageList.module.css'
 
 // How long the jumped-to message stays highlighted (matches its CSS animation).
@@ -70,6 +71,11 @@ export default function MessageList({
   const pending = useMessageStore((s) => s.pending)
   const scopePending = pending.filter((p) => p.scopeId === scope.id)
   const pendingCount = scopePending.length
+  const seenTargetId =
+    communityId && !hasNewer
+      ? ([...messages].reverse().find((m) => m.author?._id === currentUserId && !m.deleted)?._id ??
+        null)
+      : null
   useEffect(() => {
     clearSelection()
     return clearSelection
@@ -187,7 +193,16 @@ export default function MessageList({
                 }
                 onStartSelect={() => startSelection(message._id)}
                 onReply={() => startReply(scope.id, message)}
-                onJumpToReply={(id) => jumpTo(scope, id)}
+                 onJumpToReply={(id) => jumpTo(scope, id)}
+                footer={
+                  communityId && message._id === seenTargetId ? (
+                    <SeenBy
+                      communityId={communityId}
+                      channelId={scope.id}
+                      messageId={message._id}
+                    />
+                  ) : null
+                }
               />
             )
           })}

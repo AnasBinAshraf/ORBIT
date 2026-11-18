@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { Channel, CreateChannelPayload } from '../types/channel'
+import type { Channel, CreateChannelPayload, SeenList } from '../types/channel'
 
 export async function getChannels(communityId: string): Promise<Channel[]> {
   const { data } = await api.get<{ channels: Channel[] }>(
@@ -26,6 +26,22 @@ export async function deleteChannel(
   await api.delete(`/communities/${communityId}/channels/${channelId}`)
 }
 
-export async function markChannelRead(communityId: string, channelId: string): Promise<void> {
-  await api.post(`/communities/${communityId}/channels/${channelId}/read`)
+export async function markChannelRead(
+  communityId: string,
+  channelId: string,
+  seen = false,
+): Promise<void> {
+  await api.post(`/communities/${communityId}/channels/${channelId}/read`, { seen })
+}
+
+
+export async function getSeenList(
+  communityId: string,
+  channelId: string,
+  messageId: string,
+): Promise<SeenList> {
+  const { data } = await api.get<SeenList>(
+    `/communities/${communityId}/channels/${channelId}/messages/${messageId}/seen`,
+  )
+  return data
 }

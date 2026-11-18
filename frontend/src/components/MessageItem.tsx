@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent,ReactNode } from 'react'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import { useNow } from '../hooks/useNow'
@@ -28,6 +28,7 @@ interface MessageItemProps {
   onStartSelect?: () => void
   onReply?: () => void
   onJumpToReply?: (messageId: string) => void
+  footer?: ReactNode
 }
 
 const MAX_LENGTH = 2000
@@ -52,6 +53,7 @@ export default function MessageItem({
   onStartSelect,
   onReply,
   onJumpToReply,
+  footer,
 
 }: MessageItemProps) {
   const editMessage = useMessageStore((s) => s.editMessage)
@@ -333,6 +335,7 @@ export default function MessageItem({
           )}
           
         <ReactionBar message={message} scope={scope} onError={setError} />
+        {footer}
         {error && (
           <p className={styles.error} role="alert">
             {error}
