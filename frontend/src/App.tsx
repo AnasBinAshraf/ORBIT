@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import AppRoutes from './routes/AppRoutes'
 import VoiceControls from './components/VoiceControls'
+import ConfirmDialog from './components/ConfirmDialog'
 import { useAuthStore } from './store/auth.store'
 import { useSocketConnection } from './hooks/useSocketConnection'
 import { useUserRealtime } from './hooks/useUserRealtime'
@@ -22,6 +23,7 @@ export default function App() {
     <>
       <AppRoutes />
       <VoiceControls />
+      <ConfirmDialog />
     </>
   )
 }

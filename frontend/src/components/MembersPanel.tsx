@@ -9,6 +9,7 @@ import {
 } from '../services/community.service'
 import { startConversation } from '../services/conversation.service'
 import { useAuthStore } from '../store/auth.store'
+import { confirmAction } from '../store/confirm.store'
 import { useCommunityStore } from '../store/community.store'
 import { useConversationStore } from '../store/conversation.store'
 import { getApiError } from '../utils/getApiError'
@@ -22,7 +23,6 @@ import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import type { ProfileUpdate } from '../types/user'
 import styles from '../styles/components/MembersPanel.module.css'
-
 interface MembersPanelProps {
   communityId: string
   role: CommunityRole
@@ -184,19 +184,24 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
     return runAction(member, () => changeMemberRole(communityId, member.userId, newRole))
   }
 
-  function handleTransfer(member: CommunityMember) {
-    const confirmed = window.confirm(
-      `Make ${getName(member)} the owner? You will become an admin and cannot undo this yourself.`,
-    )
+  async function handleTransfer(member: CommunityMember) {
+    const confirmed = await confirmAction({
+      title: 'Transfer ownership',
+      message: `Make ${getName(member)} the owner? You will become an admin and cannot undo this yourself.`,
+      confirmLabel: 'Make owner',
+    })
     if (!confirmed) return
 
     return runAction(member, () => transferOwnership(communityId, member.userId))
   }
 
-  function handleKick(member: CommunityMember) {
-    const confirmed = window.confirm(
-      `Remove ${getName(member)} from the community? They can rejoin with an invite code.`,
-    )
+  async function handleKick(member: CommunityMember) {
+    const confirmed = await confirmAction({
+      title: 'Remove member',
+      message: `Remove ${getName(member)} from the community? They can rejoin with an invite code.`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    })
     if (!confirmed) return
 
     return runAction(member, () => kickMember(communityId, member.userId))
