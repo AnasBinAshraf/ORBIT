@@ -66,6 +66,10 @@ const messageSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    mentionsAll: {
+      type: Boolean,
+      default: false,
+    },
 
     kind: {
       type: String,
