@@ -40,7 +40,7 @@ export async function getCommunityProfile(communityId) {
 
 export async function updateCommunityDetails(communityId, changes) {
   const community = await Community.findByIdAndUpdate(communityId, changes, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 
