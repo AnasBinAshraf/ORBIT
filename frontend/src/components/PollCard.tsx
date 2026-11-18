@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useNow } from '../hooks/useNow'
 import { useMessageStore } from '../store/message.store'
+import { confirmAction } from '../store/confirm.store'
 import { getApiError } from '../utils/getApiError'
 import type { MessageScope, Poll } from '../types/message'
 import styles from '../styles/components/PollCard.module.css'
@@ -84,8 +85,14 @@ export default function PollCard({
     run(() => votePoll(scope, messageId, next))
   }
 
-  function handleClose() {
-    if (!window.confirm('Close this poll? Nobody will be able to vote afterwards.')) return
+  async function handleClose() {
+    const confirmed = await confirmAction({
+      title: 'Close poll',
+      message: 'Close this poll? Nobody will be able to vote afterwards.',
+      confirmLabel: 'Close poll',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     run(() => closePoll(scope, messageId))
   }

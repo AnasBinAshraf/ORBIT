@@ -6,6 +6,7 @@ import CreateChannelForm from '../components/CreateChannelForm'
 import InviteCode from '../components/InviteCode'
 import MembersPanel from '../components/MembersPanel'
 import { useCommunityStore } from '../store/community.store'
+import { confirmAction } from '../store/confirm.store'
 import { useChannelStore } from '../store/channel.store'
 import { getApiError } from '../utils/getApiError'
 import { accessLabel } from '../utils/channelAccess'
@@ -107,7 +108,13 @@ export default function CommunityPage() {
 
   async function handleDelete(channel: Channel) {
     if (!communityId) return
-    if (!window.confirm(`Delete #${channel.name}? This cannot be undone.`)) return
+     const confirmed = await confirmAction({
+      title: 'Delete channel',
+      message: `Delete #${channel.name}? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     setActionError('')
 
@@ -120,7 +127,12 @@ export default function CommunityPage() {
 
   async function handleLeave() {
     if (!communityId || !community) return
-    if (!window.confirm(`Leave ${community.name}? You can rejoin with an invite code.`)) return
+     const confirmed = await confirmAction({
+      title: 'Leave community',
+      message: `Leave ${community.name}? You can rejoin with an invite code.`,
+      confirmLabel: 'Leave',
+    })
+    if (!confirmed) return
 
     setLeaveError('')
 
@@ -135,9 +147,12 @@ export default function CommunityPage() {
   async function handleDeleteCommunity() {
     if (!communityId || !community) return
 
-    const confirmed = window.confirm(
-      `Delete ${community.name}? All channels, messages and memberships will be removed permanently. This cannot be undone.`,
-    )
+    const confirmed = await confirmAction({
+      title: 'Delete community',
+      message: `Delete ${community.name}? All channels, messages and memberships will be removed permanently. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
     if (!confirmed) return
 
     setDeleteError('')

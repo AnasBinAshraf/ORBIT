@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent,ReactNode } from 'react'
 import { useMessageStore } from '../store/message.store'
+import { confirmAction } from '../store/confirm.store'
 import { getApiError } from '../utils/getApiError'
 import { useNow } from '../hooks/useNow'
 import type { Message, MessageScope } from '../types/message'
@@ -145,7 +146,13 @@ export default function MessageItem({
 
   async function handleDelete() {
     if (isBusy) return
-    if (!window.confirm('Delete this message for everyone? This cannot be undone.')) return
+     const confirmed = await confirmAction({
+      title: 'Delete message',
+      message: 'Delete this message for everyone? This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     setIsBusy(true)
     setError('')

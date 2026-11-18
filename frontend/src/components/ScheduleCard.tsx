@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
 import { useNow } from '../hooks/useNow'
 import { useAuthStore } from '../store/auth.store'
+import { confirmAction } from '../store/confirm.store'
 import { useMessageStore } from '../store/message.store'
 import { getApiError } from '../utils/getApiError'
 import { daySlots, formatDay, formatLength, formatRange, formatTime } from '../utils/schedule'
@@ -167,10 +168,12 @@ export default function ScheduleCard({
       : formatDay(new Date(suggestion.start).getTime())
   }
 
-  function handleFix(suggestion: ScheduleSuggestion) {
-    const confirmed = window.confirm(
-      `Fix this for ${describe(suggestion)}? Nobody will be able to change their availability afterwards.`,
-    )
+  async function handleFix(suggestion: ScheduleSuggestion) {
+    const confirmed = await confirmAction({
+      title: 'Fix this schedule',
+      message: `Fix this for ${describe(suggestion)}? Nobody will be able to change their availability afterwards.`,
+      confirmLabel: 'Fix it',
+    })
     if (!confirmed) return
 
     run(() => fixSchedule(scope, messageId, suggestion.start))

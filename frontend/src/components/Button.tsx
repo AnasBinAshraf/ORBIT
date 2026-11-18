@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import styles from '../styles/components/Button.module.css'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ghost'
+  variant?: 'primary' | 'ghost' | 'danger'
   loading?: boolean
 }
 

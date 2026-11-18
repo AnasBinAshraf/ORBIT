@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../store/auth.store'
+import { confirmAction } from '../store/confirm.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
 import { getApiError } from '../utils/getApiError'
@@ -55,9 +56,13 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
     if (isBusy || deletable.length === 0) return
 
     const noun = deletable.length === 1 ? 'message' : 'messages'
-    if (!window.confirm(`Delete ${deletable.length} ${noun} for everyone? This cannot be undone.`)) {
-      return
-    }
+    const confirmed = await confirmAction({
+      title: `Delete ${noun}`,
+      message: `Delete ${deletable.length} ${noun} for everyone? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     setPending('everyone')
     setError('')
@@ -86,11 +91,13 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
 
     const noun = selected.length === 1 ? 'message' : 'messages'
     const pronoun = selected.length === 1 ? 'it' : 'them'
-    if (
-      !window.confirm(`Delete ${selected.length} ${noun} for you? Everyone else will still see ${pronoun}.`)
-    ) {
-      return
-    }
+    const confirmed = await confirmAction({
+      title: `Delete ${noun} for you`,
+      message: `Delete ${selected.length} ${noun} for you? Everyone else will still see ${pronoun}.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!confirmed) return
 
     setPending('me')
     setError('')
