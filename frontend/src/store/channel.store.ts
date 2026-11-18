@@ -17,7 +17,7 @@ interface ChannelState {
   deleteChannel: (communityId: string, channelId:string) => Promise<void>
   setActiveChannel: (channelId: string | null) => void
   bumpUnread: (communityId: string, channelId: string) => void
-  markRead: (communityId: string, channelId: string) => Promise<void>
+  markRead: (communityId: string, channelId: string, seen?: boolean) => Promise<void>
   reset: () => void
 }
 
@@ -84,7 +84,7 @@ export const useChannelStore = create<ChannelState>()((set, get) => ({
     )
   },
 
-  async markRead(communityId, channelId) {
+  async markRead(communityId, channelId, seen = false) {
     set((state) =>
       state.communityId !== communityId
         ? state
@@ -96,7 +96,7 @@ export const useChannelStore = create<ChannelState>()((set, get) => ({
     )
 
     try {
-      await channelService.markChannelRead(communityId, channelId)
+      await channelService.markChannelRead(communityId, channelId, seen)
     } catch {
       // Not critical: the next channel list fetch corrects the count.
     }
