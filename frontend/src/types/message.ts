@@ -137,3 +137,17 @@ export interface MessageScope {
   id: string
   basePath: string
 }
+
+
+export interface PendingMessage {
+  localId: string
+  scopeId: string
+  basePath: string
+  content: string
+  replyTo?: string
+  file?: File
+  progress?: number
+  status: 'sending' | 'failed'
+  error: string
+  createdAt: string
+}

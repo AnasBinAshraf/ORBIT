@@ -5,6 +5,7 @@ import type { PublicProfile } from '../types/user'
 export interface ProfileChanges {
   displayName?: string
   bio?: string
+  readReceipts?: boolean
 }
 
 export interface PasswordChange {

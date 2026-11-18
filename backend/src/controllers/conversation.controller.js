@@ -10,6 +10,7 @@ import {
   emitConversationUpdated,
   emitConversationRequest,
   emitConversationDeclined,
+  emitConversationRead,
 } from '../sockets/conversation.events.js';
 import { notify, publishHandled, publishRemoved } from '../sockets/notification.events.js';
 import { hasBlocked } from '../utils/blocks.js';
@@ -41,7 +42,9 @@ export async function list(req, res) {
 }
 
 export async function markRead(req, res) {
-  await markConversationRead(req.conversation, req.user.id);
+  const receipt = await markConversationRead(req.conversation, req.user.id);
+
+  if (receipt) emitConversationRead(req.conversation, req.user.id, receipt);
 
   res.status(204).send();
 }

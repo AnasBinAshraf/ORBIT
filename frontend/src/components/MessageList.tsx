@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
@@ -8,6 +9,7 @@ import { isGrouped } from '../utils/messageGrouping'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
+import PendingMessageItem from './PendingMessageItem'
 import styles from '../styles/components/MessageList.module.css'
 
 // How long the jumped-to message stays highlighted (matches its CSS animation).
@@ -19,6 +21,7 @@ interface MessageListProps {
   emptyText: string
   communityId?: string
   canManagePolls?: boolean
+  footer?: ReactNode
 }
 
 export default function MessageList({
@@ -27,6 +30,7 @@ export default function MessageList({
   emptyText,
   communityId,
   canManagePolls = false,
+  footer,
 }: MessageListProps) {
   const currentUserId = useAuthStore((s) => s.user?._id)
 
@@ -63,7 +67,9 @@ export default function MessageList({
   const showLoading = isLoading || storeScopeId !== scope.id
   const selectedSet = new Set(selectedIds)
   const messageIds = messages.map((m) => m._id)
-
+  const pending = useMessageStore((s) => s.pending)
+  const scopePending = pending.filter((p) => p.scopeId === scope.id)
+  const pendingCount = scopePending.length
   useEffect(() => {
     clearSelection()
     return clearSelection
@@ -79,7 +85,7 @@ export default function MessageList({
 
     if (!el || focused || inHistory || wasLoadingNewer.current) return
     el.scrollTop = el.scrollHeight
-  }, [newestId])
+  }, [newestId, pendingCount])
 
   // A search result was opened: put that message in the middle of the list.
   useLayoutEffect(() => {
@@ -144,7 +150,7 @@ export default function MessageList({
         </div>
       )}
 
-      {!showLoading && !error && messages.length === 0 && (
+      {!showLoading && !error && messages.length === 0 && pendingCount === 0 && (
         <p className={styles.status}>{emptyText}</p>
       )}
 
@@ -185,9 +191,11 @@ export default function MessageList({
               />
             )
           })}
+          {!hasNewer &&
+            scopePending.map((entry) => <PendingMessageItem key={entry.localId} entry={entry} />)}
         </ul>
       )}
-
+      {!showLoading && footer}
       {!showLoading && hasNewer && (
         <div className={styles.olderWrapper}>
           <Button type="button" variant="ghost" onClick={loadNewer} loading={isLoadingNewer}>

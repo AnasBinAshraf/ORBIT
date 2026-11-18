@@ -21,12 +21,12 @@ export async function getPublicProfile(userId) {
   return user;
 }
 
-export async function updateProfile(userId, { displayName, bio }) {
+export async function updateProfile(userId, { displayName, bio, readReceipts }) {
   const changes = {};
 
   if (displayName !== undefined) changes.displayName = displayName;
   if (bio !== undefined) changes.bio = bio;
-
+  if (readReceipts !== undefined) changes.readReceipts = readReceipts;
   return User.findByIdAndUpdate(userId, changes, { new: true, runValidators: true });
 }
 

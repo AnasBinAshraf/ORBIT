@@ -43,11 +43,17 @@ export async function deleteMessage(basePath: string, messageId: string): Promis
   return data?.message ?? null
 }
 
+interface UploadOptions {
+  onProgress?: (percent: number) => void
+  signal?: AbortSignal
+}
+
 export async function sendAttachment(
   basePath: string,
   file: File,
   content: string,
   replyTo?: string,
+  options: UploadOptions = {},
 ): Promise<Message> {
   const form = new FormData()
   form.append('file', file)
@@ -56,6 +62,14 @@ export async function sendAttachment(
 
   const { data } = await api.post<{ message: Message }>(`${basePath}/upload`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    signal: options.signal,
+    onUploadProgress: (event) => {
+      const total = event.total ?? file.size
+
+      if (total > 0) {
+        options.onProgress?.(Math.min(100, Math.round((event.loaded / total) * 100)))
+      }
+    },
   })
   return data.message
 }

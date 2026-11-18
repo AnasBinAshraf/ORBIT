@@ -4,12 +4,14 @@ import { useConversationRealtime } from '../hooks/useConversationRealtime'
 import { useTypingEmitter } from '../hooks/useTypingEmitter'
 import { conversationScope } from '../services/message.service'
 import { useConversationStore } from '../store/conversation.store'
+import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import BlockedChatNotice from './BlockedChatNotice'
 import BlockToggle from './BlockToggle'
 import Button from './Button'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
+import ReceiptMarker from './ReceiptMarker'
 import SelectionBar from './SelectionBar'
 import TypingIndicator from './TypingIndicator'
 import styles from '../styles/components/DirectMessageChat.module.css'
@@ -30,14 +32,25 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   const scope = useMemo(() => conversationScope(conversationId), [conversationId])
   const markRead = useConversationStore((s) => s.markRead)
   const unreadCount = conversation?.unreadCount ?? 0
-
+  const messages = useMessageStore((s) => s.messages)
+  const storeScopeId = useMessageStore((s) => s.scopeId)
+  const currentUserId = useAuthStore((s) => s.user?._id)
+  const hasPending = useMessageStore((s) => s.pending.some((p) => p.scopeId === conversationId))
   useEffect(() => {
     fetchMessages(scope)
   }, [scope, fetchMessages])
 
-  // Anything that arrives while this chat is on screen counts as read.
+  // Messages count as read only while the tab is actually visible.
   useEffect(() => {
-    if (unreadCount > 0) markRead(conversationId)
+    if (unreadCount === 0) return
+
+    function markIfVisible() {
+      if (document.visibilityState === 'visible') markRead(conversationId)
+    }
+
+    markIfVisible()
+    document.addEventListener('visibilitychange', markIfVisible)
+    return () => document.removeEventListener('visibilitychange', markIfVisible)
   }, [conversationId, unreadCount, markRead])
   function jumpToLatest() {
     fetchMessages(scope)
@@ -51,7 +64,20 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   const isOnline = usePresenceStore((s) => (otherUserId ? Boolean(s.online[otherUserId]) : false))
   // The conversation record may still be loading; the chat itself doesn't need it.
   const name = conversation ? (conversation.user?.displayName ?? 'Deleted user') : 'Conversation'
-
+  const last = messages[messages.length - 1]
+  const receipt = conversation?.otherReceipt
+  const marker =
+    last &&
+    storeScopeId === conversationId &&
+    !hasPending &&
+    !hasNewer &&
+    !last.deleted &&
+    last.author?._id === currentUserId ? (
+      <ReceiptMarker
+        sentAt={last.createdAt}
+        seenAt={receipt && receipt.messageId >= last._id ? receipt.at : null}
+      />
+    ) : null
   return (
     <section className={styles.chat}>
       <header className={styles.header}>
@@ -77,6 +103,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
         scope={scope}
         isStaff={false}
         emptyText={`No messages yet. Say hi to ${name}.`}
+        footer={marker}
       />
       {hasNewer && (
         <div className={styles.historyBar} role="status">
