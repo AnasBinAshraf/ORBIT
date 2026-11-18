@@ -31,6 +31,12 @@ export function describeNotification(notification: AppNotification): Notificatio
         context,
         link: pollLink,
       }
+    case 'everyone':
+      return {
+        text: `mentioned everyone in ${channel ? `#${channel.name}` : 'a deleted channel'}`,
+        context,
+        link: pollLink,
+      }
     case 'dm_request':
       return {
         text: 'sent you a message request',

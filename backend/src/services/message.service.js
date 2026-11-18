@@ -13,6 +13,7 @@ import { canManagePolls } from '../utils/pollAccess.js';
 import { deletePollsWhere } from '../utils/pollCleanup.js';
 import { deleteSchedulesWhere } from '../utils/scheduleCleanup.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
+import { RESERVED_MENTIONS, resolveMentionsAll } from '../utils/mentionAll.js';
 
 const DEFAULT_LIMIT = 30;
 const MAX_LIMIT = 50;
@@ -33,7 +34,9 @@ const POPULATE = [
 async function findMentions(channel, content, authorId) {
   const usernames = [
     ...new Set([...content.matchAll(MENTION_PATTERN)].map((match) => match[1].toLowerCase())),
-  ].slice(0, MAX_MENTIONS);
+   ]
+    .filter((name) => !RESERVED_MENTIONS.has(name))
+    .slice(0, MAX_MENTIONS);
 
   if (usernames.length === 0) return [];
 
@@ -117,6 +120,7 @@ export function toMessageResponse(message) {
       userId: String(mention.user),
       username: mention.username,
     })),
+    mentionsAll: Boolean(message.mentionsAll),
     createdAt: message.createdAt,
     editedAt: message.editedAt,
     editableUntil: new Date(new Date(message.createdAt).getTime() + EDIT_WINDOW_MS).toISOString(),
@@ -321,6 +325,7 @@ export function getMessages(channelId, userId, options) {
 
 export async function createMessage(channel, userId, content, attachments = [], replyTo = null) {
   const mentions = await findMentions(channel, content, userId);
+  const mentionsAll = await resolveMentionsAll(channel, content, userId);
   const replyTarget = await resolveReplyTarget(
     { channel: channel._id, hiddenBy: { $ne: userId } },
     replyTo,
@@ -332,6 +337,7 @@ export async function createMessage(channel, userId, content, attachments = [], 
     content,
     attachments,
     mentions,
+    mentionsAll,
     replyTo: replyTarget,
   });
 
