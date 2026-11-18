@@ -20,6 +20,13 @@ const communityMemberSchema = new mongoose.Schema(
       enum: ROLES,
       default: 'member',
     },
+        // channelId -> id of the last message this member has actually looked at there.
+    // Separate from lastRead, which also moves when the channel is merely left.
+    receipts: {
+      type: Map,
+      of: mongoose.Schema.Types.ObjectId,
+      default: {},
+    },
         // channelId -> id of the last message this member has seen there.
     lastRead: {
       type: Map,

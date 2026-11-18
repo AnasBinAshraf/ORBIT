@@ -18,6 +18,7 @@ import { uploadAttachment, deleteAttachments } from '../services/upload.service.
 import { emitChannelActivity } from '../sockets/unread.events.js';
 import { attachPolls } from '../services/poll.service.js';
 import { attachSchedules } from '../services/schedule.service.js';
+import { getSeenList } from '../services/seen.service.js';
 import {
   publishMentionNotifications,
   publishReplyNotification,
@@ -127,4 +128,10 @@ export async function hide(req, res) {
   const hidden = await hideChannelMessages(req.channel._id, req.body.messageIds, req.user.id);
 
   res.json({ hidden });
+}
+
+export async function seen(req, res) {
+  const result = await getSeenList(req.channel, req.user.id, req.params.messageId);
+
+  res.json(result);
 }

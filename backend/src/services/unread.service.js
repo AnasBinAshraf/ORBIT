@@ -5,7 +5,7 @@ import Message from '../models/Message.js';
 import { getChannels } from './channel.service.js';
 import { readableFilter } from '../utils/channelAccess.js';
 import { getUserTeamIds, channelReaderFilter } from '../utils/teamAccess.js';
-
+import { receiptsEnabled } from '../utils/receipts.js';
 // Counting stops one past the cap, so the UI can show "50+" without counting everything.
 export const UNREAD_CAP = 50;
 const COUNT_LIMIT = UNREAD_CAP + 1;
@@ -57,15 +57,35 @@ export async function getCommunityUnread(communityId, membership) {
 }
 
 // Moves this member's read marker to the newest message in the channel.
-export async function markChannelRead(channel, membership) {
+// With seen: true it also records a receipt, but only if it moves forward.
+export async function markChannelRead(channel, membership, { seen = false } = {}) {
   const latest = await Message.findOne({ channel: channel._id }).sort({ _id: -1 }).select('_id');
 
-  if (!latest) return;
+  if (!latest) return null;
 
   await CommunityMember.updateOne(
     { _id: membership._id },
     { $set: { [`lastRead.${channel._id}`]: latest._id } },
   );
+
+  if (!seen || !(await receiptsEnabled(membership.user))) return null;
+
+  const path = `receipts.${channel._id}`;
+
+  const result = await CommunityMember.updateOne(
+    {
+      _id: membership._id,
+      $or: [{ [path]: { $exists: false } }, { [path]: { $lt: latest._id } }],
+    },
+    { $set: { [path]: latest._id } },
+  );
+
+  if (!result.modifiedCount) return null;
+
+  return {
+    messageId: latest._id,
+    previousId: membership.receipts?.get(String(channel._id)) ?? null,
+  };
 }
 
 // Everyone who can read the channel, except the author.
