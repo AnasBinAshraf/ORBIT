@@ -2,6 +2,7 @@ import { createChannel, deleteChannel } from '../services/channel.service.js';
 import { getChannelsWithUnread, markChannelRead } from '../services/unread.service.js';
 import { logActivity } from '../utils/logActivity.js';
 import { closeVoiceChannel } from '../sockets/voice.events.js';
+import { emitChannelSeen } from '../sockets/unread.events.js';
 
 export async function list(req, res) {
   const channels = await getChannelsWithUnread(req.params.communityId, req.membership);
@@ -34,7 +35,11 @@ export async function remove(req, res) {
 }
 
 export async function markRead(req, res) {
-  await markChannelRead(req.channel, req.membership);
+  const receipt = await markChannelRead(req.channel, req.membership, {
+    seen: req.body?.seen === true,
+  });
+
+  if (receipt) emitChannelSeen(req.channel, req.user.id, receipt);
 
   res.status(204).send();
 }
