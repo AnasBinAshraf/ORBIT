@@ -35,7 +35,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   const messages = useMessageStore((s) => s.messages)
   const storeScopeId = useMessageStore((s) => s.scopeId)
   const currentUserId = useAuthStore((s) => s.user?._id)
-
+  const hasPending = useMessageStore((s) => s.pending.some((p) => p.scopeId === conversationId))
   useEffect(() => {
     fetchMessages(scope)
   }, [scope, fetchMessages])
@@ -69,6 +69,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
   const marker =
     last &&
     storeScopeId === conversationId &&
+    !hasPending &&
     !hasNewer &&
     !last.deleted &&
     last.author?._id === currentUserId ? (

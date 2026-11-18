@@ -89,12 +89,20 @@ export default function MessageComposer({
     if (!canSend || isSending) return
 
     typing?.stopTyping()
-    setIsSending(true)
     setError('')
 
+    if (!file) {
+      void sendMessage(scope, text, replyTarget?.messageId)
+      setContent('')
+      clearReply()
+      setMentionQuery(null)
+      return
+    }
+
+    setIsSending(true)
+
     try {
-      if (file) await sendAttachment(scope, file, text, replyTarget?.messageId)
-      else await sendMessage(scope, text, replyTarget?.messageId)
+      await sendAttachment(scope, file, text, replyTarget?.messageId)
 
       setContent('')
       clearReply()
@@ -106,7 +114,6 @@ export default function MessageComposer({
       setIsSending(false)
     }
   }
-
   function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
     const value = event.target.value
     setContent(value)
