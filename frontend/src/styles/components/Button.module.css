@@ -57,3 +57,14 @@
   background: var(--color-gold-faint);
   color: var(--color-gold-bright);
 }
+
+
+.danger {
+  border-color: var(--color-danger);
+  background: rgba(255, 138, 138, 0.1);
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: rgba(255, 138, 138, 0.2);
+}
