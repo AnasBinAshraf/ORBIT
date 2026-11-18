@@ -85,7 +85,7 @@ export async function publishReplyNotification(channel, message) {
 
     if (!original?.authorId || original.authorId === authorId) return;
     if (message.mentions.some((mention) => mention.userId === original.authorId)) return;
-
+    if (message.mentionsAll) return;
     const readers = await channelReaderFilter(channel);
     const canRead = await CommunityMember.exists({ ...readers, user: original.authorId });
 
@@ -101,6 +101,29 @@ export async function publishReplyNotification(channel, message) {
     });
   } catch (error) {
     console.error('Failed to publish reply notification:', error.message);
+  }
+}
+export async function publishEveryoneNotifications(channel, message) {
+  try {
+    if (!message.mentionsAll) return;
+
+    const named = new Set(message.mentions.map((mention) => mention.userId));
+    const recipients = await getChannelRecipients(channel, String(message.author._id));
+
+    await notify(
+      recipients
+        .filter((recipient) => !named.has(recipient))
+        .map((recipient) => ({
+          recipient,
+          actor: message.author._id,
+          type: 'everyone',
+          message: message._id,
+          channel: channel._id,
+          community: channel.community,
+        })),
+    );
+  } catch (error) {
+    console.error('Failed to publish everyone notifications:', error.message);
   }
 }
 export async function publishMessageRemoval(messageId) {

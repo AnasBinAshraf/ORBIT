@@ -307,7 +307,11 @@ export default function MessageItem({
           </div>
         ) : message.content && isPlain ? (
           <p className={styles.content}>
-            <MentionText content={message.content} mentions={message.mentions} />
+                        <MentionText
+              content={message.content}
+              mentions={message.mentions}
+              mentionsAll={message.mentionsAll}
+            />
           </p>
         ) : null}
 

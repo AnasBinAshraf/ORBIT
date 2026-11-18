@@ -22,6 +22,7 @@ import { getSeenList } from '../services/seen.service.js';
 import {
   publishMentionNotifications,
   publishReplyNotification,
+  publishEveryoneNotifications,
   publishMessageRemoval,
 } from '../sockets/notification.events.js';
 
@@ -42,6 +43,7 @@ export async function create(req, res) {
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
   publishReplyNotification(req.channel, message);
+  publishEveryoneNotifications(req.channel, message);
   res.status(201).json({ message });
 }
 
@@ -103,6 +105,7 @@ export async function upload(req, res) {
   emitChannelActivity(req.channel, req.user.id);
   publishMentionNotifications(req.channel, message);
   publishReplyNotification(req.channel, message);
+  publishEveryoneNotifications(req.channel, message);
   res.status(201).json({ message });
 }
 

@@ -6,6 +6,7 @@ const { Schema } = mongoose;
 export const NOTIFICATION_TYPES = [
   'mention',
   'reply',
+  'everyone',
   'dm_request',
   'join_request',
   'join_approved',

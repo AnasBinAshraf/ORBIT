@@ -113,6 +113,7 @@ export interface Message {
   attachments: Attachment[]
   reactions: Reaction[]
   mentions: Mention[]
+  mentionsAll?: boolean
   createdAt: string
   editedAt: string | null
   editableUntil?: string

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
+import { useCommunityStore } from '../store/community.store'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { useSelectionStore } from '../store/selection.store'
@@ -32,6 +33,16 @@ interface MessageComposerProps {
 const MAX_LENGTH = 2000
 const MAX_SUGGESTIONS = 6
 
+const STAFF_ROLES = ['owner', 'admin', 'moderator']
+
+const EVERYONE: CommunityMember = {
+  userId: 'everyone',
+  username: 'everyone',
+  displayName: 'Everyone',
+  avatar: '',
+  role: 'member',
+  joinedAt: '',
+}
 function characters(count: number) {
   return `${count} ${count === 1 ? 'character' : 'characters'}`
 }
@@ -51,7 +62,8 @@ export default function MessageComposer({
   const replyTarget = useReplyStore((s) => (s.target?.scopeId === scope.id ? s.target : null))
   const clearReply = useReplyStore((s) => s.clear)
   const members = useCommunityMembers(communityId)
-
+  const role = useCommunityStore((s) => s.communities.find((c) => c._id === communityId)?.role)
+  const canMentionAll = role !== undefined && STAFF_ROLES.includes(role)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -72,16 +84,17 @@ export default function MessageComposer({
   const suggestions = useMemo(() => {
     if (!mentionQuery) return []
     const query = mentionQuery.query.toLowerCase()
+    const everyone =
+      canMentionAll && ('everyone'.startsWith(query) || 'all'.startsWith(query)) ? [EVERYONE] : []
 
-    return (members ?? [])
-      .filter(
-        (member) =>
-          member.userId !== currentUserId &&
-          (member.username.startsWith(query) || member.displayName.toLowerCase().includes(query)),
-      )
-      .slice(0, MAX_SUGGESTIONS)
-  }, [members, mentionQuery, currentUserId])
+    const matching = (members ?? []).filter(
+      (member) =>
+        member.userId !== currentUserId &&
+        (member.username.startsWith(query) || member.displayName.toLowerCase().includes(query)),
+    )
 
+    return [...everyone, ...matching].slice(0, MAX_SUGGESTIONS)
+  }, [members, mentionQuery, currentUserId, canMentionAll])
   function submit() {
     const text = content.trim()
     if (!canSend) return

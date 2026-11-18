@@ -3,7 +3,7 @@ const MENTION_PATTERN = /(?:^|\s)@([a-z0-9_]{3,20})(?![a-z0-9_])/gi
 
 // "@" followed by the letters typed so far, right before the caret.
 const MENTION_TRIGGER = /(?:^|\s)@([a-z0-9_]{0,20})$/i
-
+export const EVERYONE_NAMES = ['everyone', 'all']
 export interface MentionQuery {
   start: number
   query: string
