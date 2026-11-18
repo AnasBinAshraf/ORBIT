@@ -9,6 +9,7 @@ import { isGrouped } from '../utils/messageGrouping'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
+import PendingMessageItem from './PendingMessageItem'
 import styles from '../styles/components/MessageList.module.css'
 
 // How long the jumped-to message stays highlighted (matches its CSS animation).
@@ -66,7 +67,9 @@ export default function MessageList({
   const showLoading = isLoading || storeScopeId !== scope.id
   const selectedSet = new Set(selectedIds)
   const messageIds = messages.map((m) => m._id)
-
+  const pending = useMessageStore((s) => s.pending)
+  const scopePending = pending.filter((p) => p.scopeId === scope.id)
+  const pendingCount = scopePending.length
   useEffect(() => {
     clearSelection()
     return clearSelection
@@ -82,7 +85,7 @@ export default function MessageList({
 
     if (!el || focused || inHistory || wasLoadingNewer.current) return
     el.scrollTop = el.scrollHeight
-  }, [newestId])
+  }, [newestId, pendingCount])
 
   // A search result was opened: put that message in the middle of the list.
   useLayoutEffect(() => {
@@ -147,7 +150,7 @@ export default function MessageList({
         </div>
       )}
 
-      {!showLoading && !error && messages.length === 0 && (
+      {!showLoading && !error && messages.length === 0 && pendingCount === 0 && (
         <p className={styles.status}>{emptyText}</p>
       )}
 
@@ -188,6 +191,8 @@ export default function MessageList({
               />
             )
           })}
+          {!hasNewer &&
+            scopePending.map((entry) => <PendingMessageItem key={entry.localId} entry={entry} />)}
         </ul>
       )}
       {!showLoading && footer}
