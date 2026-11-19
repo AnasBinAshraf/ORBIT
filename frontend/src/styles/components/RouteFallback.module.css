@@ -1,0 +1,17 @@
+.fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  opacity: 0;
+  animation: reveal 0.2s ease 0.2s forwards;
+}
+
+@keyframes reveal {
+  to {
+    opacity: 1;
+  }
+}
