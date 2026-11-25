@@ -1,11 +1,16 @@
+/* The whole page sits inside the ornate gold frame */
 .page {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4) var(--space-12);
+  width: calc(100% - var(--space-8));
+  max-width: 1120px;
+  margin: var(--space-6) auto;
+  padding: var(--space-10) var(--space-8) var(--space-12);
+  border: 2px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 28px stretch;
+  background: var(--color-panel-light);
 }
 
 .section {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-10);
 }
 
 /* ---------- Header ---------- */
@@ -23,47 +28,52 @@
   min-width: 0;
 }
 
-.brand {
-  display: inline-block;
-  margin: 0 0 var(--space-6);
-  padding-bottom: var(--space-2);
-  font-family: var(--font-royal);
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--color-gold);
-  /* gold hairline fading out under the wordmark */
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, var(--color-gold-soft), transparent) 1;
-}
-
-/* small crown beside the wordmark */
-.brand::before {
-  content: '';
-  display: inline-block;
-  width: 30px;
-  height: 26px;
-  margin-right: var(--space-3);
-  vertical-align: middle;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cpath fill='%23c9a56a' d='M2 19 4 7l6 6 5-9 5 9 6-6 2 12z'/%3E%3Crect x='2' y='21' width='26' height='3' fill='%23c9a56a'/%3E%3C/svg%3E")
-    center / contain no-repeat;
+.logo {
+  margin: 0 0 var(--space-3);
 }
 
 .greeting {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  color: var(--color-gold);
+  font-size: 1.5rem;
+  color: var(--color-text);
 }
 
+/* the name uses the same blackletter font as the profile page */
 .name {
   margin: var(--space-1) 0 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.25rem, 6vw, 3.5rem);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-family: var(--font-blackletter);
+  font-size: clamp(2.25rem, 5.5vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--color-gold-bright);
+  text-shadow: var(--glow-gold-text);
   overflow-wrap: anywhere;
+}
+
+/* gold line with a centre diamond under the name */
+.nameRule {
+  display: block;
+  width: min(100%, 320px);
+  height: 9px;
+  margin-top: var(--space-3);
+  background:
+    linear-gradient(90deg, transparent, var(--color-gold)) left center / calc(50% - 10px) 1px
+      no-repeat,
+    linear-gradient(90deg, var(--color-gold), transparent) right center / calc(50% - 10px) 1px
+      no-repeat;
+  position: relative;
+}
+
+.nameRule::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .headerTools {
@@ -78,40 +88,55 @@
   flex-shrink: 0;
 }
 
+/* Profile picture, Settings and the bell share one framed pill */
+.toolPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-md);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  background: linear-gradient(180deg, rgba(122, 35, 56, 0.55), rgba(52, 24, 36, 0.7));
+  box-shadow: var(--shadow-card);
+}
+
 .profileLink {
   display: inline-flex;
   border-radius: 50%;
 }
 
 .settingsLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-gold-soft);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-glass);
+  padding: var(--space-2) 0;
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   text-decoration: none;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .settingsLink:hover {
-  border-color: var(--color-gold);
-  background: var(--color-surface-raised);
-}
-
-.settingsIcon {
-  color: var(--color-gold);
+  color: var(--color-gold-bright);
 }
 
 .profileLink:focus-visible,
 .settingsLink:focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
+}
+
+/* Log out: framed burgundy button */
+.logoutAction {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.logoutAction > button {
+  border: 1px solid var(--color-gold);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  background: linear-gradient(180deg, rgba(122, 35, 56, 0.55), rgba(52, 24, 36, 0.7));
+  color: var(--color-gold-bright);
 }
 
 /* ---------- Section headings ---------- */
@@ -122,56 +147,96 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
+/* leaf symbol, spaced capitals, leaf symbol (same symbol as the Join button) */
 .sectionTitle {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
-  min-width: 12rem;
+  min-width: 14rem;
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--color-gold);
-}
-
-/* gold diamond before each section title */
-.sectionTitle::before {
-  content: '';
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  background: var(--color-gold);
-  transform: rotate(45deg);
-}
-
-/* gold hairline after each section title */
-.sectionTitle::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--color-gold-soft), transparent);
-}
-
-.sectionLabel {
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
+  font-size: 1.3rem;
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.titleIcon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-gold);
 }
 
 .sectionActions {
   display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* ---------- Join and New community ---------- */
+
+.joinAction {
+  width: 150px;
+  flex-shrink: 0;
+}
+
+.joinAction > button {
+  border: 1px solid var(--color-gold);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  background: linear-gradient(180deg, rgba(122, 35, 56, 0.45), rgba(36, 17, 25, 0.8));
+  color: var(--color-gold-bright);
+}
+
+.btnContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: var(--space-3);
 }
 
-.sectionAction {
-  width: 170px;
+.btnIcon {
   flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--color-gold);
+}
+
+/* New community: tall ornate plaque */
+.plaque {
+  position: relative;
+  width: 200px;
+  flex-shrink: 0;
+  padding: var(--space-1);
+  border: 2px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 20px stretch;
+  background: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent));
+}
+
+.plaque > button {
+  min-height: 74px;
+  border: none;
+  background: transparent;
+  color: var(--color-gold-bright);
+}
+
+.plaqueContent {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.plaqueIcon {
+  width: 26px;
+  height: 26px;
+  color: var(--color-gold);
 }
 
 /* ---------- Status and errors ---------- */
@@ -204,41 +269,45 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-6) var(--space-5);
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-6);
   list-style: none;
 }
 
-/* double-line frame: outer border + inner hairline */
+/* tall velvet card inside the ornate gold frame */
 .card {
   position: relative;
-  border: 1px solid var(--color-gold-soft);
-  border-radius: var(--radius-lg);
-  outline: 1px solid var(--color-gold-faint);
-  outline-offset: -5px;
-  background: var(--color-surface-glass);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(6px);
+  min-height: 230px;
+  border: 2px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 20px stretch;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(160, 40, 70, 0.55), transparent 70%),
+    linear-gradient(180deg, #4a0f22, #2a0a14);
   transition:
-    border-color 0.15s ease,
+    filter 0.15s ease,
     transform 0.15s ease;
 }
 
+.card:hover,
+.card:focus-within {
+  filter: brightness(1.15);
+}
+
 .card:hover {
-  border-color: var(--color-gold);
   transform: translateY(-2px);
 }
 
-.card:focus-within {
-  border-color: var(--color-gold);
-}
-
 .cardLink {
-  display: block;
-  padding: var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 100%;
+  padding: var(--space-6) var(--space-3) var(--space-5);
   color: inherit;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -246,11 +315,33 @@
   outline: none;
 }
 
-.cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+.cardBadge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+}
+
+/* gold ring around the avatar */
+.cardAvatar {
+  position: relative;
+  display: inline-flex;
+  margin-top: var(--space-3);
+  padding: 3px;
+  border: 1px solid var(--color-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--color-gold-faint);
+}
+
+.cardName {
+  margin: var(--space-1) 0 0;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cardTitle {
@@ -258,17 +349,6 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-}
-
-.cardName {
-  margin: 0;
-  font-family: var(--font-royal);
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .cardMeta {
@@ -279,17 +359,32 @@
 }
 
 .cardDescription {
-  margin: var(--space-3) 0 0;
+  display: -webkit-box;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: 0.85rem;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* Role pill with a small gold dot */
+/* role tag (owner, admin, member) with the pointed ribbon shape */
+.roleRibbon {
+  display: inline-flex;
+  align-items: center;
+  margin-top: auto;
+  padding: 3px var(--space-5);
+  border-top: 1px solid var(--color-gold);
+  border-bottom: 1px solid var(--color-gold);
+  background: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%);
+  color: var(--color-gold-bright);
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+
+/* Small role pill: used on the direct message rows */
 .role {
-  position: relative;
   padding: 3px var(--space-3);
   border: 1px solid var(--color-gold-soft);
   border-radius: var(--radius-pill);
@@ -298,17 +393,6 @@
   letter-spacing: 0.02em;
   text-transform: capitalize;
   color: var(--color-gold);
-}
-
-.card .role::after {
-  content: '';
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-gold);
 }
 
 .unread {
@@ -325,21 +409,27 @@
 /* ---------- Direct messages ---------- */
 
 .dmList {
-  position: relative;
+  display: grid;
+  gap: var(--space-3);
   margin: 0;
-  padding: var(--space-2) var(--space-6);
+  padding: 0;
   list-style: none;
-  border: 1px solid var(--color-gold-soft);
-  border-radius: var(--radius-lg);
-  outline: 1px solid var(--color-gold-faint);
-  outline-offset: -5px;
-  background: var(--color-surface-glass);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(6px);
 }
 
-.dmItem + .dmItem {
-  border-top: 1px solid var(--color-gold-faint);
+/* each conversation is a rounded gold-edged box */
+.dmItem {
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(74, 15, 34, 0.55), rgba(36, 17, 25, 0.7));
+  transition:
+    border-color 0.15s ease,
+    filter 0.15s ease;
+}
+
+.dmItem:hover,
+.dmItem:focus-within {
+  border-color: var(--color-gold);
+  filter: brightness(1.12);
 }
 
 .dmLink {
@@ -347,13 +437,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
   color: inherit;
   text-decoration: none;
 }
 
-.dmLink:hover .dmName {
-  color: var(--color-gold);
+.dmLink:focus-visible {
+  outline: none;
 }
 
 .dmName {
@@ -366,45 +456,25 @@
   transition: color 0.15s ease;
 }
 
+.dmLink:hover .dmName {
+  color: var(--color-gold-bright);
+}
+
 .username {
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
 
-/* ---------- Gold corner brackets (cards + DM panel) ---------- */
-
-.card::before,
-.dmList::before,
-.card::after,
-.dmList::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-}
-
-.card::before,
-.dmList::before {
-  top: 4px;
-  left: 4px;
-  border-top: 2px solid var(--color-gold);
-  border-left: 2px solid var(--color-gold);
-  border-top-left-radius: 8px;
-}
-
-.card::after,
-.dmList::after {
-  right: 4px;
-  bottom: 4px;
-  border-right: 2px solid var(--color-gold);
-  border-bottom: 2px solid var(--color-gold);
-  border-bottom-right-radius: 8px;
-}
-
 /* ---------- Small screens ---------- */
 
 @media (max-width: 600px) {
+  .page {
+    width: calc(100% - var(--space-4));
+    margin: var(--space-2) auto;
+    padding: var(--space-6) var(--space-4) var(--space-8);
+    border-image-width: 18px;
+  }
+
   .header {
     flex-direction: column;
   }
@@ -413,16 +483,18 @@
     width: 100%;
   }
 
-  .sectionAction {
+  .joinAction {
     flex: 1;
     width: auto;
   }
 
-  .cardLink {
-    padding: var(--space-4);
+  .plaque {
+    flex: 1;
+    width: auto;
   }
 
-  .dmList {
-    padding: var(--space-1) var(--space-4);
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-6) var(--space-3);
   }
 }

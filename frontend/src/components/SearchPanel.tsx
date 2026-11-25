@@ -198,7 +198,7 @@ export default function SearchPanel({ communityId, channelId, channelName }: Sea
       )
     }
 
-    if (!isCurrent || !page) return <p className={styles.hint}>Searching...</p>
+    if (!isCurrent || !page) return <p className={styles.hint}>Searching…</p>
 
     if (page.results.length === 0) {
       return <p className={styles.hint}>No messages found for &ldquo;{trimmed}&rdquo;.</p>

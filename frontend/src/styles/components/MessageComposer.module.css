@@ -1,4 +1,5 @@
 .composer {
+  flex-shrink: 0;
   padding: var(--space-4) var(--space-6);
   background: var(--color-panel-light);
 }
@@ -6,6 +7,7 @@
 /* The whole input bar sits inside the ornate gold frame */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
   padding: 16px 30px;
@@ -28,9 +30,10 @@
 }
 
 .input {
-  flex: 1;
+  /* never shrinks below a usable width: the buttons wrap onto a second line instead */
+  flex: 1 1 8rem;
   width: 100%;
-  min-width: 0;
+  min-width: 8rem;
   min-height: 44px;
   max-height: 160px;
   padding: 11px var(--space-2);
@@ -154,6 +157,27 @@
 
   .row {
     padding: 14px 24px;
+  }
+}
+
+/* Small screens: the text box gets its own full-width line, the buttons sit below it */
+@media (max-width: 560px) {
+  .row {
+    gap: var(--space-2) var(--space-3);
+    padding: 12px 18px;
+  }
+
+  .input {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  /* the thin line becomes the spacer that pushes the emoji and send buttons to the right */
+  .divider {
+    flex: 1 1 0;
+    align-self: center;
+    margin: 0;
+    background: none;
   }
 }
 

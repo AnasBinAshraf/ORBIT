@@ -307,7 +307,7 @@ export default function ScheduleCard({
       {draft !== null && !closed && (
         <div className={styles.saveRow}>
           <button type="button" className={styles.primary} onClick={handleSave} disabled={isBusy}>
-            {isBusy ? 'Saving...' : 'Save availability'}
+            {isBusy ? 'Saving…' : 'Save availability'}
           </button>
           <button
             type="button"

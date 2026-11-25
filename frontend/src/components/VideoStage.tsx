@@ -17,6 +17,7 @@ interface Tile {
 
 function VideoTile({ tile }: { tile: Tile }) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const level = useVoiceStore((s) => s.speaking[tile.userId] ?? 0)
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.srcObject = tile.stream
@@ -30,16 +31,21 @@ function VideoTile({ tile }: { tile: Tile }) {
   ]
     .filter(Boolean)
     .join(' ')
+  const tileClass =
+    level > 0 ? `${styles.tile} ${styles.speaking} ${styles[`level${level}`]}` : styles.tile
 
   return (
-    <figure className={styles.tile}>
+    <figure className={tileClass}>
       {tile.stream ? (
         // Muted on purpose: the audio plays through its own element.
         <video ref={videoRef} className={videoClass} autoPlay playsInline muted />
       ) : (
         <p className={styles.placeholder}>You are sharing your screen</p>
       )}
-      <figcaption className={styles.caption}>{caption}</figcaption>
+      <figcaption className={styles.caption}>
+        {caption}
+        {level > 0 && <span className={styles.srOnly}> (speaking)</span>}
+      </figcaption>
     </figure>
   )
 }

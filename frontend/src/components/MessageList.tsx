@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
@@ -6,6 +6,7 @@ import { useSelectionStore } from '../store/selection.store'
 import { useReplyStore } from '../store/reply.store'
 import { canDeleteMessage } from '../utils/messageAccess'
 import { isGrouped } from '../utils/messageGrouping'
+import { dayKey, dayLabel } from '../utils/dateLabel'
 import type { MessageScope } from '../types/message'
 import Button from './Button'
 import MessageItem from './MessageItem'
@@ -15,6 +16,9 @@ import styles from '../styles/components/MessageList.module.css'
 
 // How long the jumped-to message stays highlighted (matches its CSS animation).
 const HIGHLIGHT_MS = 2500
+
+// How far from the bottom (in pixels) before the "Jump to latest" button appears.
+const JUMP_THRESHOLD_PX = 300
 
 interface MessageListProps {
   scope: MessageScope
@@ -62,6 +66,8 @@ export default function MessageList({
   const heightBeforeOlder = useRef<number | null>(null)
   // True while newer messages are being added below the reader.
   const wasLoadingNewer = useRef(false)
+  // True when the reader has scrolled well above the bottom of the list.
+  const [isAwayFromBottom, setIsAwayFromBottom] = useState(false)
 
   const newestId = messages[messages.length - 1]?._id
   const oldestId = messages[0]?._id
@@ -71,6 +77,13 @@ export default function MessageList({
   const pending = useMessageStore((s) => s.pending)
   const scopePending = pending.filter((p) => p.scopeId === scope.id)
   const pendingCount = scopePending.length
+  const lastMessage = messages[messages.length - 1]
+  // Pending messages are sent "now": show a "Today" divider if the last real message is older.
+  const showPendingDivider =
+    !hasNewer &&
+    pendingCount > 0 &&
+    (!lastMessage || dayKey(lastMessage.createdAt) !== dayKey(new Date()))
+  const showJumpButton = !showLoading && (isAwayFromBottom || hasNewer)
   const seenTargetId =
     communityId && !hasNewer
       ? ([...messages].reverse().find((m) => m.author?._id === currentUserId && !m.deleted)?._id ??
@@ -143,9 +156,29 @@ export default function MessageList({
     else loadOlder()
   }
 
+  function handleScroll() {
+    const el = listRef.current
+    if (!el) return
+    setIsAwayFromBottom(el.scrollHeight - el.scrollTop - el.clientHeight > JUMP_THRESHOLD_PX)
+  }
+
+  function handleJumpToLatest() {
+    // Reading old history: the newest messages are not loaded, so load them again.
+    if (hasNewer) {
+      fetchMessages(scope)
+      return
+    }
+
+    const el = listRef.current
+    if (!el) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: el.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' })
+  }
+
   return (
-    <div className={styles.list} ref={listRef}>
-      {showLoading && <p className={styles.status}>Loading messages...</p>}
+    <div className={styles.list} ref={listRef} onScroll={handleScroll}>
+      {showLoading && <p className={styles.status}>Loading messages…</p>}
 
       {!showLoading && error && (
         <div className={styles.error} role="alert">
@@ -172,40 +205,54 @@ export default function MessageList({
         <ul className={styles.messages}>
           {messages.map((message, index) => {
             const isAuthor = message.author?._id === currentUserId
+            const previous = messages[index - 1]
+            const startsNewDay =
+              index === 0 || dayKey(previous.createdAt) !== dayKey(message.createdAt)
 
             return (
-              <MessageItem
-                key={message._id}
-                message={message}
-                scope={scope}
-                canEdit={isAuthor}
-                canDelete={canDeleteMessage(message, { currentUserId, isStaff, canManagePolls })}
-                canManagePoll={canManagePolls}
-                communityId={communityId}
-                highlighted={message._id === focusId}
-                grouped={isGrouped(messages[index - 1], message)}                
-                selecting={isSelecting}
-                selected={selectedSet.has(message._id)}
-                onToggleSelect={(extendRange) =>
-                  extendRange
-                    ? selectRange(messageIds, message._id)
-                    : toggleSelection(message._id)
-                }
-                onStartSelect={() => startSelection(message._id)}
-                onReply={() => startReply(scope.id, message)}
-                 onJumpToReply={(id) => jumpTo(scope, id)}
-                footer={
-                  communityId && message._id === seenTargetId ? (
-                    <SeenBy
-                      communityId={communityId}
-                      channelId={scope.id}
-                      messageId={message._id}
-                    />
-                  ) : null
-                }
-              />
+              <Fragment key={message._id}>
+                {startsNewDay && (
+                  <li className={styles.dateDivider}>
+                    <span className={styles.dateLabel}>{dayLabel(message.createdAt)}</span>
+                  </li>
+                )}
+                <MessageItem
+                  message={message}
+                  scope={scope}
+                  canEdit={isAuthor}
+                  canDelete={canDeleteMessage(message, { currentUserId, isStaff, canManagePolls })}
+                  canManagePoll={canManagePolls}
+                  communityId={communityId}
+                  highlighted={message._id === focusId}
+                  grouped={!startsNewDay && isGrouped(previous, message)}
+                  selecting={isSelecting}
+                  selected={selectedSet.has(message._id)}
+                  onToggleSelect={(extendRange) =>
+                    extendRange
+                      ? selectRange(messageIds, message._id)
+                      : toggleSelection(message._id)
+                  }
+                  onStartSelect={() => startSelection(message._id)}
+                  onReply={() => startReply(scope.id, message)}
+                  onJumpToReply={(id) => jumpTo(scope, id)}
+                  footer={
+                    communityId && message._id === seenTargetId ? (
+                      <SeenBy
+                        communityId={communityId}
+                        channelId={scope.id}
+                        messageId={message._id}
+                      />
+                    ) : null
+                  }
+                />
+              </Fragment>
             )
           })}
+          {showPendingDivider && (
+            <li className={styles.dateDivider}>
+              <span className={styles.dateLabel}>Today</span>
+            </li>
+          )}
           {!hasNewer &&
             scopePending.map((entry) => <PendingMessageItem key={entry.localId} entry={entry} />)}
         </ul>
@@ -216,6 +263,15 @@ export default function MessageList({
           <Button type="button" variant="ghost" onClick={loadNewer} loading={isLoadingNewer}>
             Load newer messages
           </Button>
+        </div>
+      )}
+
+      {showJumpButton && (
+        <div className={styles.jumpWrapper}>
+          <button type="button" className={styles.jumpButton} onClick={handleJumpToLatest}>
+            <span aria-hidden="true">↓</span>
+            Jump to latest
+          </button>
         </div>
       )}
     </div>

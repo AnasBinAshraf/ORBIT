@@ -241,7 +241,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
         Members{!isLoading && !error && ` — ${members.length} · ${onlineCount} online`}
       </h2>
 
-      {isLoading && <p className={styles.status}>Loading members...</p>}
+      {isLoading && <p className={styles.status}>Loading members…</p>}
 
       {error && (
         <div className={styles.error} role="alert">
@@ -307,7 +307,7 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
                     onClick={() => handleMessage(member)}
                     aria-label={`Message ${getName(member)}`}
                   >
-                    {isMessaging ? '...' : 'Message'}
+                    {isMessaging ? '…' : 'Message'}
                   </button>
                 )}
 

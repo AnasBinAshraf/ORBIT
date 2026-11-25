@@ -70,7 +70,7 @@ export default function ProjectBoard({ scope, projectId, access }: ProjectBoardP
           &larr; All projects
         </Link>
         <p className={styles.status}>
-          {projectsLoading ? 'Loading project...' : 'This project does not exist.'}
+          {projectsLoading ? 'Loading project…' : 'This project does not exist.'}
         </p>
       </section>
     )
@@ -78,6 +78,8 @@ export default function ProjectBoard({ scope, projectId, access }: ProjectBoardP
 
   const archived = project.status === 'archived'
   const canAddTasks = access.canManageTasks && !archived
+  const doneCount = tasks.filter((task) => task.status === 'done').length
+  const donePercent = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0
 
   async function run(action: () => Promise<unknown>) {
     setActionError('')
@@ -174,7 +176,7 @@ export default function ProjectBoard({ scope, projectId, access }: ProjectBoardP
         </p>
       )}
 
-      {isLoading && tasks.length === 0 && <p className={styles.status}>Loading tasks...</p>}
+      {isLoading && tasks.length === 0 && <p className={styles.status}>Loading tasks…</p>}
 
       {error && (
         <div className={styles.errorBox} role="alert">
@@ -183,6 +185,24 @@ export default function ProjectBoard({ scope, projectId, access }: ProjectBoardP
             <Button type="button" variant="ghost" onClick={() => fetchTasks(scope, projectId)}>
               Try again
             </Button>
+          </div>
+        </div>
+      )}
+
+      {tasks.length > 0 && (
+        <div className={styles.progress}>
+          <p className={styles.progressText}>
+            {doneCount} of {tasks.length} done
+          </p>
+          <div
+            className={styles.progressTrack}
+            role="progressbar"
+            aria-label="Tasks done"
+            aria-valuemin={0}
+            aria-valuemax={tasks.length}
+            aria-valuenow={doneCount}
+          >
+            <div className={styles.progressFill} style={{ width: `${donePercent}%` }} />
           </div>
         </div>
       )}

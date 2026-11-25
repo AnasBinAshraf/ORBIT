@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="folds" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="70" y2="0" spreadMethod="repeat">
+      <stop offset="0" stop-color="#2c0711" />
+      <stop offset="0.3" stop-color="#7d1628" />
+      <stop offset="0.5" stop-color="#4c0c1a" />
+      <stop offset="0.8" stop-color="#220610" />
+      <stop offset="1" stop-color="#2c0711" />
+    </linearGradient>
+    <linearGradient id="shadeL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0">
+      <stop offset="0" stop-color="#0c070a" stop-opacity="0.6" />
+      <stop offset="0.55" stop-color="#0c070a" stop-opacity="0" />
+      <stop offset="1" stop-color="#0c070a" stop-opacity="0.55" />
+    </linearGradient>
+    <linearGradient id="shadeR" gradientUnits="userSpaceOnUse" x1="1600" y1="0" x2="1200" y2="0">
+      <stop offset="0" stop-color="#0c070a" stop-opacity="0.6" />
+      <stop offset="0.55" stop-color="#0c070a" stop-opacity="0" />
+      <stop offset="1" stop-color="#0c070a" stop-opacity="0.55" />
+    </linearGradient>
+  </defs>
+
+  <!-- left curtain -->
+  <path d="M0 0 H380 C330 200 400 420 330 600 C290 740 330 850 300 900 H0 Z" fill="url(#folds)" />
+  <path d="M0 0 H380 C330 200 400 420 330 600 C290 740 330 850 300 900 H0 Z" fill="url(#shadeL)" />
+
+  <!-- right curtain -->
+  <path d="M1600 0 H1220 C1270 200 1200 420 1270 600 C1310 740 1270 850 1300 900 H1600 Z" fill="url(#folds)" />
+  <path d="M1600 0 H1220 C1270 200 1200 420 1270 600 C1310 740 1270 850 1300 900 H1600 Z" fill="url(#shadeR)" />
+</svg>

@@ -307,7 +307,7 @@ export default function MessageItem({
                   onClick={saveEdit}
                   disabled={isBusy || !draft.trim() || isTooLong}
                 >
-                  {isBusy ? 'Saving...' : 'Save'}
+                  {isBusy ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </div>
