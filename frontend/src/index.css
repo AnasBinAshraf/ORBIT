@@ -10,14 +10,14 @@ body {
   font-family: var(--font-sans);
   color: var(--color-text);
   background-color: var(--color-bg);
-  /* top layer first: vignette, wine glow, castle scene, base gradient */
+  /* top layer first: vignette, curtains (in front), stage backdrop, base gradient */
   background-image:
     radial-gradient(ellipse at 50% 35%, transparent 35%, rgba(8, 4, 6, 0.7) 100%),
-    radial-gradient(ellipse at 80% 0%, rgba(122, 35, 56, 0.3), transparent 55%),
-    url('/royal-bg.svg'),
+    url('/curtains.svg'),
+    url('/stage-bg.svg'),
     linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
-  background-size: auto, auto, cover, auto;
-  background-position: 0 0, 0 0, center bottom, 0 0;
+  background-size: auto, cover, cover, auto;
+  background-position: 0 0, center top, center top, 0 0;
   background-repeat: no-repeat;
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -52,4 +52,11 @@ select {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-gold-faint) transparent;
+}
+
+/* Fixed backgrounds are unreliable on phones */
+@media (max-width: 700px) {
+  body {
+    background-attachment: scroll;
+  }
 }

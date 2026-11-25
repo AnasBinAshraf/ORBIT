@@ -46,6 +46,88 @@
   width: auto;
 }
 
+/* Date divider: a gold line, the day, a gold line */
+.dateDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.dateDivider::before,
+.dateDivider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-gold-faint);
+}
+
+.dateLabel {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: var(--color-gold);
+  opacity: 0.85;
+}
+
+/* "Jump to latest": a zero-height sticky row at the bottom of the scroll area */
+.jumpWrapper {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.jumpButton {
+  position: absolute;
+  bottom: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--color-gold-bright);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: jumpIn 0.2s ease-out;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.jumpButton:hover {
+  border-color: var(--color-gold);
+  background: var(--color-surface-raised);
+}
+
+.jumpButton:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
+}
+
+@keyframes jumpIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jumpButton {
+    animation: none;
+  }
+}
+
 @media (max-width: 700px) {
   .list {
     padding: var(--space-3) var(--space-4);

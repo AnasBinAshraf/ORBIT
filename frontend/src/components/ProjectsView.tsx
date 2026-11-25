@@ -102,7 +102,7 @@ export default function ProjectsView({ communityId, teamId }: ProjectsViewProps)
         </button>
       </div>
 
-      {isLoading && projects.length === 0 && <p className={styles.status}>Loading projects...</p>}
+      {isLoading && projects.length === 0 && <p className={styles.status}>Loading projects…</p>}
 
       {error && (
         <div className={styles.errorBox} role="alert">

@@ -18,11 +18,12 @@ interface TypingUpdate {
 
 const EXPIRE_MS = 4000
 
+// The animated dots are shown next to this text, so it has no "…" of its own.
 function describe(names: string[]) {
   if (names.length === 0) return ''
-  if (names.length === 1) return `${names[0]} is typing...`
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing...`
-  return 'Several people are typing...'
+  if (names.length === 1) return `${names[0]} is typing`
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing`
+  return 'Several people are typing'
 }
 
 export default function TypingIndicator({ scopeId }: TypingIndicatorProps) {
@@ -70,9 +71,20 @@ export default function TypingIndicator({ scopeId }: TypingIndicatorProps) {
     }
   }, [scopeId])
 
+  const text = describe(Object.values(typers))
+
   return (
     <p className={styles.typing} aria-live="polite">
-      {describe(Object.values(typers))}
+      {text && (
+        <>
+          <span className={styles.dots} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          {text}
+        </>
+      )}
     </p>
   )
 }

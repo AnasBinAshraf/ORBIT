@@ -6,10 +6,6 @@ import VideoStage from './VideoStage'
 // Phones and some browsers cannot capture the screen.
 const canShareScreen = typeof navigator.mediaDevices?.getDisplayMedia === 'function'
 
-function buttonClass(active: boolean) {
-  return active ? `${styles.button} ${styles.active}` : styles.button
-}
-
 export default function VoiceControls() {
   const status = useVoiceStore((s) => s.status)
   const channelName = useVoiceStore((s) => s.activeChannelName)
@@ -43,7 +39,7 @@ export default function VoiceControls() {
                   aria-hidden="true"
                 />
                 {status === 'connecting'
-                  ? `Connecting to ${channelName}...`
+                  ? `Connecting to ${channelName}…`
                   : `Voice connected · ${channelName}`}
               </p>
 
@@ -54,30 +50,46 @@ export default function VoiceControls() {
                   onClick={voiceClient.toggleMute}
                   disabled={status !== 'connected'}
                   aria-pressed={muted}
+                  title={muted ? 'You are muted. Click to unmute.' : 'Mute your microphone'}
                 >
                   {muted ? 'Unmute' : 'Mute'}
                 </button>
                 <button
                   type="button"
-                  className={buttonClass(video === 'camera')}
+                  className={
+                    video === 'camera' ? `${styles.button} ${styles.cameraOn}` : styles.button
+                  }
                   onClick={voiceClient.toggleCamera}
                   disabled={status !== 'connected'}
                   aria-pressed={video === 'camera'}
+                  title={video === 'camera' ? 'Your camera is on. Click to stop.' : 'Turn on your camera'}
                 >
                   {video === 'camera' ? 'Stop camera' : 'Camera'}
                 </button>
                 {canShareScreen && (
                   <button
                     type="button"
-                    className={buttonClass(video === 'screen')}
+                    className={
+                      video === 'screen' ? `${styles.button} ${styles.screenOn}` : styles.button
+                    }
                     onClick={voiceClient.toggleScreenShare}
                     disabled={status !== 'connected'}
                     aria-pressed={video === 'screen'}
+                    title={
+                      video === 'screen'
+                        ? 'You are sharing your screen. Click to stop.'
+                        : 'Share your screen'
+                    }
                   >
                     {video === 'screen' ? 'Stop sharing' : 'Share screen'}
                   </button>
                 )}
-                <button type="button" className={styles.leave} onClick={voiceClient.leave}>
+                <button
+                  type="button"
+                  className={styles.leave}
+                  onClick={voiceClient.leave}
+                  title="Leave the voice channel"
+                >
                   Leave
                 </button>
               </div>

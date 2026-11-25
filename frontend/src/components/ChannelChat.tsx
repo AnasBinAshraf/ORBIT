@@ -91,34 +91,36 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
 
       <TypingIndicator scopeId={channelId} />
       <SelectionBar scope={scope} isStaff={isStaff} canManagePolls={mayManagePolls} />
-      {pollFor === channelId && (
-        <CreatePollForm scope={scope} onClose={() => setPollFor(null)} />
+      {(pollFor === channelId || scheduleFor === channelId) && (
+        <div className={styles.formDock}>
+          {pollFor === channelId && <CreatePollForm scope={scope} onClose={() => setPollFor(null)} />}
+
+          {scheduleFor === channelId && (
+            <CreateScheduleForm scope={scope} onClose={() => setScheduleFor(null)} />
+          )}
+        </div>
       )}
 
-            {scheduleFor === channelId && (
-        <CreateScheduleForm scope={scope} onClose={() => setScheduleFor(null)} />
-      )}
-      
       <MessageComposer
         scope={scope}
         placeholder={`Message #${channelName}`}
         communityId={communityId}
-                  onCreatePoll={
-            mayManagePolls
-              ? () => {
-                  setScheduleFor(null)
-                  setPollFor(channelId)
-                }
-              : undefined
-          }
-          onCreateSchedule={
-            mayManagePolls
-              ? () => {
-                  setPollFor(null)
-                  setScheduleFor(channelId)
-                }
-              : undefined
-          }
+        onCreatePoll={
+          mayManagePolls
+            ? () => {
+                setScheduleFor(null)
+                setPollFor(channelId)
+              }
+            : undefined
+        }
+        onCreateSchedule={
+          mayManagePolls
+            ? () => {
+                setPollFor(null)
+                setScheduleFor(channelId)
+              }
+            : undefined
+        }
         typing={typing}
       />
     </section>

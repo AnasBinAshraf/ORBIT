@@ -81,7 +81,7 @@ export default function BannedList({ communityId, refreshKey }: BannedListProps)
             </p>
           )}
 
-          {isLoading && <p className={styles.status}>Loading bans...</p>}
+          {isLoading && <p className={styles.status}>Loading bans…</p>}
 
           {!isLoading && !error && bans.length === 0 && (
             <p className={styles.status}>Nobody is banned.</p>

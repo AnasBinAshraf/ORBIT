@@ -61,7 +61,7 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
     if (teamsReady && !team) navigate(`/communities/${communityId}`, { replace: true })
   }, [teamsReady, team, communityId, navigate])
 
-  if (!team) return <p className={styles.status}>Loading team...</p>
+  if (!team) return <p className={styles.status}>Loading team…</p>
 
   const isStaff = canManageTeams(communityRole)
   const canEdit = canEditTeam(communityRole, team.myRole)
@@ -124,7 +124,7 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
   }
 
   async function handleLeave() {
-     const confirmed = await confirmAction({
+    const confirmed = await confirmAction({
       title: 'Leave team',
       message: `Leave ${team?.name}? A leader can add you back.`,
       confirmLabel: 'Leave',
@@ -258,7 +258,7 @@ export default function TeamView({ communityId, teamId }: TeamViewProps) {
           </div>
         )}
 
-        {!members && !error && <p className={styles.status}>Loading members...</p>}
+        {!members && !error && <p className={styles.status}>Loading members…</p>}
 
         {members && (
           <ul className={styles.list}>

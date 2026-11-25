@@ -22,8 +22,10 @@
 .legend {
   margin-bottom: var(--space-2);
   padding: 0;
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  color: var(--color-gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .typeOption {
@@ -34,6 +36,39 @@
   cursor: pointer;
 }
 
+/* gold radio buttons */
+.typeOption input {
+  position: relative;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--color-gold);
+  border-radius: 50%;
+  background: rgba(52, 24, 36, 0.8);
+  cursor: pointer;
+  appearance: none;
+}
+
+.typeOption input::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--color-gold-bright);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+
+.typeOption input:checked::after {
+  transform: scale(1);
+}
+
+.typeOption input:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -41,16 +76,38 @@
 }
 
 .label {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  color: var(--color-gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .select {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: rgba(18, 10, 15, 0.7)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23e8c872' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right var(--space-3) center / 12px;
   color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
+  appearance: none;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--color-gold-bright);
+  box-shadow: 0 0 0 3px rgba(232, 200, 114, 0.2);
+}
+
+.select option {
+  background: #1c0b13;
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typeOption input::after {
+    transition: none;
+  }
 }

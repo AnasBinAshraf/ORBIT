@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import CreateCommunityForm from '../components/CreateCommunityForm'
 import JoinCommunityForm from '../components/JoinCommunityForm'
 import MessageRequests from '../components/MessageRequests'
+import OrbitLogo from '../components/OrbitLogo'
 import UserSearch from '../components/UserSearch'
 import { useAuthStore } from '../store/auth.store'
 import { useCommunityStore } from '../store/community.store'
@@ -14,6 +15,39 @@ import NotificationBell from '../components/NotificationBell'
 import Avatar from '../components/Avatar'
 
 type FormMode = 'create' | 'join' | null
+
+function FleurIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 1C9 5 9 10 12 14c3-4 3-9 0-13Z" />
+      <path d="M3 8c-2 4 1 8 6 7-2-2-4-4-6-7Z" />
+      <path d="M21 8c2 4-1 8-6 7 2-2 4-4 6-7Z" />
+      <rect x="6" y="16" width="12" height="2" rx="1" />
+      <path d="M12 18v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function PlusCircleIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 7v10M7 12h10" />
+    </svg>
+  )
+}
+
+function unreadLabel(count: number) {
+  return `${count} unread ${count === 1 ? 'message' : 'messages'}`
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -53,34 +87,28 @@ export default function Dashboard() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.welcome}>
-          <p className={styles.brand}>ORBIT</p>
+          <div className={styles.logo}>
+            <OrbitLogo size="md" crown />
+          </div>
           <p className={styles.greeting}>Welcome back,</p>
           <h1 className={styles.name}>{user?.displayName}</h1>
+          <span className={styles.nameRule} aria-hidden="true" />
         </div>
         <div className={styles.headerTools}>
-          <Link to={`/users/${user?._id}`} className={styles.profileLink} aria-label="Your profile">
-            <Avatar name={user?.displayName ?? ''} src={user?.avatar} size="md" />
-          </Link>
-          <Link to="/settings" className={styles.settingsLink}>
-            <svg
-              className={styles.settingsIcon}
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          <div className={styles.toolPill}>
+            <Link
+              to={`/users/${user?._id}`}
+              className={styles.profileLink}
+              aria-label="Your profile"
             >
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-            </svg>
-            Settings
-          </Link>
-          <NotificationBell />
-          <div className={styles.headerAction}>
+              <Avatar name={user?.displayName ?? ''} src={user?.avatar} size="md" />
+            </Link>
+            <Link to="/settings" className={styles.settingsLink}>
+              Settings
+            </Link>
+            <NotificationBell />
+          </div>
+          <div className={styles.logoutAction}>
             <Button type="button" variant="ghost" onClick={handleLogout}>
               Log out
             </Button>
@@ -90,17 +118,28 @@ export default function Dashboard() {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Your communities</h2>
+          <h2 className={styles.sectionTitle}>
+            <FleurIcon className={styles.titleIcon} />
+            Your communities
+            <FleurIcon className={styles.titleIcon} />
+          </h2>
           {mode === null && (
             <div className={styles.sectionActions}>
-              <div className={styles.sectionAction}>
+              <div className={styles.joinAction}>
                 <Button type="button" variant="ghost" onClick={() => setMode('join')}>
-                  Join
+                  <span className={styles.btnContent}>
+                    <FleurIcon className={styles.btnIcon} />
+                    Join
+                    <FleurIcon className={styles.btnIcon} />
+                  </span>
                 </Button>
               </div>
-              <div className={styles.sectionAction}>
+              <div className={styles.plaque}>
                 <Button type="button" onClick={() => setMode('create')}>
-                  + New community
+                  <span className={styles.plaqueContent}>
+                    <PlusCircleIcon className={styles.plaqueIcon} />
+                    New community
+                  </span>
                 </Button>
               </div>
             </div>
@@ -111,7 +150,7 @@ export default function Dashboard() {
         {mode === 'join' && <JoinCommunityForm onClose={closeForm} />}
 
         {isLoading && communities.length === 0 && (
-          <p className={styles.status}>Loading your communities...</p>
+          <p className={styles.status}>Loading your communities…</p>
         )}
 
         {error && (
@@ -133,19 +172,17 @@ export default function Dashboard() {
           {communities.map((community) => (
             <li key={community._id} className={styles.card}>
               <Link to={`/communities/${community._id}`} className={styles.cardLink}>
-                <div className={styles.cardTop}>
-                  <div className={styles.cardTitle}>
-                    <Avatar name={community.name} src={community.icon} size="md" />
-                    <h3 className={styles.cardName}>{community.name}</h3>
-                  </div>
-                  <div className={styles.cardMeta}>
-                    <UnreadBadge count={community.unreadCount} />
-                    <span className={styles.role}>{community.role}</span>
-                  </div>
-                </div>
+                <span className={styles.cardBadge}>
+                  <UnreadBadge count={community.unreadCount} />
+                </span>
+                <span className={styles.cardAvatar}>
+                  <Avatar name={community.name} src={community.icon} size="lg" />
+                </span>
+                <h3 className={styles.cardName}>{community.name}</h3>
                 {community.description && (
                   <p className={styles.cardDescription}>{community.description}</p>
                 )}
+                <span className={styles.roleRibbon}>{community.role}</span>
               </Link>
             </li>
           ))}
@@ -156,13 +193,17 @@ export default function Dashboard() {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <h2 className={`${styles.sectionTitle} ${styles.sectionLabel}`}>Direct messages</h2>
+          <h2 className={styles.sectionTitle}>
+            <FleurIcon className={styles.titleIcon} />
+            Direct messages
+            <FleurIcon className={styles.titleIcon} />
+          </h2>
         </div>
 
         <UserSearch />
 
         {conversationsLoading && conversations.length === 0 && (
-          <p className={styles.status}>Loading your conversations...</p>
+          <p className={styles.status}>Loading your conversations…</p>
         )}
 
         {conversationsError && (
@@ -205,7 +246,7 @@ export default function Dashboard() {
                     {conversation.unreadCount > 0 && (
                       <span
                         className={styles.unread}
-                        aria-label={`${conversation.unreadCount} unread messages`}
+                        aria-label={unreadLabel(conversation.unreadCount)}
                       >
                         {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
                       </span>

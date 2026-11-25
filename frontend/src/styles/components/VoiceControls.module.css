@@ -5,12 +5,16 @@
   z-index: 30;
   display: grid;
   gap: var(--space-2);
+  box-sizing: border-box;
   width: 236px;
+  max-width: calc(100vw - var(--space-6));
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  background: linear-gradient(180deg, #3a0c1b, #1c0b13);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .status {
@@ -38,26 +42,39 @@
   background: var(--color-text-muted);
 }
 
+/* two columns, so the buttons stay inside the box */
 .actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .button,
 .leave {
-  flex: 1;
+  min-width: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   font: inherit;
   font-size: 0.8125rem;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.button:hover {
-  border-color: var(--color-accent);
+.button:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-gold-bright);
+}
+
+.button:focus-visible,
+.leave:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
 }
 
 .button:disabled {
@@ -65,15 +82,41 @@
   cursor: default;
 }
 
-.muted,
+/* muted: red, filled */
+.muted {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 20%, transparent);
+  color: var(--color-danger);
+}
+
+.muted:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* camera on: gold, filled */
+.cameraOn {
+  border-color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 20%, transparent);
+  color: var(--color-gold-bright);
+}
+
+/* screen sharing: burgundy, filled */
+.screenOn {
+  border-color: var(--color-gold);
+  background: var(--color-accent);
+  color: var(--color-gold-bright);
+}
+
 .leave {
+  grid-column: 1 / -1;
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
 .leave:hover {
   background: var(--color-danger);
-  color: #fff;
+  color: #1a0b10;
 }
 
 .error {
@@ -99,9 +142,4 @@
     right: var(--space-3);
     width: auto;
   }
-}
-.active {
-  background: #1d7a4d;
-  border-color: #1d7a4d;
-  color: #fff;
 }

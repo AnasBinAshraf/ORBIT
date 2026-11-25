@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { MouseEvent } from 'react'
 import { Link, useMatch, useNavigate, useParams } from 'react-router-dom'
 import ActivityLog from '../components/ActivityLog'
 import Button from '../components/Button'
@@ -25,6 +26,25 @@ import { useVoiceStore } from '../store/voice.store'
 import { useTeamRealtime } from '../hooks/useTeamRealtime'
 import TeamSections from '../components/TeamSections'
 import TeamView from '../components/TeamView'
+
+type Drawer = 'channels' | 'members' | null
+type Panel = 'channels' | 'members'
+
+// Wide screens: which side panels the user has slid out of the way (remembered between visits)
+const PANELS_KEY = 'orbit.community.hiddenPanels'
+
+function loadHiddenPanels(): Record<Panel, boolean> {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PANELS_KEY) ?? '{}') as Partial<
+      Record<Panel, boolean>
+    >
+
+    return { channels: saved.channels === true, members: saved.members === true }
+  } catch {
+    // Storage can be blocked or hold something unreadable: start with both panels open
+    return { channels: false, members: false }
+  }
+}
 
 export default function CommunityPage() {
   const navigate = useNavigate()
@@ -57,6 +77,10 @@ export default function CommunityPage() {
   const [actionError, setActionError] = useState('')
   const [leaveError, setLeaveError] = useState('')
   const [deleteError, setDeleteError] = useState('')
+  // Narrow windows (1100px and below): which slide-in panel is open.
+  const [drawer, setDrawer] = useState<Drawer>(null)
+  // Wide windows: which docked panels are slid out of the way.
+  const [hidden, setHidden] = useState(loadHiddenPanels)
 
   const community = communities.find((c) => c._id === communityId)
   const canManage = community?.role === 'owner' || community?.role === 'admin'
@@ -96,6 +120,39 @@ export default function CommunityPage() {
     navigate,
   ])
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PANELS_KEY, JSON.stringify(hidden))
+    } catch {
+      // Not remembering the choice is fine
+    }
+  }, [hidden])
+
+  // Escape closes an open drawer.
+  useEffect(() => {
+    if (!drawer) return
+
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setDrawer(null)
+    }
+
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [drawer])
+
+  function toggleDrawer(which: Panel) {
+    setDrawer((current) => (current === which ? null : which))
+  }
+
+  function togglePanel(which: Panel) {
+    setHidden((current) => ({ ...current, [which]: !current[which] }))
+  }
+
+  // Tapping any link inside a drawer (a channel, Activity, a profile…) closes it.
+  function closeOnLink(event: MouseEvent<HTMLElement>) {
+    if ((event.target as HTMLElement).closest('a')) setDrawer(null)
+  }
+
   function handleRetry() {
     if (communityId) fetchChannels(communityId)
   }
@@ -108,7 +165,8 @@ export default function CommunityPage() {
 
   async function handleDelete(channel: Channel) {
     if (!communityId) return
-     const confirmed = await confirmAction({
+
+    const confirmed = await confirmAction({
       title: 'Delete channel',
       message: `Delete #${channel.name}? This cannot be undone.`,
       confirmLabel: 'Delete',
@@ -127,7 +185,8 @@ export default function CommunityPage() {
 
   async function handleLeave() {
     if (!communityId || !community) return
-     const confirmed = await confirmAction({
+
+    const confirmed = await confirmAction({
       title: 'Leave community',
       message: `Leave ${community.name}? You can rejoin with an invite code.`,
       confirmLabel: 'Leave',
@@ -165,19 +224,96 @@ export default function CommunityPage() {
     }
   }
 
+  const layoutClass = [
+    styles.layout,
+    hidden.channels ? styles.layoutLeftHidden : '',
+    hidden.members ? styles.layoutRightHidden : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className={styles.layout}>
-      <aside className={styles.sidebar}>
-        <Link to="/dashboard" className={styles.back}>
-          ← All communities
+    <div className={layoutClass}>
+      {/* Narrow windows only: hidden on wide screens by CSS */}
+      <header className={styles.topbar}>
+        <Link to="/dashboard" className={styles.topbarBack} aria-label="All communities">
+          ←
         </Link>
+        <span className={styles.topbarName}>{community?.name ?? 'Loading…'}</span>
+        <button
+          type="button"
+          className={styles.topbarButton}
+          onClick={() => toggleDrawer('channels')}
+          aria-expanded={drawer === 'channels'}
+          aria-controls="community-sidebar"
+        >
+          Channels
+        </button>
+        <button
+          type="button"
+          className={styles.topbarButton}
+          onClick={() => toggleDrawer('members')}
+          aria-expanded={drawer === 'members'}
+          aria-controls="community-members"
+        >
+          Members
+        </button>
+      </header>
+
+      {drawer && (
+        <button
+          type="button"
+          className={styles.backdrop}
+          onClick={() => setDrawer(null)}
+          aria-label="Close menu"
+        />
+      )}
+
+      {hidden.channels && (
+        <button
+          type="button"
+          className={`${styles.rail} ${styles.railLeft}`}
+          onClick={() => togglePanel('channels')}
+          aria-label="Show channels"
+          aria-controls="community-sidebar"
+          aria-expanded="false"
+        >
+          <span className={styles.railChevron} aria-hidden="true">
+            ›
+          </span>
+          <span className={styles.railLabel}>Channels</span>
+        </button>
+      )}
+
+      <aside
+        id="community-sidebar"
+        className={
+          drawer === 'channels' ? `${styles.sidebar} ${styles.drawerOpen}` : styles.sidebar
+        }
+        onClick={closeOnLink}
+      >
+        <div className={styles.sidebarTop}>
+          <Link to="/dashboard" className={styles.back}>
+            ← All communities
+          </Link>
+          <button
+            type="button"
+            className={styles.collapseButton}
+            onClick={() => togglePanel('channels')}
+            aria-label="Hide channels"
+            aria-controls="community-sidebar"
+            aria-expanded="true"
+          >
+            ‹
+          </button>
+        </div>
         {community && communityId ? (
           <Link to={`/communities/${communityId}/profile`} className={styles.communityHeader}>
             <Avatar name={community.name} src={community.icon} size="md" />
             <h1 className={styles.communityName}>{community.name}</h1>
           </Link>
         ) : (
-          <h1 className={styles.communityName}>Loading...</h1>
+          <h1 className={styles.communityName}>Loading…</h1>
         )}
 
         <div className={styles.sectionHeader}>
@@ -198,7 +334,7 @@ export default function CommunityPage() {
           <CreateChannelForm communityId={communityId} onClose={() => setShowForm(false)} />
         )}
 
-        {isLoading && <p className={styles.status}>Loading channels...</p>}
+        {isLoading && <p className={styles.status}>Loading channels…</p>}
 
         {error && (
           <div className={styles.error} role="alert">
@@ -399,7 +535,7 @@ export default function CommunityPage() {
       <main className={styles.main}>
         {communityId && isActivityView ? (
           <ActivityLog key={communityId} communityId={communityId} />
-            ) : communityId && teamId && isTeamProjects ? (
+        ) : communityId && teamId && isTeamProjects ? (
           <ProjectsView key={`${communityId}:${teamId}`} communityId={communityId} teamId={teamId} />
         ) : communityId && teamId ? (
           <TeamView key={teamId} communityId={communityId} teamId={teamId} />
@@ -415,16 +551,54 @@ export default function CommunityPage() {
             channelName={activeChannel.name}
           />
         ) : (
-          <p className={styles.placeholder}>Loading...</p>
+          <p className={styles.placeholder}>Loading…</p>
         )}
       </main>
 
       {communityId && (
-        <MembersPanel
-          key={communityId}
-          communityId={communityId}
-          role={community?.role ?? 'member'}
-        />
+        <>
+          <div
+            id="community-members"
+            className={
+              drawer === 'members'
+                ? `${styles.membersDrawer} ${styles.drawerOpen}`
+                : styles.membersDrawer
+            }
+            onClick={closeOnLink}
+          >
+            <button
+              type="button"
+              className={`${styles.collapseButton} ${styles.collapseRight}`}
+              onClick={() => togglePanel('members')}
+              aria-label="Hide members"
+              aria-controls="community-members"
+              aria-expanded="true"
+            >
+              ›
+            </button>
+            <MembersPanel
+              key={communityId}
+              communityId={communityId}
+              role={community?.role ?? 'member'}
+            />
+          </div>
+
+          {hidden.members && (
+            <button
+              type="button"
+              className={`${styles.rail} ${styles.railRight}`}
+              onClick={() => togglePanel('members')}
+              aria-label="Show members"
+              aria-controls="community-members"
+              aria-expanded="false"
+            >
+              <span className={styles.railChevron} aria-hidden="true">
+                ‹
+              </span>
+              <span className={styles.railLabel}>Members</span>
+            </button>
+          )}
+        </>
       )}
     </div>
   )

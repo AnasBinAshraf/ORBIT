@@ -4,8 +4,10 @@
   justify-content: center;
   min-height: 100vh;
   font-family: var(--font-display);
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+  color: var(--color-gold);
+  text-shadow: var(--glow-gold-text);
   opacity: 0;
   animation: reveal 0.2s ease 0.2s forwards;
 }
