@@ -1,3 +1,5 @@
+/* The logo has fine lines and stars around the letters, so the box is wider than the
+   letters themselves. Widths are chosen so the letters keep about the same size. */
 .logo {
   display: block;
   max-width: 100%;
@@ -6,13 +8,124 @@
 }
 
 .sm {
-  width: 9rem;
+  width: 11rem;
 }
 
 .md {
-  width: 15rem;
+  width: 18rem;
 }
 
 .lg {
-  width: 24rem;
+  width: 30rem;
+}
+
+/* stars twinkle slowly */
+.twinkle,
+.twinkleLate {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+.twinkleLate {
+  animation-delay: 1.4s;
+}
+
+/* ---------- Draw-in (front page only) ---------- */
+
+/* the ring draws itself */
+.draw {
+  stroke-dasharray: 1 1;
+  animation: draw 1.3s cubic-bezier(0.5, 0, 0.2, 1) 0.3s both;
+}
+
+/* a bright star leads the drawing, then fades out */
+.pen {
+  opacity: 0;
+  stroke-dasharray: 0.004 2;
+  animation: pen 1.3s cubic-bezier(0.5, 0, 0.2, 1) 0.3s both;
+}
+
+.letter {
+  animation: letterIn 0.7s ease both;
+}
+
+.lateFade {
+  animation: fadeIn 0.9s ease 1.9s both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pen {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+
+  6% {
+    opacity: 1;
+  }
+
+  94% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes letterIn {
+  from {
+    fill-opacity: 0;
+    stroke-opacity: 0;
+  }
+
+  to {
+    fill-opacity: 1;
+    stroke-opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle,
+  .twinkleLate,
+  .draw,
+  .pen,
+  .letter,
+  .lateFade {
+    animation: none;
+  }
 }

@@ -5,6 +5,7 @@ import { useCommunityStore } from '../store/community.store'
 import { getApiError } from '../utils/getApiError'
 import { canEditCommunity } from '../utils/permissions'
 import Avatar from './Avatar'
+import AvatarFrame from './AvatarFrame'
 import Button from './Button'
 import CommunityEditor from './CommunityEditor'
 import type { CommunityProfileInfo } from '../types/community'
@@ -49,7 +50,7 @@ export default function CommunityProfile({ communityId }: CommunityProfileProps)
   }, [communityId, attempt])
 
   if (!community) {
-    return <p className={styles.status}>Loading...</p>
+    return <p className={styles.status}>Loading…</p>
   }
 
   const canEdit = canEditCommunity(community.role)
@@ -64,7 +65,9 @@ export default function CommunityProfile({ communityId }: CommunityProfileProps)
         <CommunityEditor community={community} onClose={() => setIsEditing(false)} />
       ) : (
         <section className={styles.card}>
-          <Avatar name={community.name} src={community.icon} size="xl" />
+          <AvatarFrame>
+            <Avatar name={community.name} src={community.icon} size="xl" />
+          </AvatarFrame>
           <h1 className={styles.name}>{community.name}</h1>
 
           {community.description ? (

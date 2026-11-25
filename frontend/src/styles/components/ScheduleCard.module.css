@@ -1,13 +1,42 @@
 .card {
+  position: relative;
   max-width: 560px;
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-gold-soft);
-  border-radius: var(--radius-lg);
-  outline: 1px solid var(--color-gold-faint);
-  outline-offset: -5px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  /* stone frame: grey gradient border, gold line just inside it */
+  border: 8px solid transparent;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(145deg, #8f8a7d, #5e5a52 40%, #a29d90 70%, #4f4b44) border-box;
+  box-shadow:
+    inset 0 0 0 1px var(--color-gold-deep),
+    var(--shadow-card);
+}
+
+/* gold corner brackets */
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-gold);
+  pointer-events: none;
+}
+
+.card::before {
+  top: -8px;
+  left: -8px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.card::after {
+  right: -8px;
+  bottom: -8px;
+  border-top: none;
+  border-left: none;
 }
 
 .title {
@@ -36,7 +65,7 @@
 .scroller {
   max-height: 360px;
   overflow: auto;
-  border: 1px solid var(--color-gold-faint);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-md);
 }
 
@@ -69,7 +98,7 @@
 .cell {
   height: 22px;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-faint);
   border-radius: 4px;
   background: var(--color-bg);
   color: var(--color-text);

@@ -1,20 +1,36 @@
 .panel {
-  padding: var(--space-6) var(--space-4);
-  border-left: 1px solid var(--color-gold-soft);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3);
+  border: 14px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 14px stretch;
   background: var(--color-panel);
   backdrop-filter: blur(6px);
 }
 
+/* Heading: gold diamond, spaced uppercase text, fading hairline */
 .heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 var(--space-4);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-gold-faint);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--color-gold-soft), transparent) 1;
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--color-gold);
+}
+
+.heading::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .status {
@@ -38,8 +54,10 @@
   margin: 0;
 }
 
+/* One column that can never grow wider than the panel */
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -47,46 +65,31 @@
 }
 
 .member {
+  min-width: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .member:hover {
+  border-color: var(--color-gold-faint);
   background: var(--color-gold-faint);
 }
 
+/* Avatar and name on the first line; tag and buttons wrap to a second line */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-}
-
-.avatar,
-.avatarFallback {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
-.avatar {
-  object-fit: cover;
-}
-
-.avatarFallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-accent);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
 }
 
 .info {
   display: flex;
-  flex: 1;
+  flex: 1 1 8rem;
   flex-direction: column;
   min-width: 0;
 }
@@ -109,16 +112,17 @@
 /* Role pill (Owner / Admin / Mod) */
 .badge {
   padding: 2px var(--space-2);
-  border: 1px solid var(--color-gold-soft);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
+  background: linear-gradient(180deg, var(--color-accent-soft), transparent);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--color-gold);
+  letter-spacing: 0.04em;
+  color: var(--color-gold-bright);
 }
 
 .menuButton {
+  margin-left: auto;
   border: none;
   background: none;
   color: var(--color-text-muted);
@@ -189,11 +193,20 @@
   color: var(--color-danger);
 }
 
+/* Gold ring around each avatar, with the presence dot on top */
 .avatarWrap {
   position: relative;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--color-gold-deep);
+  border-radius: 50%;
+}
+
+.avatarWrap > * {
+  width: 100%;
+  height: 100%;
 }
 
 .dot {
@@ -261,7 +274,9 @@ a.name:hover {
 
 @media (max-width: 700px) {
   .panel {
-    border-left: none;
+    padding: var(--space-6) var(--space-4);
+    border: none;
+    border-image: none;
     border-top: 1px solid var(--color-gold-soft);
   }
 }

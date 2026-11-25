@@ -1,14 +1,43 @@
 .layout {
   display: grid;
-  grid-template-columns: 270px 1fr 250px;
+  grid-template-columns: 270px minmax(0, 1fr) 250px;
+  gap: var(--space-2);
+  box-sizing: border-box;
   min-height: 100vh;
+  padding: var(--space-2);
+}
+
+/* Narrow-window pieces (top bar and backdrop): hidden on wide screens, switched on in the
+   narrow media query at the bottom */
+.topbar,
+.backdrop {
+  display: none;
+}
+
+/* Wide-screen pieces (slide-out buttons and rails): hidden by default, switched on in the
+   wide media query below */
+.collapseButton,
+.rail {
+  display: none;
+}
+
+.membersDrawer {
+  display: contents;
+}
+
+.sidebarTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 /* ---------- Sidebar ---------- */
 
 .sidebar {
-  padding: var(--space-6) var(--space-4) 6rem;
-  border-right: 1px solid var(--color-gold-soft);
+  padding: var(--space-4) var(--space-3) 6rem;
+  border: 14px solid transparent;
+  border-image: url('/ornaments/frame.svg') 48 / 14px stretch;
   background: var(--color-panel);
   backdrop-filter: blur(6px);
 }
@@ -24,17 +53,42 @@
   color: var(--color-gold);
 }
 
+/* Centered community name with a flourish line under it */
 .communityHeader {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: var(--space-4) 0 var(--space-6);
-  padding-bottom: var(--space-4);
+  padding-bottom: var(--space-5, var(--space-4));
   color: inherit;
+  text-align: center;
   text-decoration: none;
-  /* gold hairline fading out under the community name */
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, var(--color-gold-soft), transparent) 1;
+}
+
+.communityHeader::before,
+.communityHeader::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 1px;
+}
+
+.communityHeader::before {
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+}
+
+.communityHeader::after {
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3px;
+  bottom: -3px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .communityHeader:hover {
@@ -43,12 +97,13 @@
 
 .communityName {
   margin: var(--space-4) 0 var(--space-6);
-  font-family: var(--font-royal);
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  color: var(--color-text);
+  font-family: var(--font-blackletter);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  color: var(--color-gold-bright);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 
 .communityHeader .communityName {
@@ -137,7 +192,8 @@
   color: var(--color-text);
   transition:
     background 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .channel:hover {
@@ -145,8 +201,9 @@
 }
 
 .activeChannel {
-  border-color: var(--color-gold-soft);
+  border-color: var(--color-gold);
   background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-gold-soft);
 }
 
 .channelLink {
@@ -189,7 +246,7 @@
 }
 
 .iconButton:hover {
-  color: var(--color-text);
+  color: var(--color-gold-bright);
 }
 
 .deleteButton {
@@ -238,7 +295,7 @@
 }
 
 .navLinkActive {
-  border-color: var(--color-gold-soft);
+  border-color: var(--color-gold);
   background: var(--color-accent-soft);
   color: var(--color-text);
 }
@@ -295,19 +352,19 @@
 }
 
 .speaking .voiceDot {
-  background: var(--color-success);
+  background: var(--color-gold-bright);
 }
 
 .level1 .voiceDot {
-  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
+  box-shadow: 0 0 0 2px rgba(246, 221, 154, 0.25);
 }
 
 .level2 .voiceDot {
-  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.45);
+  box-shadow: 0 0 0 3px rgba(246, 221, 154, 0.45);
 }
 
 .level3 .voiceDot {
-  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.7);
+  box-shadow: 0 0 0 4px rgba(246, 221, 154, 0.7);
 }
 
 .srOnly {
@@ -349,7 +406,8 @@
   gap: var(--space-4);
   margin-top: var(--space-8);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-gold-faint);
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--color-gold-soft), transparent) 1;
 }
 
 .note {
@@ -386,6 +444,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--color-gold-faint);
 }
 
 .placeholder {
@@ -393,21 +455,301 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- Small screens ---------- */
+/* ---------- Wide screens: docked panels that slide out of the way ---------- */
 
-@media (max-width: 700px) {
+@media (min-width: 1101px) {
   .layout {
-    grid-template-columns: 1fr;
+    align-items: start;
+    transition: grid-template-columns 0.2s ease;
   }
 
-  .sidebar {
-    border-right: none;
-    border-bottom: 1px solid var(--color-gold-soft);
+  /* A hidden panel leaves a slim rail behind with a button to bring it back */
+  .layoutLeftHidden {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 250px;
+  }
+
+  .layoutRightHidden {
+    grid-template-columns: 270px minmax(0, 1fr) 2.25rem;
+  }
+
+  .layoutLeftHidden.layoutRightHidden {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  }
+
+  .sidebar,
+  .railLeft {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .main {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+  }
+
+  .membersDrawer,
+  .railRight {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  /* Both panels are exactly as tall as the window and scroll on their own, so a long list
+     of channels or members can never stretch the page and leave gaps around the chat */
+  .sidebar {
+    position: sticky;
+    top: var(--space-2);
+    box-sizing: border-box;
+    height: calc(100vh - 2 * var(--space-2));
+    height: calc(100dvh - 2 * var(--space-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .membersDrawer {
+    position: sticky;
+    top: var(--space-2);
     display: flex;
     flex-direction: column;
     min-width: 0;
+    height: calc(100vh - 2 * var(--space-2));
+    height: calc(100dvh - 2 * var(--space-2));
+  }
+
+  .membersDrawer > aside {
+    flex: 1;
+    box-sizing: border-box;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* room for the hide button next to the Members heading */
+  .membersDrawer > aside > h2 {
+    padding-right: 2.25rem;
+  }
+
+  .layoutLeftHidden .sidebar,
+  .layoutRightHidden .membersDrawer {
+    display: none;
+  }
+
+  .collapseButton {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--color-gold-soft);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-gold);
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .collapseButton:hover {
+    border-color: var(--color-gold);
+    background: var(--color-gold-faint);
+  }
+
+  .collapseRight {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 2;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border: 1px solid var(--color-gold-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-panel);
+    color: var(--color-gold);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .rail:hover {
+    border-color: var(--color-gold);
+    background: var(--color-accent-soft);
+  }
+
+  .railChevron {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .railLabel {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+  }
+}
+
+/* ---------- Narrow windows: top bar and slide-in panels ---------- */
+
+/* Below 1100px the two side panels would squeeze the chat, so they become slide-in drawers
+   (the same layout phones use). */
+@media (max-width: 1100px) {
+  /* Top bar on top, the page below it fills the rest of the screen */
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-gold-soft);
+    background: var(--color-panel-light);
+    backdrop-filter: blur(6px);
+  }
+
+  .topbarBack {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--color-gold);
+    font-size: 1.25rem;
+    text-decoration: none;
+  }
+
+  .topbarName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-blackletter);
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: var(--color-gold-bright);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbarButton {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-gold-soft);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-gold);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .topbarButton[aria-expanded='true'] {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: rgba(10, 5, 8, 0.65);
+    cursor: default;
+  }
+
+  /* Sidebar and members panel become slide-in drawers */
+  .sidebar,
+  .membersDrawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(85vw, 320px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .sidebar {
+    left: 0;
+    padding: var(--space-6) var(--space-4) 6rem;
+    border: none;
+    border-image: none;
+    border-right: 1px solid var(--color-gold-soft);
+    background:
+      linear-gradient(var(--color-panel), var(--color-panel)),
+      var(--color-bg);
+    transform: translateX(-100%);
+  }
+
+  .membersDrawer {
+    right: 0;
+    display: block;
+    border-left: 1px solid var(--color-gold-soft);
+    background:
+      linear-gradient(var(--color-panel), var(--color-panel)),
+      var(--color-bg);
+    transform: translateX(100%);
+  }
+
+  .membersDrawer > aside {
+    border: none;
+    border-image: none;
+  }
+
+  .drawerOpen {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+
+  .main {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .membersDrawer {
+    transition: none;
   }
 }

@@ -47,7 +47,7 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
   )
 
   let label = 'Delete for everyone'
-  if (pending === 'everyone') label = 'Deleting...'
+  if (pending === 'everyone') label = 'Deleting…'
   else if (deletable.length !== selected.length) {
     label = `Delete for everyone (${deletable.length} of ${selected.length})`
   }
@@ -138,7 +138,7 @@ function ActiveSelectionBar({ scope, isStaff, canManagePolls = false }: Selectio
           onClick={handleHide}
           disabled={isBusy || selected.length === 0}
         >
-          {pending === 'me' ? 'Deleting...' : 'Delete for me'}
+          {pending === 'me' ? 'Deleting…' : 'Delete for me'}
         </button>
         <button
           type="button"

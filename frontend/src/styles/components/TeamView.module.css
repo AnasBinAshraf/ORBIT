@@ -6,15 +6,23 @@
   overflow-y: auto;
 }
 
+/* team name in blackletter, with a fading gold line under the header */
 .header {
   margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--color-gold), transparent) 1;
 }
 
 .title {
   margin: 0 0 var(--space-2);
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--font-blackletter);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--color-gold-bright);
+  text-shadow: var(--glow-gold-text);
+  overflow-wrap: anywhere;
 }
 
 .description {
@@ -32,6 +40,12 @@
   font-size: 0.8125rem;
 }
 
+.meta > button {
+  width: auto;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.75rem;
+}
+
 .note {
   margin: var(--space-3) 0 0;
   color: var(--color-text-muted);
@@ -42,13 +56,34 @@
   margin-bottom: var(--space-6);
 }
 
+/* gold diamond, spaced uppercase text, fading hairline */
 .sectionLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 var(--space-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-gold);
+}
+
+.sectionLabel::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
+}
+
+.sectionLabel::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-gold-soft), transparent);
 }
 
 .status {
@@ -80,35 +115,63 @@
 
 .addRow {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .select {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: rgba(18, 10, 15, 0.7)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23e8c872' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right var(--space-3) center / 12px;
   color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
+  appearance: none;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--color-gold-bright);
+  box-shadow: 0 0 0 3px rgba(232, 200, 114, 0.2);
+}
+
+.select option {
+  background: #1c0b13;
+  color: var(--color-text);
+}
+
+.addRow > button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 80px;
 }
 
 .list {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* each member is a rounded gold-edged box */
 .member {
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold-soft);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(74, 15, 34, 0.55), rgba(36, 17, 25, 0.7));
+  transition:
+    border-color 0.15s ease,
+    filter 0.15s ease;
 }
 
 .member:hover {
-  background: var(--color-surface);
+  border-color: var(--color-gold);
+  filter: brightness(1.1);
 }
 
 .row {
@@ -128,14 +191,15 @@
 .name {
   overflow: hidden;
   color: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.15s ease;
 }
 
 .name:hover {
-  text-decoration: underline;
+  color: var(--color-gold-bright);
 }
 
 .username {
@@ -146,13 +210,16 @@
   white-space: nowrap;
 }
 
+/* role pill */
 .badge {
   padding: 2px var(--space-2);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  color: var(--color-accent);
+  border: 1px solid var(--color-gold-deep);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--color-accent-soft), transparent);
+  color: var(--color-gold-bright);
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.04em;
 }
 
 .actions {
@@ -163,18 +230,31 @@
 }
 
 .actionButton {
+  display: inline-block;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-deep);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
+  text-decoration: none;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .actionButton:hover:not(:disabled) {
-  border-color: var(--color-accent);
+  border-color: var(--color-gold);
+  background: var(--color-gold-faint);
+  color: var(--color-gold-bright);
+}
+
+.actionButton:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
 }
 
 .actionButton:disabled {
@@ -190,24 +270,5 @@
 .dangerAction:hover:not(:disabled) {
   border-color: var(--color-danger);
   background: var(--color-danger);
-  color: #fff;
-}
-
-
-.addRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.addRow .select {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-}
-
-.addRow > button {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 80px;
+  color: #1a0b10;
 }

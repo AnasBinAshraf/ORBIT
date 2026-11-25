@@ -1,8 +1,13 @@
+/* Wide screens: the chat is exactly as tall as the window, minus the page padding and the
+   border of the main area. The page never scrolls, only the message list does, so every
+   community looks the same no matter how long its side panels are. */
 .chat {
   display: flex;
   flex-direction: column;
   flex: 1;
-  height: 100vh;
+  align-self: stretch;
+  height: calc(100vh - 2 * var(--space-2) - 2px);
+  height: calc(100dvh - 2 * var(--space-2) - 2px);
   min-height: 0;
   min-width: 0;
 }
@@ -11,6 +16,8 @@
 .header {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
   padding: var(--space-4) var(--space-6);
@@ -20,7 +27,9 @@
 }
 
 .title {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 600;
@@ -34,6 +43,7 @@
 }
 
 .historyBar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,11 +55,26 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 700px) {
-  .chat {
-    height: 70vh;
-  }
+/* The poll and schedule forms sit above the text box. They scroll inside this box,
+   so a tall form can never push the text box off the screen. */
+.formDock {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 50vh;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
 
+/* Narrow windows use the top bar and slide-in panels (see CommunityPage.module.css),
+   so the chat simply fills the space below the top bar */
+@media (max-width: 1100px) {
+  .chat {
+    flex: 1 1 0;
+    height: auto;
+  }
+}
+
+@media (max-width: 700px) {
   .header {
     flex-wrap: wrap;
     padding: var(--space-3) var(--space-4);

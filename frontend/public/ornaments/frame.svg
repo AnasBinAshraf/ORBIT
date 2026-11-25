@@ -3,8 +3,15 @@
     <g id="corner">
       <path d="M3 48 V13 Q3 3 13 3 H48" stroke-width="3" />
       <path d="M10 48 V17 Q10 10 17 10 H48" stroke-width="1.5" opacity="0.7" />
+      <!-- inner scroll with curled ends -->
       <path d="M19 42 C19 29 29 19 42 19" stroke-width="2" />
+      <path d="M42 19 C47 19 48 25 43 26" stroke-width="1.5" />
+      <path d="M19 42 C19 47 25 48 26 43" stroke-width="1.5" />
       <path d="M26 36 C26 31 31 26 36 26" stroke-width="1.5" />
+      <!-- leaf and bead -->
+      <path d="M24 24 Q31 21 35 28 Q28 33 24 24 Z" fill="#e8c872" stroke="none" opacity="0.85" />
+      <circle cx="41" cy="31" r="1.6" fill="#f6dd9a" stroke="none" />
+      <circle cx="31" cy="41" r="1.6" fill="#f6dd9a" stroke="none" />
       <path d="M14 14 l5 5 -5 5 -5 -5 z" fill="#f6dd9a" stroke="none" />
     </g>
   </defs>

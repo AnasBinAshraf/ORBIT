@@ -8,13 +8,31 @@
 
 .header {
   padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--color-gold), transparent) 1;
 }
 
+/* spaced capitals with a gold diamond */
 .title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.title::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .body {
@@ -53,19 +71,32 @@
   list-style: none;
 }
 
+/* each entry has a small gold diamond and a fading hairline */
 .entry {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--color-gold-soft), transparent) 1;
 }
 
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 0.9375rem;
+}
+
+.text::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: var(--space-3);
+  background: var(--color-gold);
+  transform: rotate(45deg);
+  vertical-align: middle;
 }
 
 .time {

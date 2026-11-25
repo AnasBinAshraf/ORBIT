@@ -8,6 +8,50 @@
   opacity: 0.85;
 }
 
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
 @media (max-width: 700px) {
   .typing {
     padding: 0 var(--space-4);

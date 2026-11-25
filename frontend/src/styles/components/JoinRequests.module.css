@@ -1,17 +1,32 @@
 .section {
   margin-bottom: var(--space-4);
   padding: var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-md);
+  outline: 1px solid var(--color-gold-faint);
+  outline-offset: -4px;
+  background: linear-gradient(180deg, rgba(122, 35, 56, 0.45), rgba(36, 17, 25, 0.7));
 }
 
 .heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 var(--space-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-gold);
+}
+
+.heading::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--color-gold);
+  transform: rotate(45deg);
 }
 
 .error {
@@ -69,20 +84,25 @@
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .approve {
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: #fff;
+  border: 1px solid var(--color-gold);
+  background: linear-gradient(180deg, var(--color-accent-hover), var(--color-accent));
+  color: var(--color-gold-bright);
 }
 
 .approve:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  border-color: var(--color-gold-bright);
+  background: linear-gradient(180deg, #a03350, var(--color-accent-hover));
 }
 
 .reject {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-gold-deep);
   background: transparent;
   color: var(--color-text);
 }
@@ -90,6 +110,12 @@
 .reject:hover:not(:disabled) {
   border-color: var(--color-danger);
   color: var(--color-danger);
+}
+
+.approve:focus-visible,
+.reject:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
 }
 
 .approve:disabled,

@@ -24,7 +24,7 @@ interface VoterNamesProps {
 function VoterNames({ communityId, voterIds }: VoterNamesProps) {
   const members = useCommunityMembers(communityId)
 
-  if (!members) return <p className={styles.voters}>Loading voters...</p>
+  if (!members) return <p className={styles.voters}>Loading voters…</p>
 
   const names = voterIds.map(
     (id) => members.find((member) => member.userId === id)?.displayName ?? 'Former member',
@@ -98,7 +98,7 @@ export default function PollCard({
   }
 
   return (
-    <div className={styles.card}>
+    <div className={closed ? `${styles.card} ${styles.cardClosed}` : styles.card}>
       <p className={styles.question}>{poll.question}</p>
       <p className={styles.kind}>
         {poll.anonymous ? 'Anonymous' : 'Public'} ·{' '}
@@ -120,13 +120,23 @@ export default function PollCard({
                 disabled={closed || isBusy}
                 aria-pressed={selected}
               >
-                <span className={styles.bar} style={{ width: `${percent}%` }} aria-hidden="true" />
+                <span
+                  className={selected ? `${styles.bar} ${styles.barSelected}` : styles.bar}
+                  style={{ width: `${percent}%` }}
+                  aria-hidden="true"
+                />
                 <span
                   className={poll.allowMultiple ? `${styles.mark} ${styles.markSquare}` : styles.mark}
                   aria-hidden="true"
                 />
-                <span className={styles.optionText}>{option.text}</span>
-                <span className={styles.optionCount}>{option.count}</span>
+                <span className={styles.optionText}>
+                  {option.text}
+                  {selected && <span className={styles.youVoted}>Your vote</span>}
+                </span>
+                <span className={styles.percent}>{percent}%</span>
+                <span className={styles.optionCount}>
+                  {option.count} {option.count === 1 ? 'vote' : 'votes'}
+                </span>
               </button>
 
               {showVoters && option.voters && option.voters.length > 0 && (

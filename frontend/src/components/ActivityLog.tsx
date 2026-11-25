@@ -93,7 +93,7 @@ export default function ActivityLog({ communityId }: ActivityLogProps) {
       </header>
 
       <div className={styles.body}>
-        {showLoading && <p className={styles.status}>Loading activity...</p>}
+        {showLoading && <p className={styles.status}>Loading activity…</p>}
 
         {!showLoading && error && (
           <div className={styles.error} role="alert">

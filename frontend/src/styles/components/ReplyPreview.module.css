@@ -6,7 +6,7 @@
   margin-top: var(--space-1);
   padding: 0 var(--space-3);
   border: none;
-  border-left: 2px solid var(--color-gold-soft);
+  border-left: 2px solid var(--color-gold-deep);
   background: none;
   color: var(--color-text-muted);
   font: inherit;
@@ -16,11 +16,17 @@
 }
 
 .quote:hover {
-  border-left-color: var(--color-gold);
+  border-left-color: var(--color-gold-bright);
+}
+
+.quote:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .name {
   flex-shrink: 0;
+  font-family: var(--font-display);
   color: var(--color-gold);
   font-weight: 600;
 }
@@ -35,7 +41,7 @@
 .gone {
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-3);
-  border-left: 2px solid var(--color-gold-faint);
+  border-left: 2px solid var(--color-gold-soft);
   color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-style: italic;

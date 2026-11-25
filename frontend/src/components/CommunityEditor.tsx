@@ -8,6 +8,7 @@ import {
 import { useCommunityStore } from '../store/community.store'
 import { getApiError } from '../utils/getApiError'
 import Avatar from './Avatar'
+import AvatarFrame from './AvatarFrame'
 import Button from './Button'
 import Input from './Input'
 import type { Community, CommunityDetails } from '../types/community'
@@ -96,7 +97,9 @@ export default function CommunityEditor({ community, onClose }: CommunityEditorP
       <h2 className={styles.heading}>Edit community</h2>
 
       <div className={styles.iconRow}>
-        <Avatar name={community.name} src={community.icon} size="xl" />
+        <AvatarFrame>
+          <Avatar name={community.name} src={community.icon} size="xl" />
+        </AvatarFrame>
 
         <div className={styles.iconActions}>
           <input

@@ -1,13 +1,42 @@
 .card {
+  position: relative;
   max-width: 420px;
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-gold-soft);
-  border-radius: var(--radius-lg);
-  outline: 1px solid var(--color-gold-faint);
-  outline-offset: -5px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  /* stone frame: grey gradient border, gold line just inside it */
+  border: 8px solid transparent;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(145deg, #8f8a7d, #5e5a52 40%, #a29d90 70%, #4f4b44) border-box;
+  box-shadow:
+    inset 0 0 0 1px var(--color-gold-deep),
+    var(--shadow-card);
+}
+
+/* gold corner brackets */
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-gold);
+  pointer-events: none;
+}
+
+.card::before {
+  top: -8px;
+  left: -8px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.card::after {
+  right: -8px;
+  bottom: -8px;
+  border-top: none;
+  border-left: none;
 }
 
 .question {
@@ -70,7 +99,12 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: rgba(122, 35, 56, 0.55);
-  transition: width 0.25s ease;
+  transition: width 0.4s ease;
+}
+
+/* the bar behind your own choice is tinted gold */
+.barSelected {
+  background: rgba(232, 200, 114, 0.22);
 }
 
 .mark {
@@ -93,15 +127,40 @@
 
 .optionText {
   position: relative;
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* "Your vote" marker */
+.youVoted {
+  flex-shrink: 0;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  color: var(--color-gold);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.percent {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 2.5ch;
+  color: var(--color-gold);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: right;
 }
 
 .optionCount {
   position: relative;
   flex-shrink: 0;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -137,6 +196,24 @@
 
 .closeButton {
   color: var(--color-danger);
+}
+
+/* Closed poll: results only, muted bars */
+.cardClosed .question {
+  color: var(--color-gold-deep);
+}
+
+.cardClosed .option,
+.cardClosed .optionSelected {
+  background: var(--color-surface);
+}
+
+.cardClosed .bar {
+  background: rgba(143, 138, 125, 0.3);
+}
+
+.cardClosed .barSelected {
+  background: rgba(232, 200, 114, 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
