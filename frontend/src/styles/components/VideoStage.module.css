@@ -156,6 +156,14 @@
   transform: scaleX(-1);
 }
 
+/* Camera off: the profile picture sits in the middle of the tile. */
+.avatarBox {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: radial-gradient(circle at 50% 40%, #4a1426, #12090d);
+}
+
 .placeholder {
   display: grid;
   place-items: center;
@@ -191,6 +199,80 @@
   white-space: nowrap;
 }
 
+/* Call controls: always visible at the bottom of the video window. */
+.callBar {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-top: 1px solid var(--color-gold-soft);
+}
+
+.callButton {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-gold-deep);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.callButton:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold-bright);
+}
+
+.callButton:focus-visible {
+  outline: 2px solid var(--color-gold-bright);
+  outline-offset: 2px;
+}
+
+/* muted: red, filled */
+.callMuted,
+.callMuted:hover {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 20%, transparent);
+  color: var(--color-danger);
+}
+
+/* camera on: gold, filled */
+.callCameraOn {
+  border-color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 20%, transparent);
+  color: var(--color-gold-bright);
+}
+
+/* screen sharing: burgundy, filled */
+.callScreenOn {
+  border-color: var(--color-gold);
+  background: var(--color-accent);
+  color: var(--color-gold-bright);
+}
+
+/* leave: solid red */
+.callLeave {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #1a0b10;
+}
+
+.callLeave:hover {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 80%, white);
+  color: #1a0b10;
+}
+
 /* Full screen: the stage fills the display and the tiles share the space. */
 .stage:fullscreen {
   width: 100%;
@@ -223,4 +305,8 @@
 /* Nothing gets cropped when there is a whole screen to use. */
 .stage:fullscreen .video {
   object-fit: contain;
+}
+
+.stage:fullscreen .callBar {
+  padding: 0.875rem 0.75rem;
 }
