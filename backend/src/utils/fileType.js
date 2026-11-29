@@ -3,7 +3,6 @@ const startsWith = (buffer, bytes, offset = 0) =>
 
 const ascii = (text) => [...text].map((char) => char.charCodeAt(0));
 
-// Returns { mimeType, kind } for an allowed file, or null.
 export function detectFileType(buffer) {
   if (!buffer || buffer.length < 12) return null;
 

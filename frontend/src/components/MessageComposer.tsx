@@ -87,7 +87,13 @@ export default function MessageComposer({
 
   function sendRecording(recording: VoiceRecording) {
     typing?.stopTyping()
-    void sendVoiceNote(scope, recording.file, recording.duration, replyTarget?.messageId)
+    void sendVoiceNote(
+      scope,
+      recording.file,
+      recording.duration,
+      recording.waveform,
+      replyTarget?.messageId,
+    )
     clearReply()
   }
 

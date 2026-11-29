@@ -109,7 +109,7 @@ export async function upload(req, res) {
   res.status(201).json({ message });
 }
 export async function voice(req, res) {
-  const attachment = await uploadVoiceNote(req.file, Number(req.body.duration));
+  const attachment = await uploadVoiceNote(req.file, Number(req.body.duration), req.body.waveform);
 
   let message;
   try {

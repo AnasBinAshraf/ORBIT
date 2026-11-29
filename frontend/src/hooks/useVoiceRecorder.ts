@@ -7,6 +7,7 @@ export type RecorderStatus = 'idle' | 'starting' | 'recording'
 export interface VoiceRecording {
   file: File
   duration: number
+  waveform: number[]
 }
 
 const BAR_COUNT = 40
@@ -17,7 +18,23 @@ const LEVEL_GAIN = 5
 const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
 
 const silence = Array<number>(BAR_COUNT).fill(0)
+function buildWaveform(history: number[]) {
+  if (history.length === 0) return silence
 
+  const bars = Array.from({ length: BAR_COUNT }, (_, index) => {
+    const start = Math.floor((index * history.length) / BAR_COUNT)
+    const end = Math.max(start + 1, Math.floor(((index + 1) * history.length) / BAR_COUNT))
+    const slice = history.slice(start, end)
+
+    return slice.reduce((sum, value) => sum + value, 0) / slice.length
+  })
+
+  const peak = Math.max(...bars)
+
+  if (peak === 0) return silence
+
+  return bars.map((value) => Math.round((value / peak) * 100))
+}
 function pickMimeType() {
   return MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type))
 }
@@ -51,6 +68,7 @@ export function useVoiceRecorder(onLimit?: (recording: VoiceRecording) => void) 
   const contextRef = useRef<AudioContext | null>(null)
   const timerRef = useRef<number | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  const historyRef = useRef<number[]>([])
   const startedAtRef = useRef(0)
   const aliveRef = useRef(true)
   const limitRef = useRef(onLimit)
@@ -115,6 +133,7 @@ export function useVoiceRecorder(onLimit?: (recording: VoiceRecording) => void) 
         resolve({
           file: new File([blob], `voice-note.${extensionFor(type)}`, { type }),
           duration: Math.min(MAX_VOICE_SECONDS, Math.round(elapsed)),
+          waveform: buildWaveform(historyRef.current),
         })
       }
 
@@ -164,6 +183,7 @@ export function useVoiceRecorder(onLimit?: (recording: VoiceRecording) => void) 
       contextRef.current = context
 
       chunksRef.current = []
+      historyRef.current = []
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data)
       }
@@ -186,7 +206,10 @@ export function useVoiceRecorder(onLimit?: (recording: VoiceRecording) => void) 
           sum += centered * centered
         }
 
-        const level = Math.min(1, Math.sqrt(sum / samples.length) * LEVEL_GAIN)
+        const rms = Math.sqrt(sum / samples.length)
+        const level = Math.min(1, rms * LEVEL_GAIN)
+
+        historyRef.current.push(rms)
         const elapsed = Date.now() - startedAtRef.current
 
         setLevels((previous) => [...previous.slice(1), level])

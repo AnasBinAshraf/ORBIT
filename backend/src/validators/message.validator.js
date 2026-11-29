@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { MAX_MESSAGE_LENGTH, MAX_VOICE_SECONDS, ALLOWED_REACTIONS } from '../models/Message.js';
+import {
+  MAX_MESSAGE_LENGTH,
+  MAX_VOICE_SECONDS,
+  WAVEFORM_BARS,
+  ALLOWED_REACTIONS,
+} from '../models/Message.js';
 
 const content = z
   .string()
@@ -23,11 +28,27 @@ export const uploadMessageSchema = z.object({
     .default(''),
     replyTo,
 });
+const waveform = z
+  .string()
+  .optional()
+  .transform((value, ctx) => {
+    if (!value) return undefined;
+
+    try {
+      return JSON.parse(value);
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'Invalid waveform' });
+      return z.NEVER;
+    }
+  })
+  .pipe(z.array(z.number().int().min(0).max(100)).length(WAVEFORM_BARS).optional());
+
 export const voiceMessageSchema = z.object({
   duration: z.coerce
     .number({ error: 'Invalid recording length' })
     .min(1, 'Recording is too short')
     .max(MAX_VOICE_SECONDS, 'Recording is too long'),
+  waveform,
   replyTo,
 });
 export const reactionSchema = z.object({

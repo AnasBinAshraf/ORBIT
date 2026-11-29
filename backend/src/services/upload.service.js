@@ -13,12 +13,12 @@ cloudinary.config({
 
 const FOLDER = 'orbit/attachments';
 const VOICE_FOLDER = 'orbit/voice-notes';
-const MAX_VOICE_SIZE = 5 * 1024 * 1024;
 const AVATAR_FOLDER = 'orbit/avatars';
 const COMMUNITY_ICON_FOLDER = 'orbit/community-icons';
+const MAX_VOICE_SIZE = 5 * 1024 * 1024;
+const VOICE_DELIVERY_FORMAT = 'mp3';
 const SQUARE_IMAGE_TRANSFORMATION = [{ width: 256, height: 256, crop: 'fill', gravity: 'auto' }];
 
-// Never trust the client's file name: drop any path and cap the length.
 function cleanFileName(name) {
   return path.basename(String(name ?? 'file')).slice(0, 200) || 'file';
 }
@@ -33,7 +33,15 @@ function sendToCloudinary(buffer, options = { folder: FOLDER }) {
   });
 }
 
-// Validates the file by its real content, uploads it, and returns what we store on the message.
+function voiceDeliveryUrl(result) {
+  return cloudinary.url(result.public_id, {
+    resource_type: 'video',
+    format: VOICE_DELIVERY_FORMAT,
+    version: result.version,
+    secure: true,
+  });
+}
+
 export async function uploadAttachment(file) {
   if (!file) {
     throw new ApiError(400, 'No file was uploaded');
@@ -62,7 +70,8 @@ export async function uploadAttachment(file) {
     kind: type.kind,
   };
 }
-export async function uploadVoiceNote(file, duration) {
+
+export async function uploadVoiceNote(file, duration, waveform) {
   if (!file) {
     throw new ApiError(400, 'No recording was uploaded');
   }
@@ -89,15 +98,17 @@ export async function uploadVoiceNote(file, duration) {
   }
 
   return {
-    url: result.secure_url,
+    url: voiceDeliveryUrl(result),
     publicId: result.public_id,
     fileName: 'voice-note',
-    mimeType: type.mimeType,
+    mimeType: 'audio/mpeg',
     size: file.size,
     kind: type.kind,
     duration: Math.round(duration),
+    waveform,
   };
 }
+
 async function uploadSquareImage(file, folder, label) {
   if (!file) {
     throw new ApiError(400, 'No file was uploaded');
@@ -131,7 +142,6 @@ export function uploadCommunityIcon(file) {
   return uploadSquareImage(file, COMMUNITY_ICON_FOLDER, 'Icon');
 }
 
-// Best effort: a failed cleanup must never fail the request.
 export async function deleteAttachments(attachments) {
   await Promise.all(
     attachments.map(async ({ publicId, kind }) => {
