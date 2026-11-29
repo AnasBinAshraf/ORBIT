@@ -41,6 +41,7 @@ const messageSchema = new mongoose.Schema(
           size: { type: Number, required: true },
           kind: { type: String, enum: ['image', 'pdf', 'audio'], required: true },
           duration: { type: Number, min: 0 },
+          waveform: { type: [Number], default: undefined },
         },
       ],
       default: [],

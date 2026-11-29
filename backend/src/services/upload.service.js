@@ -71,7 +71,7 @@ export async function uploadAttachment(file) {
   };
 }
 
-export async function uploadVoiceNote(file, duration) {
+export async function uploadVoiceNote(file, duration, waveform) {
   if (!file) {
     throw new ApiError(400, 'No recording was uploaded');
   }
@@ -105,6 +105,7 @@ export async function uploadVoiceNote(file, duration) {
     size: file.size,
     kind: type.kind,
     duration: Math.round(duration),
+    waveform,
   };
 }
 
