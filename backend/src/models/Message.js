@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 export const MAX_MESSAGE_LENGTH = 2000;
 export const EDIT_WINDOW_MS = 15 * 60 * 1000;
+export const MAX_VOICE_SECONDS = 10 * 60;
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🙏', '💯', '🚀'];
 
 const messageSchema = new mongoose.Schema(
@@ -38,7 +39,8 @@ const messageSchema = new mongoose.Schema(
           fileName: { type: String, required: true },
           mimeType: { type: String, required: true },
           size: { type: Number, required: true },
-          kind: { type: String, enum: ['image', 'pdf'], required: true },
+          kind: { type: String, enum: ['image', 'pdf', 'audio'], required: true },
+          duration: { type: Number, min: 0 },
         },
       ],
       default: [],
