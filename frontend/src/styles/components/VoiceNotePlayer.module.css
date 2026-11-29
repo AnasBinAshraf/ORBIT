@@ -71,7 +71,33 @@
   background: var(--color-gold-bright);
   transform: translate(-50%, -50%);
 }
+.waveTrack {
+  height: 32px;
+}
 
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bar,
+.barPlayed {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
+}
+
+.bar {
+  background: var(--color-gold-soft);
+}
+
+.barPlayed {
+  background: var(--color-gold-bright);
+}
 .time,
 .failed {
   flex: 0 0 auto;

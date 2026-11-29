@@ -12,7 +12,14 @@ export default function AttachmentList({ attachments }: AttachmentListProps) {
     <div className={styles.list}>
       {attachments.map((file) => {
         if (file.kind === 'audio') {
-          return <VoiceNotePlayer key={file.url} url={file.url} duration={file.duration ?? 0} />
+          return (
+            <VoiceNotePlayer
+              key={file.url}
+              url={file.url}
+              duration={file.duration ?? 0}
+              waveform={file.waveform}
+            />
+          )
         }
 
         if (file.kind === 'image') {

@@ -6,13 +6,15 @@ import styles from '../styles/components/VoiceNotePlayer.module.css'
 interface VoiceNotePlayerProps {
   url: string
   duration: number
+  waveform?: number[]
 }
 
 const SEEK_STEP = 5
+const MIN_BAR_HEIGHT = 14
 
 let activeAudio: HTMLAudioElement | null = null
 
-export default function VoiceNotePlayer({ url, duration }: VoiceNotePlayerProps) {
+export default function VoiceNotePlayer({ url, duration, waveform }: VoiceNotePlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
@@ -21,6 +23,8 @@ export default function VoiceNotePlayer({ url, duration }: VoiceNotePlayerProps)
   const total = Math.max(duration, 1)
   const progress = Math.min(1, position / total)
   const shown = playing || position > 0 ? position : duration
+  const bars = waveform?.length ? waveform : null
+  const playedBars = bars ? Math.round(progress * bars.length) : 0
 
   useEffect(() => {
     const audio = audioRef.current
@@ -108,7 +112,7 @@ export default function VoiceNotePlayer({ url, duration }: VoiceNotePlayerProps)
       </button>
 
       <div
-        className={styles.track}
+        className={bars ? `${styles.track} ${styles.waveTrack}` : styles.track}
         role="slider"
         tabIndex={0}
         aria-label="Seek voice message"
@@ -119,9 +123,23 @@ export default function VoiceNotePlayer({ url, duration }: VoiceNotePlayerProps)
         onClick={handleTrackClick}
         onKeyDown={handleTrackKeyDown}
       >
-        <span className={styles.rail} />
-        <span className={styles.fill} style={{ width: `${progress * 100}%` }} />
-        <span className={styles.knob} style={{ left: `${progress * 100}%` }} />
+        {bars ? (
+          <div className={styles.bars} aria-hidden="true">
+            {bars.map((value, index) => (
+              <span
+                key={index}
+                className={index < playedBars ? styles.barPlayed : styles.bar}
+                style={{ height: `${Math.max(MIN_BAR_HEIGHT, value)}%` }}
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            <span className={styles.rail} />
+            <span className={styles.fill} style={{ width: `${progress * 100}%` }} />
+            <span className={styles.knob} style={{ left: `${progress * 100}%` }} />
+          </>
+        )}
       </div>
 
       <span className={failed ? styles.failed : styles.time}>
