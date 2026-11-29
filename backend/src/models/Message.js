@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 export const MAX_MESSAGE_LENGTH = 2000;
 export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 export const MAX_VOICE_SECONDS = 10 * 60;
+export const WAVEFORM_BARS = 40;
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🙏', '💯', '🚀'];
 
 const messageSchema = new mongoose.Schema(
@@ -41,6 +42,7 @@ const messageSchema = new mongoose.Schema(
           size: { type: Number, required: true },
           kind: { type: String, enum: ['image', 'pdf', 'audio'], required: true },
           duration: { type: Number, min: 0 },
+          waveform: { type: [Number], default: undefined },
         },
       ],
       default: [],

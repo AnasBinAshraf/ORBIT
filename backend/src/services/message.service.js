@@ -112,6 +112,7 @@ export function toMessageResponse(message) {
       size: file.size,
       kind: file.kind,
       duration: file.duration,
+      waveform: file.waveform?.length ? [...file.waveform] : undefined,
     })),
     reactions: (message.reactions ?? []).map((reaction) => ({
       emoji: reaction.emoji,
