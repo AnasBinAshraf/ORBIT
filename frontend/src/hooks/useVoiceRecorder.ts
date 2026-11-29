@@ -157,9 +157,8 @@ export function useVoiceRecorder(onLimit?: (recording: VoiceRecording) => void) 
       })
       const context = new AudioContext()
       const analyser = context.createAnalyser()
-      const samples = new Uint8Array(analyser.fftSize)
-
       analyser.fftSize = 256
+      const samples = new Uint8Array(analyser.fftSize)
       context.createMediaStreamSource(stream).connect(analyser)
       void context.resume()
       contextRef.current = context
