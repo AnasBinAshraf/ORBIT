@@ -9,6 +9,7 @@ import {
   voiceMessageSchema,
   reactionSchema,
   bulkDeleteSchema,
+  hideMessagesSchema,
 } from '../validators/message.validator.js';
 import {
   list,
@@ -29,7 +30,7 @@ router.get('/', list);
 router.get('/:messageId/seen', seen);
 router.post('/', validate(createMessageSchema), create);
 router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
-router.post('/hide', bulkDeleteRateLimiter, validate(bulkDeleteSchema), hide);
+router.post('/hide', bulkDeleteRateLimiter, validate(hideMessagesSchema), hide);
 router.post('/upload', uploadRateLimiter, receiveFile, validate(uploadMessageSchema), upload);
 router.post('/voice', uploadRateLimiter, receiveFile, validate(voiceMessageSchema), voice);
 router.patch('/:messageId', validate(editMessageSchema), edit);

@@ -55,10 +55,13 @@ export const reactionSchema = z.object({
   emoji: z.enum(ALLOWED_REACTIONS, { error: 'Unsupported reaction' }),
 });
 
-export const bulkDeleteSchema = z.object({
-  messageIds: z
+const messageIds = (action) =>
+  z
     .array(z.string().regex(/^[a-f\d]{24}$/i, 'Invalid message id'))
     .min(1, 'Select at least one message')
-    .max(100, 'You can delete at most 100 messages at once')
-    .transform((ids) => [...new Set(ids)]),
-});
+    .max(100, `You can ${action} at most 100 messages at once`)
+    .transform((ids) => [...new Set(ids)]);
+
+export const bulkDeleteSchema = z.object({ messageIds: messageIds('delete') });
+
+export const hideMessagesSchema = z.object({ messageIds: messageIds('hide') });

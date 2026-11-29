@@ -10,6 +10,7 @@ import {
   voiceMessageSchema,
   reactionSchema,
   bulkDeleteSchema,
+  hideMessagesSchema,
 } from '../validators/message.validator.js';
 import {
   list,
@@ -27,7 +28,7 @@ const router = Router({ mergeParams: true });
 
 router.get('/', list);
 router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
-router.post('/hide', bulkDeleteRateLimiter, validate(bulkDeleteSchema), hide);
+router.post('/hide', bulkDeleteRateLimiter, validate(hideMessagesSchema), hide);
 router.post('/', requireUnblocked, validate(createMessageSchema), create);
 router.post(
   '/upload',
