@@ -50,6 +50,7 @@ interface MessageState {
     scope: MessageScope,
     file: File,
     duration: number,
+    waveform: number[],
     replyTo?: string,
   ) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
@@ -104,6 +105,7 @@ function createPending(
   replyTo?: string,
   file?: File,
   duration?: number,
+  waveform?: number[],
 ): PendingMessage {
   return {
     localId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -114,6 +116,7 @@ function createPending(
     file,
     progress: 0,
     duration,
+    waveform,
     status: 'sending',
     error: '',
     createdAt: new Date().toISOString(),
@@ -234,8 +237,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
     await get().retryPending(entry.localId)
   },
-    async sendVoiceNote(scope, file, duration, replyTo) {
-    const entry = createPending(scope, '', replyTo, file, duration)
+    async sendVoiceNote(scope, file, duration, waveform, replyTo) {
+    const entry = createPending(scope, '', replyTo, file, duration, waveform)
 
     set((state) => ({ pending: [...state.pending, entry] }))
 
@@ -279,6 +282,7 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
           entry.basePath,
           entry.file,
           entry.duration,
+          entry.waveform,
           entry.replyTo,
           uploadOptions,
         )
