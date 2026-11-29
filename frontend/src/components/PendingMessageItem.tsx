@@ -1,6 +1,7 @@
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import { formatFileSize } from '../utils/attachments'
+import { formatDuration } from '../utils/voice'
 import type { PendingMessage } from '../types/message'
 import Avatar from './Avatar'
 import attachmentStyles from '../styles/components/AttachmentList.module.css'
@@ -25,6 +26,11 @@ export default function PendingMessageItem({ entry }: PendingMessageItemProps) {
   const failed = entry.status === 'failed'
   const file = entry.file
   const progress = entry.progress ?? 0
+  const isVoice = entry.duration !== undefined
+
+  let badge = 'IMG'
+  if (isVoice) badge = 'VOICE'
+  else if (file?.type === 'application/pdf') badge = 'PDF'
 
   let label = 'Sending…'
   if (file) label = progress < 100 ? `Uploading ${progress}%` : 'Finishing up…'
@@ -50,9 +56,11 @@ export default function PendingMessageItem({ entry }: PendingMessageItemProps) {
           <div className={attachmentStyles.list}>
             <div className={attachmentStyles.pdf}>
               <span className={attachmentStyles.pdfBadge}>
-                {file.type === 'application/pdf' ? 'PDF' : 'IMG'}
+                {badge}
               </span>
-              <span className={attachmentStyles.pdfName}>{file.name}</span>
+              <span className={attachmentStyles.pdfName}>
+                {isVoice ? `Voice message · ${formatDuration(entry.duration ?? 0)}` : file.name}
+              </span>
               <span className={attachmentStyles.pdfSize}>{formatFileSize(file.size)}</span>
             </div>
           </div>
