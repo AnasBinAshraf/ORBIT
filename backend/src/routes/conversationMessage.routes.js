@@ -7,6 +7,7 @@ import {
   createMessageSchema,
   editMessageSchema,
   uploadMessageSchema,
+  voiceMessageSchema,
   reactionSchema,
   bulkDeleteSchema,
 } from '../validators/message.validator.js';
@@ -18,6 +19,7 @@ import {
   bulkRemove,
   hide,
   upload,
+  voice,
   react,
 } from '../controllers/conversationMessage.controller.js';
 
@@ -34,6 +36,14 @@ router.post(
   receiveFile,
   validate(uploadMessageSchema),
   upload,
+);
+router.post(
+  '/voice',
+  requireUnblocked,
+  uploadRateLimiter,
+  receiveFile,
+  validate(voiceMessageSchema),
+  voice,
 );
 router.patch('/:messageId', validate(editMessageSchema), edit);
 router.put('/:messageId/reactions', requireUnblocked, validate(reactionSchema), react);
