@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_MESSAGE_LENGTH, ALLOWED_REACTIONS } from '../models/Message.js';
+import { MAX_MESSAGE_LENGTH, MAX_VOICE_SECONDS, ALLOWED_REACTIONS } from '../models/Message.js';
 
 const content = z
   .string()
@@ -23,7 +23,13 @@ export const uploadMessageSchema = z.object({
     .default(''),
     replyTo,
 });
-
+export const voiceMessageSchema = z.object({
+  duration: z.coerce
+    .number({ error: 'Invalid recording length' })
+    .min(1, 'Recording is too short')
+    .max(MAX_VOICE_SECONDS, 'Recording is too long'),
+  replyTo,
+});
 export const reactionSchema = z.object({
   emoji: z.enum(ALLOWED_REACTIONS, { error: 'Unsupported reaction' }),
 });

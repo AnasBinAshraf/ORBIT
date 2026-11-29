@@ -61,7 +61,7 @@ async function findMentions(channel, content, authorId) {
 function toSnippet(original) {
   if (original.content) return original.content.slice(0, SNIPPET_LENGTH);
 
-  return original.attachments?.[0]?.kind === 'image' ? 'Photo' : 'File';
+  return { image: 'Photo', audio: 'Voice message' }[original.attachments?.[0]?.kind] ?? 'File';
 }
 
 function toReply(message) {
@@ -111,6 +111,7 @@ export function toMessageResponse(message) {
       mimeType: file.mimeType,
       size: file.size,
       kind: file.kind,
+      duration: file.duration,
     })),
     reactions: (message.reactions ?? []).map((reaction) => ({
       emoji: reaction.emoji,
@@ -227,7 +228,7 @@ function assertNotDeleted(message) {
 }
 
 async function buildTombstone(message, deletedByName = null) {
-  const files = message.attachments.map(({ publicId }) => ({ publicId }));
+  const files = message.attachments.map(({ publicId, kind }) => ({ publicId, kind }));
 
   message.content = '';
   message.attachments = [];
@@ -528,7 +529,7 @@ async function purgeFullyHidden(conversation, messageIds) {
   if (messages.length === 0) return;
 
   const files = messages.flatMap((message) =>
-    message.attachments.map(({ publicId }) => ({ publicId })),
+    message.attachments.map(({ publicId, kind }) => ({ publicId, kind })),
   );
 
   await Message.deleteMany({ _id: { $in: messages.map((message) => message._id) } });

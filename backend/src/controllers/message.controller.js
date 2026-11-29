@@ -14,7 +14,7 @@ import {
   emitMessageTombstone,
   emitMessageReaction,
 } from '../sockets/message.events.js';
-import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
+import { uploadAttachment, uploadVoiceNote, deleteAttachments } from '../services/upload.service.js';
 import { emitChannelActivity } from '../sockets/unread.events.js';
 import { attachPolls } from '../services/poll.service.js';
 import { attachSchedules } from '../services/schedule.service.js';
@@ -108,7 +108,24 @@ export async function upload(req, res) {
   publishEveryoneNotifications(req.channel, message);
   res.status(201).json({ message });
 }
+export async function voice(req, res) {
+  const attachment = await uploadVoiceNote(req.file, Number(req.body.duration));
 
+  let message;
+  try {
+    message = await createMessage(req.channel, req.user.id, '', [attachment], req.body.replyTo);
+  } catch (error) {
+    await deleteAttachments([attachment]);
+    throw error;
+  }
+
+  emitMessageNew(message);
+  emitChannelActivity(req.channel, req.user.id);
+  publishMentionNotifications(req.channel, message);
+  publishReplyNotification(req.channel, message);
+  publishEveryoneNotifications(req.channel, message);
+  res.status(201).json({ message });
+}
 export async function bulkRemove(req, res) {
   const { tombstones, removed, skipped } = await bulkDeleteMessages(
     req.channel._id,

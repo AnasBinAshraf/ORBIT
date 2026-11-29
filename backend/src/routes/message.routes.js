@@ -6,10 +6,22 @@ import {
   createMessageSchema,
   editMessageSchema,
   uploadMessageSchema,
+  voiceMessageSchema,
   reactionSchema,
   bulkDeleteSchema,
 } from '../validators/message.validator.js';
-import { list, create, edit, remove, bulkRemove, hide, upload, react, seen } from '../controllers/message.controller.js';
+import {
+  list,
+  create,
+  edit,
+  remove,
+  bulkRemove,
+  hide,
+  upload,
+  voice,
+  react,
+  seen,
+} from '../controllers/message.controller.js';
 
 const router = Router({ mergeParams: true });
 
@@ -19,6 +31,7 @@ router.post('/', validate(createMessageSchema), create);
 router.post('/bulk-delete', bulkDeleteRateLimiter, validate(bulkDeleteSchema), bulkRemove);
 router.post('/hide', bulkDeleteRateLimiter, validate(bulkDeleteSchema), hide);
 router.post('/upload', uploadRateLimiter, receiveFile, validate(uploadMessageSchema), upload);
+router.post('/voice', uploadRateLimiter, receiveFile, validate(voiceMessageSchema), voice);
 router.patch('/:messageId', validate(editMessageSchema), edit);
 router.put('/:messageId/reactions', validate(reactionSchema), react);
 router.delete('/:messageId', remove);
