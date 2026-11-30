@@ -12,6 +12,7 @@ import { useConversationStore } from './conversation.store'
 import { useNotificationStore } from './notification.store'
 import { useVoiceStore } from './voice.store'
 import { voiceClient } from '../services/voice.service'
+import { updateSocketToken } from '../services/socket'
 
 interface AuthState {
   user: User | null
@@ -22,6 +23,7 @@ interface AuthState {
   checkAuth: () => Promise<void>
   logout: () => void
   setUser: (user: User) => void
+  setToken: (token: string) => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -89,8 +91,12 @@ export const useAuthStore = create<AuthState>()(
           isCheckingAuth: false,
         })
       },
-            setUser(user) {
+      setUser(user) {
         set({ user })
+      },
+      setToken(token) {
+        updateSocketToken(token)
+        set({ token })
       },
     }),
     {

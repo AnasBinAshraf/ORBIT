@@ -27,7 +27,7 @@ export async function registerUser({ username, displayName, email, password }) {
     throw error;
   }
 
-  return { user, token: generateToken(user.id) };
+  return { user, token: generateToken(user.id, user.tokenVersion) };
 }
 
 export async function loginUser({ email, password }) {
@@ -39,5 +39,5 @@ export async function loginUser({ email, password }) {
     throw new ApiError(401, 'Invalid email or password');
   }
 
-  return { user, token: generateToken(user.id) };
+  return { user, token: generateToken(user.id, user.tokenVersion) };
 }

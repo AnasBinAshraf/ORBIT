@@ -1,5 +1,5 @@
 import User from '../models/User.js';
-import { verifyToken } from '../utils/token.js';
+import { verifyToken, isTokenCurrent } from '../utils/token.js';
 
 export async function authenticateSocket(socket, next) {
   const token = socket.handshake.auth?.token;
@@ -9,10 +9,10 @@ export async function authenticateSocket(socket, next) {
   }
 
   try {
-    const { sub } = verifyToken(token);
-    const user = await User.findById(sub).select('_id');
+    const decoded = verifyToken(token);
+    const user = await User.findById(decoded.sub).select('_id tokenVersion');
 
-    if (!user) {
+    if (!user || !isTokenCurrent(decoded, user)) {
       return next(new Error('Authentication required'));
     }
 
