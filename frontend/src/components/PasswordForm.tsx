@@ -4,6 +4,7 @@ import { changePassword } from '../services/user.service'
 import { getApiError } from '../utils/getApiError'
 import Button from './Button'
 import styles from '../styles/components/SettingsSection.module.css'
+import { useAuthStore } from '../store/auth.store'
 
 export default function PasswordForm() {
   const [currentPassword, setCurrentPassword] = useState('')
@@ -12,6 +13,7 @@ export default function PasswordForm() {
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const setToken = useAuthStore((state) => state.setToken)
 
   const mismatch = confirmation !== '' && confirmation !== newPassword
   const incomplete = !currentPassword || newPassword.length < 8 || confirmation !== newPassword
@@ -25,7 +27,8 @@ export default function PasswordForm() {
     setSaved(false)
 
     try {
-      await changePassword({ currentPassword, newPassword })
+      const token = await changePassword({ currentPassword, newPassword })
+      setToken(token)
       setCurrentPassword('')
       setNewPassword('')
       setConfirmation('')
