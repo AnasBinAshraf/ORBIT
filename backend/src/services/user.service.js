@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { uploadAvatar, deleteImage } from './upload.service.js';
+import { generateToken } from '../utils/token.js';
 
 const SALT_ROUNDS = 12;
 const PUBLIC_FIELDS = 'username displayName avatar bio createdAt';
@@ -91,5 +92,8 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
   }
 
   user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  user.tokenVersion += 1;
   await user.save();
+
+  return generateToken(user.id, user.tokenVersion);
 }

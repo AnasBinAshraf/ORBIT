@@ -47,6 +47,10 @@ const userSchema = new mongoose.Schema(
       default: '',
       select: false,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -54,6 +58,7 @@ const userSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret.password;
         delete ret.avatarPublicId;
+        delete ret.tokenVersion;
         delete ret.__v;
         return ret;
       },
