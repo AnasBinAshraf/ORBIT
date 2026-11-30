@@ -35,7 +35,7 @@ export async function clearAvatar(req, res) {
 }
 
 export async function changeMyPassword(req, res) {
-  await changePassword(req.user.id, req.body);
+  const token = await changePassword(req.user.id, req.body);
 
-  res.status(204).send();
+  res.json({ token });
 }
