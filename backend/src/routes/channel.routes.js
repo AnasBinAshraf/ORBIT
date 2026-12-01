@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { requirePermission } from '../middleware/requirePermission.js';
 import { requireChannel } from '../middleware/requireChannel.js';
 import { validate } from '../middleware/validate.js';
-import { createChannelSchema } from '../validators/channel.validator.js';
-import { list, create, remove, markRead } from '../controllers/channel.controller.js';
+import { createChannelSchema, updateChannelSchema } from '../validators/channel.validator.js';
+import { list, create, update, remove, markRead } from '../controllers/channel.controller.js';
 import messageRoutes from './message.routes.js';
 import pollRoutes from './poll.routes.js';
 import scheduleRoutes from './schedule.routes.js';
@@ -15,6 +15,7 @@ const canManageChannels = requirePermission('channel:manage');
 
 router.get('/', list);
 router.post('/', canManageChannels, validate(createChannelSchema), create);
+router.patch('/:channelId', canManageChannels, validate(updateChannelSchema), update);
 router.delete('/:channelId', canManageChannels, remove);
 router.post('/:channelId/read', requireChannel, markRead);
 
