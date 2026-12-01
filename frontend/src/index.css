@@ -9,16 +9,48 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans);
   color: var(--color-text);
-  background-color: var(--color-bg);
-  /* top layer first: vignette, curtains (in front), stage backdrop, base gradient */
+  background-color: #08040a;
+  /* top layer first: vignette, 7 star layers, 3 nebula clouds, base gradient */
   background-image:
-    radial-gradient(ellipse at 50% 35%, transparent 35%, rgba(8, 4, 6, 0.7) 100%),
-    url('/curtains.svg'),
-    url('/stage-bg.svg'),
-    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
-  background-size: auto, cover, cover, auto;
-  background-position: 0 0, center top, center top, 0 0;
-  background-repeat: no-repeat;
+    radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(5, 2, 6, 0.65) 100%),
+    radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 97px 130px, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 60px 200px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 150px 90px, rgba(246, 221, 154, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 280px 120px, rgba(232, 200, 114, 0.8), transparent),
+    radial-gradient(2px 2px at 100px 300px, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 40px 70px, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(ellipse 55% 50% at 78% 22%, rgba(190, 25, 55, 0.42), rgba(100, 12, 42, 0.18) 45%, transparent 72%),
+    radial-gradient(ellipse 50% 45% at 18% 72%, rgba(150, 20, 80, 0.32), rgba(70, 10, 45, 0.14) 45%, transparent 72%),
+    radial-gradient(ellipse 70% 40% at 55% 55%, rgba(120, 15, 40, 0.22), transparent 70%),
+    linear-gradient(180deg, #14060d 0%, #08040a 100%);
+  background-size:
+    auto,
+    173px 173px,
+    251px 251px,
+    313px 313px,
+    211px 211px,
+    397px 397px,
+    449px 449px,
+    127px 127px,
+    auto,
+    auto,
+    auto,
+    auto;
+  background-position: 0 0;
+  background-repeat:
+    no-repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat;
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
