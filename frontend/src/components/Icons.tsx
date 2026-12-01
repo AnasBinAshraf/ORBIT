@@ -160,3 +160,22 @@ export function LeaveCallIcon({ size = 20 }: IconProps) {
     </svg>
   )
 }
+
+export function MegaphoneIcon({ size = 14 }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 10v4h3l9 4V6L6 10H3z" />
+      <path d="M18.5 9.5v5" />
+    </svg>
+  )
+}
