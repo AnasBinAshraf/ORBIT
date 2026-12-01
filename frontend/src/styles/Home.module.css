@@ -82,6 +82,41 @@
   display: inline-flex;
 }
 
+/* logo on the left with the About and Terms links beside it */
+.left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.infoNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.infoLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.infoLink:hover {
+  color: var(--color-gold-bright);
+  border-bottom-color: var(--color-gold-soft);
+}
+
 .nav {
   display: flex;
   align-items: center;
@@ -167,7 +202,7 @@
 }
 
 /* makes the logo fill its column, whatever size the logo component gives it */
-.bigLogo > svg {
+.bigLogo svg {
   width: 100%;
   height: auto;
   max-width: none;
@@ -178,6 +213,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-5);
+  transform: translateY(-20px);
 }
 
 .heading {
@@ -232,5 +268,30 @@
   .solidLink {
     padding: 0 var(--space-3);
     font-size: 0.8rem;
+  }
+}
+/* Phones: About and Terms move to their own row under the logo */
+@media (max-width: 700px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .left {
+    display: contents;
+  }
+
+  .brand {
+    order: 1;
+  }
+
+  .nav {
+    order: 2;
+  }
+
+  .infoNav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: calc(var(--space-3) * -1);
   }
 }
