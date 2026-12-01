@@ -1,15 +1,22 @@
+/* Auth pages: box on the left, big logo on the right (logo on top on phones) */
 .page {
-  display: flex;
-  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
+  gap: var(--space-10);
+  width: 100%;
+  max-width: 1240px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-6);
 }
 
 /* The card sits inside the ornate gold frame */
 .card {
   width: 100%;
   max-width: 460px;
+  justify-self: center;
   padding: 48px 44px;
   border: 2px solid transparent;
   border-image: url('/ornaments/frame.svg') 48 / 28px stretch;
@@ -18,12 +25,38 @@
   box-shadow: var(--shadow-card);
 }
 
-/* Orbit logo, centred above the title */
-.brand {
+/* ---------- Logo side ---------- */
+
+.logoSide {
+  position: relative;
   display: flex;
+  align-items: center;
   justify-content: center;
-  margin: 0 0 var(--space-4);
 }
+
+.glow {
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 200, 114, 0.14), transparent 65%);
+  pointer-events: none;
+}
+
+.bigLogo {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+}
+
+/* makes the logo fill its column, whatever size the logo component gives it */
+.bigLogo svg {
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+
+/* ---------- Card text ---------- */
 
 .title {
   margin: 0;
@@ -61,6 +94,25 @@
   color: var(--color-text-muted);
 }
 
+/* ---------- Tablet and phone: logo on top, box below ---------- */
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .logoSide {
+    order: -1;
+  }
+
+  .bigLogo {
+    max-width: 280px;
+  }
+}
+
 @media (max-width: 520px) {
   .card {
     padding: 40px 30px;
@@ -68,5 +120,9 @@
 
   .title {
     font-size: 1.7rem;
+  }
+
+  .bigLogo {
+    max-width: 220px;
   }
 }

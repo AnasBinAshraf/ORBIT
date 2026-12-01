@@ -11,6 +11,8 @@ interface OrbitLogoProps {
   animated?: boolean
   /** Set to false to hide the orbit rings and show only the letters (navbar logo). */
   showRing?: boolean
+    /** Adds depth: extruded letters, a soft shadow and a slow light sweep. */
+  dimensional?: boolean
 }
 
 // Orbit ring: centre, radii and tilt
@@ -34,6 +36,21 @@ const GLYPHS = [
 ]
 const SWASH =
   'M129.4 1.8 C151.4 10 181.4 13.5 211.4 7.5 C224.4 4.8 232.4 -1 228.4 -4.2 C226.4 -5.8 223.4 -5.3 224.4 -3.4 C225.4 -1.5 219.4 3.6 209.4 5.6 C181.4 11 151.4 8.2 129.4 3.4 Z'
+// Dark gold layers stacked behind the letters, farthest first
+const EXTRUSION = ['#3a2614', '#473019', '#54391f', '#624426', '#70502d', '#7f5c35', '#8f6a3e']
+
+function LetterShapes() {
+  return (
+    <>
+      {GLYPHS.map((glyph) => (
+        <g key={glyph.char}>
+          <path d={glyph.d} transform={`translate(${glyph.x} 0)`} />
+          {glyph.char === 'R' && <path d={SWASH} />}
+        </g>
+      ))}
+    </>
+  )
+}
 
 function sparkle(x: number, y: number, rx: number, ry: number) {
   return `M${x} ${y - ry} Q${x} ${y} ${x + rx} ${y} Q${x} ${y} ${x} ${y + ry} Q${x} ${y} ${x - rx} ${y} Q${x} ${y} ${x} ${y - ry} Z`
@@ -43,6 +60,7 @@ export default function OrbitLogo({
   size = 'md',
   animated = false,
   showRing = true,
+  dimensional = false,
 }: OrbitLogoProps) {
   // useId returns ids with colons, which break url(#...) references
   const uid = useId().replace(/:/g, '')
@@ -51,6 +69,9 @@ export default function OrbitLogo({
   const starGradient = `${uid}-star`
   const glow = `${uid}-glow`
   const starGlow = `${uid}-sg`
+  const blur = `${uid}-blur`
+  const sheenClip = `${uid}-sclip`
+  const sheenGradient = `${uid}-sheen`
 
   // Both halves run clockwise: the top half (behind the letters) from left to right,
   // the bottom half (in front of the letters) from right to left
@@ -60,11 +81,34 @@ export default function OrbitLogo({
 
   return (
     <svg
-      className={`${styles.logo} ${styles[size]}`}
+       className={`${styles.logo} ${styles[size]} ${dimensional ? styles.dimensional : ''}`}
       viewBox="0 0 520 240"
       role="img"
       aria-label="Orbit"
     >
+              {dimensional && (
+          <>
+            <filter id={blur} x="-20%" y="-400%" width="140%" height="900%">
+              <feGaussianBlur stdDeviation="6" />
+            </filter>
+            <linearGradient id={sheenGradient} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.8" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+            <clipPath id={sheenClip}>
+              {GLYPHS.map((glyph) => (
+                <path
+                  key={glyph.char}
+                  d={glyph.d}
+                  transform={`translate(${LETTERS_X + glyph.x} ${BASELINE})`}
+                />
+              ))}
+              <path d={SWASH} transform={`translate(${LETTERS_X} ${BASELINE})`} />
+            </clipPath>
+          </>
+        )}
+
       <defs>
         <linearGradient id={textGradient} gradientUnits="userSpaceOnUse" x1="0" y1="-62" x2="0" y2="2">
           <stop offset="0" stopColor="#fcf3e0" />
@@ -142,6 +186,21 @@ export default function OrbitLogo({
           )}
         </>
       )}
+            {dimensional && (
+        <g aria-hidden="true" className={animated ? styles.depthIn : undefined}>
+          <ellipse cx="260" cy="178" rx="150" ry="9" fill="#000000" opacity="0.4" filter={`url(#${blur})`} />
+          <g transform={`translate(${LETTERS_X} ${BASELINE})`}>
+            {EXTRUSION.map((fill, index) => {
+              const depth = EXTRUSION.length - index
+              return (
+                <g key={fill} fill={fill} transform={`translate(${depth * 0.55} ${depth * 0.8})`}>
+                  <LetterShapes />
+                </g>
+              )
+            })}
+          </g>
+        </g>
+      )}
 
       {/* Letters */}
       <g
@@ -162,6 +221,22 @@ export default function OrbitLogo({
           </g>
         ))}
       </g>
+            {dimensional && (
+        <g aria-hidden="true" className={animated ? styles.depthIn : undefined}>
+          <g
+            transform={`translate(${LETTERS_X - 0.4} ${BASELINE - 0.5})`}
+            fill="none"
+            stroke="#fffaf0"
+            strokeOpacity="0.5"
+            strokeWidth="0.5"
+          >
+            <LetterShapes />
+          </g>
+          <g clipPath={`url(#${sheenClip})`}>
+            <rect className={styles.sheen} x="40" y="60" width="60" height="120" fill={`url(#${sheenGradient})`} />
+          </g>
+        </g>
+      )}
 
       {showRing && (
         <>
