@@ -1,0 +1,9 @@
+.cosmos {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/orbit-cosmos-bg.svg') center / cover no-repeat;
+  /* Raise toward 0.45 for a stronger galaxy, lower toward 0.2 for a fainter one */
+  opacity: 0.5;
+}

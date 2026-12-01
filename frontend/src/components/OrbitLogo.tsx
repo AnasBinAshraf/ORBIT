@@ -9,6 +9,8 @@ interface OrbitLogoProps {
   crown?: boolean
   /** Draws the orbit ring and fades the letters in (used on the front page). */
   animated?: boolean
+  /** Set to false to hide the orbit rings and show only the letters (navbar logo). */
+  showRing?: boolean
 }
 
 // Orbit ring: centre, radii and tilt
@@ -37,7 +39,11 @@ function sparkle(x: number, y: number, rx: number, ry: number) {
   return `M${x} ${y - ry} Q${x} ${y} ${x + rx} ${y} Q${x} ${y} ${x} ${y + ry} Q${x} ${y} ${x - rx} ${y} Q${x} ${y} ${x} ${y - ry} Z`
 }
 
-export default function OrbitLogo({ size = 'md', animated = false }: OrbitLogoProps) {
+export default function OrbitLogo({
+  size = 'md',
+  animated = false,
+  showRing = true,
+}: OrbitLogoProps) {
   // useId returns ids with colons, which break url(#...) references
   const uid = useId().replace(/:/g, '')
   const textGradient = `${uid}-text`
@@ -93,44 +99,48 @@ export default function OrbitLogo({ size = 'md', animated = false }: OrbitLogoPr
         </filter>
       </defs>
 
-      {/* A second, fainter ring behind everything */}
-      <ellipse
-        cx={RING_X + 6}
-        cy={RING_Y + 4}
-        rx={RING_RX + 16}
-        ry={RING_RY + 30}
-        transform={`rotate(-12 ${RING_X} ${RING_Y})`}
-        fill="none"
-        stroke="#f3dfb4"
-        strokeOpacity="0.18"
-        strokeWidth="0.6"
-        className={animated ? styles.lateFade : undefined}
-      />
+      {showRing && (
+        <>
+          {/* A second, fainter ring behind everything */}
+          <ellipse
+            cx={RING_X + 6}
+            cy={RING_Y + 4}
+            rx={RING_RX + 16}
+            ry={RING_RY + 30}
+            transform={`rotate(-12 ${RING_X} ${RING_Y})`}
+            fill="none"
+            stroke="#f3dfb4"
+            strokeOpacity="0.18"
+            strokeWidth="0.6"
+            className={animated ? styles.lateFade : undefined}
+          />
 
-      {/* Ring, top half: behind the letters */}
-      <path
-        d={backArc}
-        transform={tilt}
-        pathLength={1}
-        className={animated ? styles.draw : undefined}
-        fill="none"
-        stroke={`url(#${ringGradient})`}
-        strokeWidth="1.1"
-        filter={`url(#${glow})`}
-      />
-      {animated && (
-        <path
-          d={backArc}
-          transform={tilt}
-          pathLength={1}
-          className={styles.pen}
-          fill="none"
-          stroke="#fff6d6"
-          strokeWidth="4"
-          strokeLinecap="round"
-          filter={`url(#${starGlow})`}
-          aria-hidden="true"
-        />
+          {/* Ring, top half: behind the letters */}
+          <path
+            d={backArc}
+            transform={tilt}
+            pathLength={1}
+            className={animated ? styles.draw : undefined}
+            fill="none"
+            stroke={`url(#${ringGradient})`}
+            strokeWidth="1.1"
+            filter={`url(#${glow})`}
+          />
+          {animated && (
+            <path
+              d={backArc}
+              transform={tilt}
+              pathLength={1}
+              className={styles.pen}
+              fill="none"
+              stroke="#fff6d6"
+              strokeWidth="4"
+              strokeLinecap="round"
+              filter={`url(#${starGlow})`}
+              aria-hidden="true"
+            />
+          )}
+        </>
       )}
 
       {/* Letters */}
@@ -153,30 +163,34 @@ export default function OrbitLogo({ size = 'md', animated = false }: OrbitLogoPr
         ))}
       </g>
 
-      {/* Ring, bottom half: in front of the letters */}
-      <path
-        d={frontArc}
-        transform={tilt}
-        pathLength={1}
-        className={animated ? styles.draw : undefined}
-        fill="none"
-        stroke={`url(#${ringGradient})`}
-        strokeWidth="1.4"
-        filter={`url(#${glow})`}
-      />
-      {animated && (
-        <path
-          d={frontArc}
-          transform={tilt}
-          pathLength={1}
-          className={styles.pen}
-          fill="none"
-          stroke="#fff6d6"
-          strokeWidth="4"
-          strokeLinecap="round"
-          filter={`url(#${starGlow})`}
-          aria-hidden="true"
-        />
+      {showRing && (
+        <>
+          {/* Ring, bottom half: in front of the letters */}
+          <path
+            d={frontArc}
+            transform={tilt}
+            pathLength={1}
+            className={animated ? styles.draw : undefined}
+            fill="none"
+            stroke={`url(#${ringGradient})`}
+            strokeWidth="1.4"
+            filter={`url(#${glow})`}
+          />
+          {animated && (
+            <path
+              d={frontArc}
+              transform={tilt}
+              pathLength={1}
+              className={styles.pen}
+              fill="none"
+              stroke="#fff6d6"
+              strokeWidth="4"
+              strokeLinecap="round"
+              filter={`url(#${starGlow})`}
+              aria-hidden="true"
+            />
+          )}
+        </>
       )}
 
       {/* Four pointed stars and fine lines around the letters */}
