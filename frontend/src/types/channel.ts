@@ -8,6 +8,7 @@ export interface Channel {
   description: string
   type: ChannelType
   minRole: ChannelMinRole
+  announcementOnly?: boolean
   team?: string | null
   createdBy: string
   unreadCount?: number
@@ -20,6 +21,7 @@ export interface CreateChannelPayload {
   description?: string
   type?: ChannelType
   minRole?: ChannelMinRole
+  announcementOnly?: boolean
 }
 
 export interface SeenUser {

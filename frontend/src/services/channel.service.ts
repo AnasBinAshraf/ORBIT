@@ -18,7 +18,17 @@ export async function createChannel(
   )
   return data.channel
 }
-
+export async function updateChannel(
+  communityId: string,
+  channelId: string,
+  announcementOnly: boolean,
+): Promise<Channel> {
+  const { data } = await api.patch<{ channel: Channel }>(
+    `/communities/${communityId}/channels/${channelId}`,
+    { announcementOnly },
+  )
+  return data.channel
+}
 export async function deleteChannel(
   communityId: string,
   channelId: string,
