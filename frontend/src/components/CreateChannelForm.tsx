@@ -24,6 +24,7 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
   const [name, setName] = useState('')
   const [type, setType] = useState<ChannelType>('text')
   const [minRole, setMinRole] = useState<ChannelMinRole>('member')
+  const [announcementOnly, setAnnouncementOnly] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -44,7 +45,12 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
     setSubmitting(true)
 
     try {
-      await createChannel(communityId, { name: trimmed, type, minRole })
+      await createChannel(communityId, {
+        name: trimmed,
+        type,
+        minRole,
+        announcementOnly: type === 'text' && announcementOnly,
+      })
       onClose()
     } catch (err) {
       const { message, fieldErrors } = getApiError(err)
@@ -94,6 +100,16 @@ export default function CreateChannelForm({ communityId, onClose }: CreateChanne
           ))}
         </select>
       </label>
+      {type === 'text' && (
+        <label className={styles.typeOption}>
+          <input
+            type="checkbox"
+            checked={announcementOnly}
+            onChange={(e) => setAnnouncementOnly(e.target.checked)}
+          />
+          Announcement-only (only admins can post)
+        </label>
+      )}
       <div className={styles.actions}>
         <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
           Cancel

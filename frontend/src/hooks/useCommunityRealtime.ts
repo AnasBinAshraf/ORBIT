@@ -15,7 +15,11 @@ interface MemberLeftEvent {
   communityId: string
   userId: string
 }
-
+interface ChannelUpdatedEvent {
+  communityId: string
+  channelId: string
+  announcementOnly: boolean
+}
 export function useCommunityRealtime(communityId: string | undefined) {
   const navigate = useNavigate()
 
@@ -56,13 +60,17 @@ export function useCommunityRealtime(communityId: string | undefined) {
 
       useChannelStore.getState().refreshChannels(id)
     }
+    function handleChannelUpdated({ communityId: id, channelId, announcementOnly }: ChannelUpdatedEvent) {
+      if (id !== communityId) return
 
+      useChannelStore.getState().patchChannel(id, channelId, { announcementOnly })
+    }
     socket.on('connect', join)
     socket.on('member:updated', handleUpdated)
     socket.on('member:left', handleLeft)
     socket.on('community:deleted', handleDeleted)
     socket.on('channel:access-changed', handleAccessChanged)
-
+    socket.on('channel:updated', handleChannelUpdated)
     if (socket.connected) join()
 
     return () => {
@@ -71,7 +79,7 @@ export function useCommunityRealtime(communityId: string | undefined) {
       socket.off('member:left', handleLeft)
       socket.off('community:deleted', handleDeleted)
       socket.off('channel:access-changed', handleAccessChanged)
-
+      socket.off('channel:updated', handleChannelUpdated)
       if (socket.connected) socket.emit('community:leave', { communityId })
     }
   }, [communityId, navigate])

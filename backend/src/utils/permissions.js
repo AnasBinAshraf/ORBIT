@@ -3,6 +3,7 @@ const PERMISSIONS = {
   'invite:view': ['owner', 'admin'],
   'message:delete-any': ['owner', 'admin'],
   'message:delete-member': ['owner', 'admin', 'moderator'],
+  'message:post-announcement': ['owner', 'admin'],
   'member:kick': ['owner', 'admin', 'moderator'],
   'member:ban': ['owner', 'admin'],
   'request:manage': ['owner', 'admin'],
