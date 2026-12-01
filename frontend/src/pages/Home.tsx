@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
@@ -10,12 +11,15 @@ import styles from '../styles/Home.module.css'
 
 export default function Home() {
   const navigate = useNavigate()
+
   const token = useAuthStore((s) => s.token)
-  // The ring only draws itself when the page is opened directly, not when it spins in
+
+  // The ring only draws itself when the page is opened directly,
+  // not when it spins in during a page transition.
   const arrivedByTransition = useIsPageTransitioning()
   const [drawLogoIn] = useState(!arrivedByTransition)
 
-  // Logged-in users skip the login page, so get the dashboard ready for its slide-up
+  // Prepare the dashboard for logged-in users.
   useEffect(() => {
     if (token) void preloadDashboard()
   }, [token])
@@ -32,6 +36,7 @@ export default function Home() {
           <Link to="/" className={styles.brand} aria-label="Orbit home">
             <OrbitLogo size="sm" showRing={false} />
           </Link>
+
           <nav className={styles.infoNav} aria-label="About Orbit">
             <Link to="/about" className={styles.infoLink}>
               About
@@ -41,6 +46,7 @@ export default function Home() {
             </Link>
           </nav>
         </div>
+
         <nav className={styles.nav} aria-label="Account">
           {token ? (
             <Link to="/dashboard" className={styles.solidLink}>
@@ -62,21 +68,29 @@ export default function Home() {
       <main className={styles.main}>
         <div className={styles.logoSide} aria-hidden="true">
           <div className={styles.glow} />
+
           <div className={styles.bigLogo} data-orbit-logo="landing">
             <TiltLogo animated={drawLogoIn} />
           </div>
         </div>
 
         <div className={styles.textSide}>
-          <h1 className={styles.heading}>Beyond Gaming. Into Community.</h1>
+          <h1 className={styles.heading}>
+            Beyond Gaming. Into Community.
+          </h1>
+
           <p className={styles.description}>
             ORBIT is more than just a gaming platform. It&rsquo;s a universe where gamers connect,
             build communities, discover new experiences, compete, and create friendships. Whether
             you&rsquo;re here to play, explore, or find your people, there&rsquo;s a place for you
             in ORBIT.
           </p>
+
           <div className={styles.cta}>
-            <Button type="button" onClick={() => navigate(token ? '/dashboard' : '/login')}>
+            <Button
+              type="button"
+              onClick={() => navigate(token ? '/dashboard' : '/login')}
+            >
               Get started
             </Button>
           </div>

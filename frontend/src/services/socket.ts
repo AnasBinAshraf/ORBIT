@@ -9,6 +9,10 @@ export function connectSocket(token: string) {
   socket.connect()
 }
 
+export function updateSocketToken(token: string) {
+  socket.auth = { token }
+}
+
 export function disconnectSocket() {
   socket.disconnect()
 }

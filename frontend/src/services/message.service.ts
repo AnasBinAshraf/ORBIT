@@ -73,7 +73,33 @@ export async function sendAttachment(
   })
   return data.message
 }
+export async function sendVoiceNote(
+  basePath: string,
+  file: File,
+  duration: number,
+  waveform: number[] | undefined,
+  replyTo?: string,
+  options: UploadOptions = {},
+): Promise<Message> {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('duration', String(duration))
+  if (waveform) form.append('waveform', JSON.stringify(waveform))
+  if (replyTo) form.append('replyTo', replyTo)
 
+  const { data } = await api.post<{ message: Message }>(`${basePath}/voice`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    signal: options.signal,
+    onUploadProgress: (event) => {
+      const total = event.total ?? file.size
+
+      if (total > 0) {
+        options.onProgress?.(Math.min(100, Math.round((event.loaded / total) * 100)))
+      }
+    },
+  })
+  return data.message
+}
 export async function toggleReaction(
   basePath: string,
   messageId: string,

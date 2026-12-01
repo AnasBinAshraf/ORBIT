@@ -3,7 +3,6 @@ const startsWith = (buffer, bytes, offset = 0) =>
 
 const ascii = (text) => [...text].map((char) => char.charCodeAt(0));
 
-// Returns { mimeType, kind } for an allowed file, or null.
 export function detectFileType(buffer) {
   if (!buffer || buffer.length < 12) return null;
 
@@ -21,6 +20,22 @@ export function detectFileType(buffer) {
   }
   if (startsWith(buffer, ascii('%PDF-'))) {
     return { mimeType: 'application/pdf', kind: 'pdf' };
+  }
+
+  return null;
+}
+
+export function detectVoiceType(buffer) {
+  if (!buffer || buffer.length < 12) return null;
+
+  if (startsWith(buffer, [0x1a, 0x45, 0xdf, 0xa3])) {
+    return { mimeType: 'audio/webm', kind: 'audio' };
+  }
+  if (startsWith(buffer, ascii('OggS'))) {
+    return { mimeType: 'audio/ogg', kind: 'audio' };
+  }
+  if (startsWith(buffer, ascii('ftyp'), 4)) {
+    return { mimeType: 'audio/mp4', kind: 'audio' };
   }
 
   return null;

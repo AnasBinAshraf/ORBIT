@@ -1,3 +1,4 @@
+
 /* Front page: starry night, big logo on the left, text on the right */
 .page {
   position: fixed;
@@ -8,14 +9,19 @@
   overflow: hidden auto;
 }
 
-/* dark wine night sky */
+/* Dark wine night sky */
 .backdrop {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 45%, #3b1522 0%, #1c0b13 50%, #0a0508 100%);
+  background: radial-gradient(
+    ellipse at 30% 45%,
+    #3b1522 0%,
+    #1c0b13 50%,
+    #0a0508 100%
+  );
 }
 
-/* cosmic SVG background. Raise or lower the opacity to make it stronger or softer. */
+/* Cosmic SVG background */
 .nebula {
   position: fixed;
   inset: 0;
@@ -24,7 +30,7 @@
   opacity: 0.85;
 }
 
-/* white stars */
+/* White stars */
 .stars {
   position: fixed;
   inset: 0;
@@ -48,7 +54,7 @@
     radial-gradient(1px 1px at 26% 56%, rgba(255, 255, 255, 0.5), transparent);
 }
 
-/* golden stars */
+/* Golden stars */
 .goldStars {
   position: fixed;
   inset: 0;
@@ -82,7 +88,7 @@
   display: inline-flex;
 }
 
-/* logo on the left with the About and Terms links beside it */
+/* Logo on the left with About and Terms links beside it */
 .left {
   display: flex;
   align-items: center;
@@ -191,7 +197,11 @@
   width: 90%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 200, 114, 0.14), transparent 65%);
+  background: radial-gradient(
+    circle,
+    rgba(232, 200, 114, 0.14),
+    transparent 65%
+  );
   pointer-events: none;
 }
 
@@ -201,8 +211,8 @@
   max-width: 640px;
 }
 
-/* makes the logo fill its column, whatever size the logo component gives it */
-.bigLogo svg {
+/* Makes the logo fill its column */
+.bigLogo > svg {
   width: 100%;
   height: auto;
   max-width: none;
@@ -240,7 +250,7 @@
   text-transform: uppercase;
 }
 
-/* ---------- Tablet and phone: logo on top, text below ---------- */
+/* ---------- Tablet: logo on top, text below ---------- */
 
 @media (max-width: 860px) {
   .header {
@@ -263,6 +273,8 @@
   }
 }
 
+/* ---------- Small screens ---------- */
+
 @media (max-width: 480px) {
   .ghostLink,
   .solidLink {
@@ -270,7 +282,8 @@
     font-size: 0.8rem;
   }
 }
-/* Phones: About and Terms move to their own row under the logo */
+
+/* Phones: About and Terms move to their own row */
 @media (max-width: 700px) {
   .header {
     flex-wrap: wrap;

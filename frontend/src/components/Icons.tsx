@@ -1,3 +1,4 @@
+
 interface IconProps {
   size?: number
 }
@@ -157,6 +158,25 @@ export function LeaveCallIcon({ size = 20 }: IconProps) {
       aria-hidden="true"
     >
       <path d="M3 14.5c5-5 13-5 18 0l-2 3-3.5-1.5v-2.5a10 10 0 0 0-7 0V16L5 17.5z" />
+    </svg>
+  )
+}
+
+export function MegaphoneIcon({ size = 14 }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 10v4h3l9 4V6L6 10H3z" />
+      <path d="M18.5 9.5v5" />
     </svg>
   )
 }

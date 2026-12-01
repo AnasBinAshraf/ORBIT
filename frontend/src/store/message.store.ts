@@ -46,6 +46,13 @@ interface MessageState {
     content: string,
     replyTo?: string,
   ) => Promise<void>
+    sendVoiceNote: (
+    scope: MessageScope,
+    file: File,
+    duration: number,
+    waveform: number[],
+    replyTo?: string,
+  ) => Promise<void>
   editMessage: (scope: MessageScope, messageId: string, content: string) => Promise<void>
   deleteMessage: (scope: MessageScope, messageId: string) => Promise<void>
   bulkDelete: (scope: MessageScope, messageIds: string[]) => Promise<BulkDeleteResult>
@@ -97,6 +104,8 @@ function createPending(
   content: string,
   replyTo?: string,
   file?: File,
+  duration?: number,
+  waveform?: number[],
 ): PendingMessage {
   return {
     localId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -106,6 +115,8 @@ function createPending(
     replyTo,
     file,
     progress: 0,
+    duration,
+    waveform,
     status: 'sending',
     error: '',
     createdAt: new Date().toISOString(),
@@ -226,6 +237,15 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
 
     await get().retryPending(entry.localId)
   },
+    async sendVoiceNote(scope, file, duration, waveform, replyTo) {
+    const entry = createPending(scope, '', replyTo, file, duration, waveform)
+
+    set((state) => ({ pending: [...state.pending, entry] }))
+
+    if (get().scopeId === scope.id && get().hasNewer) void get().fetchMessages(scope)
+
+    await get().retryPending(entry.localId)
+  },
 
   async retryPending(localId) {
     const entry = get().pending.find((p) => p.localId === localId)
@@ -240,28 +260,43 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
       ),
     }))
 
-    try {
-      const message = entry.file
-        ? await messageService.sendAttachment(
-            entry.basePath,
-            entry.file,
-            entry.content,
-            entry.replyTo,
-            {
-              signal: controller.signal,
-              onProgress: (percent) =>
-                set((state) =>
-                  state.pending.some((p) => p.localId === localId && p.progress !== percent)
-                    ? {
-                        pending: state.pending.map((p) =>
-                          p.localId === localId ? { ...p, progress: percent } : p,
-                        ),
-                      }
-                    : state,
+    const uploadOptions = {
+      signal: controller.signal,
+      onProgress: (percent: number) =>
+        set((state) =>
+          state.pending.some((p) => p.localId === localId && p.progress !== percent)
+            ? {
+                pending: state.pending.map((p) =>
+                  p.localId === localId ? { ...p, progress: percent } : p,
                 ),
-            },
-          )
-        : await messageService.sendMessage(entry.basePath, entry.content, entry.replyTo)
+              }
+            : state,
+        ),
+    }
+
+    try {
+      let message: Message
+
+      if (entry.file && entry.duration !== undefined) {
+        message = await messageService.sendVoiceNote(
+          entry.basePath,
+          entry.file,
+          entry.duration,
+          entry.waveform,
+          entry.replyTo,
+          uploadOptions,
+        )
+      } else if (entry.file) {
+        message = await messageService.sendAttachment(
+          entry.basePath,
+          entry.file,
+          entry.content,
+          entry.replyTo,
+          uploadOptions,
+        )
+      } else {
+        message = await messageService.sendMessage(entry.basePath, entry.content, entry.replyTo)
+      }
 
       set((state) => {
         const append =
@@ -295,7 +330,6 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
       uploads.delete(localId)
     }
   },
-
   dismissPending(localId) {
     set((state) => ({ pending: state.pending.filter((p) => p.localId !== localId) }))
   },

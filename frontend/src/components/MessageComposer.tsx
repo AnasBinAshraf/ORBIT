@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { useCommunityMembers } from '../hooks/useCommunityMembers'
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder'
+import type { VoiceRecording } from '../hooks/useVoiceRecorder'
 import { useCommunityStore } from '../store/community.store'
 import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
@@ -14,6 +16,7 @@ import type { MessageScope } from '../types/message'
 import AttachMenu from './AttachMenu'
 import EmojiPicker from './EmojiPicker'
 import MentionSuggestions from './MentionSuggestions'
+import VoiceRecorderBar from './VoiceRecorderBar'
 import styles from '../styles/components/MessageComposer.module.css'
 
 interface MessageComposerProps {
@@ -57,6 +60,7 @@ export default function MessageComposer({
 }: MessageComposerProps) {
   const sendMessage = useMessageStore((s) => s.sendMessage)
   const sendAttachment = useMessageStore((s) => s.sendAttachment)
+  const sendVoiceNote = useMessageStore((s) => s.sendVoiceNote)
   const currentUserId = useAuthStore((s) => s.user?._id)
   const isSelecting = useSelectionStore((s) => s.isSelecting)
   const replyTarget = useReplyStore((s) => (s.target?.scopeId === scope.id ? s.target : null))
@@ -81,6 +85,23 @@ export default function MessageComposer({
   const isTooLong = remaining < 0
   const canSend = (content.trim().length > 0 || file !== null) && !isTooLong
 
+  function sendRecording(recording: VoiceRecording) {
+    typing?.stopTyping()
+    void sendVoiceNote(
+      scope,
+      recording.file,
+      recording.duration,
+      recording.waveform,
+      replyTarget?.messageId,
+    )
+    clearReply()
+  }
+
+  const recorder = useVoiceRecorder(sendRecording)
+  const isRecording = recorder.status === 'recording'
+  const cancelRecording = recorder.cancel
+
+  useEffect(() => () => cancelRecording(), [scope.id, cancelRecording])
   const suggestions = useMemo(() => {
     if (!mentionQuery) return []
     const query = mentionQuery.query.toLowerCase()
@@ -209,7 +230,16 @@ export default function MessageComposer({
     setError('')
     setFile(selected)
   }
+  function startRecording() {
+    setError('')
+    void recorder.start()
+  }
 
+  async function finishRecording() {
+    const recording = await recorder.stop()
+
+    if (recording) sendRecording(recording)
+  }
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     submit()
@@ -230,9 +260,9 @@ export default function MessageComposer({
       onSubmit={handleSubmit}
       style={isSelecting ? { display: 'none' } : undefined}
     >
-      {error && (
+      {(error || recorder.error) && (
         <p className={styles.error} role="alert">
-          {error}
+          {error || recorder.error}
         </p>
       )}
       {replyTarget && (
@@ -273,7 +303,18 @@ export default function MessageComposer({
         onHover={setActiveIndex}
       />
 
-      <div className={styles.row}>
+      {isRecording && (
+        <div className={styles.row}>
+          <VoiceRecorderBar
+            seconds={recorder.seconds}
+            levels={recorder.levels}
+            onCancel={recorder.cancel}
+            onSend={() => void finishRecording()}
+          />
+        </div>
+      )}
+
+      <div className={styles.row} style={isRecording ? { display: 'none' } : undefined}>
         <input
           ref={fileInputRef}
           type="file"
@@ -299,6 +340,30 @@ export default function MessageComposer({
           rows={1}
         />
         <EmojiPicker onSelect={insertEmoji} />
+        <button
+          type="button"
+          className={styles.micButton}
+          onClick={startRecording}
+          disabled={canSend || recorder.status === 'starting'}
+          aria-label="Record a voice message"
+          title="Record a voice message"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0" />
+            <path d="M12 18v3" />
+          </svg>
+        </button>
         <button
           type="submit"
           className={styles.sendButton}

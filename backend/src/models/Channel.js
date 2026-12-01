@@ -40,6 +40,10 @@ const channelSchema = new mongoose.Schema(
       enum: CHANNEL_MIN_ROLES,
       default: 'member',
     },
+      announcementOnly: {
+      type: Boolean,
+      default: false,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

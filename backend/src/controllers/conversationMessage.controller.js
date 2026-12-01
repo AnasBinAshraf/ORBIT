@@ -8,7 +8,7 @@ import {
   hideConversationMessages,
   toggleConversationReaction,
 } from '../services/message.service.js';
-import { uploadAttachment, deleteAttachments } from '../services/upload.service.js';
+import { uploadAttachment, uploadVoiceNote, deleteAttachments } from '../services/upload.service.js';
 import {
   emitConversationMessageNew,
   emitConversationMessageEdit,
@@ -101,7 +101,27 @@ export async function upload(req, res) {
   emitConversationUpdated(req.conversation._id);
   res.status(201).json({ message });
 }
+export async function voice(req, res) {
+  const attachment = await uploadVoiceNote(req.file, Number(req.body.duration), req.body.waveform);
 
+  let message;
+  try {
+    message = await createConversationMessage(
+      req.conversation,
+      req.user.id,
+      '',
+      [attachment],
+      req.body.replyTo,
+    );
+  } catch (error) {
+    await deleteAttachments([attachment]);
+    throw error;
+  }
+
+  emitConversationMessageNew(message);
+  emitConversationUpdated(req.conversation._id);
+  res.status(201).json({ message });
+}
 export async function bulkRemove(req, res) {
   const { tombstones, removed, skipped } = await bulkDeleteConversationMessages(
     req.conversation._id,

@@ -11,7 +11,9 @@ export interface Attachment {
   fileName: string
   mimeType: string
   size: number
-  kind: 'image' | 'pdf'
+  kind: 'image' | 'pdf' | 'audio'
+  duration?: number
+ waveform?: number[]
 }
 
 export interface Reaction {
@@ -147,6 +149,8 @@ export interface PendingMessage {
   content: string
   replyTo?: string
   file?: File
+  duration?: number
+  waveform?: number[]
   progress?: number
   status: 'sending' | 'failed'
   error: string

@@ -1,4 +1,4 @@
-import { verifyToken } from '../utils/token.js';
+import { verifyToken, isTokenCurrent } from '../utils/token.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 
@@ -23,7 +23,10 @@ export async function protect(req, res, next) {
     if (!user) {
       throw new ApiError(401, 'User no longer exists');
     }
-
+    
+    if (!isTokenCurrent(decoded, user)) {
+      throw new ApiError(401, 'Session expired, please log in again');
+    }
     req.user = user;
 
     next();

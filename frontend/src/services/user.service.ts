@@ -38,6 +38,7 @@ export async function removeAvatar(): Promise<User> {
   return data.user
 }
 
-export async function changePassword(payload: PasswordChange): Promise<void> {
-  await api.put('/users/me/password', payload)
+export async function changePassword(payload: PasswordChange): Promise<string> {
+  const { data } = await api.put<{ token: string }>('/users/me/password', payload)
+  return data.token
 }
