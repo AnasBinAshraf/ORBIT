@@ -1,0 +1,92 @@
+/* When nothing is animating, these wrappers do not exist as boxes,
+   so every page behaves exactly as it did before. */
+.viewport,
+.stage,
+.face {
+  display: contents;
+}
+
+/* ---------- While a transition runs ---------- */
+
+.viewport[data-active='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: block;
+  overflow: hidden;
+  perspective: var(--persp, 2400px);
+  pointer-events: none;
+}
+
+.viewport[data-active='true'] .stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.viewport[data-active='true'] .face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* Dashboard slide-up: the new page is lifted onto its own layer so it moves smoothly */
+.viewport[data-active='true'][data-mode='slide'] .faceIn {
+  will-change: transform;
+}
+
+/* Cube: the stage turns, the two faces are glued to its sides */
+.viewport[data-active='true'][data-mode='cube'] .stage {
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--half, 50vw) * -1));
+  will-change: transform;
+}
+
+.viewport[data-active='true'][data-mode='cube'] .face {
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.viewport[data-active='true'][data-mode='cube'] .faceOut {
+  transform: rotateY(0deg) translateZ(var(--half, 50vw));
+}
+
+/* --in-angle is set by PageTransition.tsx: the side the new page waits on */
+.viewport[data-active='true'][data-mode='cube'] .faceIn {
+  transform: rotateY(var(--in-angle, -90deg)) translateZ(var(--half, 50vw));
+}
+
+/* Freeze decorative animations and expensive blur while the cube moves.
+   They resume the moment the transition ends. */
+.viewport[data-active='true'] *,
+.overlay * {
+  animation-play-state: paused !important;
+  backdrop-filter: none !important;
+}
+
+/* ---------- Flying logo and its trail ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+
+
+.flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.flyer svg {
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
