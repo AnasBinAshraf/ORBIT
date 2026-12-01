@@ -1,3 +1,4 @@
+
 /* Front page: starry night, big logo on the left, text on the right */
 .page {
   position: fixed;
@@ -8,14 +9,19 @@
   overflow: hidden auto;
 }
 
-/* dark wine night sky */
+/* Dark wine night sky */
 .backdrop {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 45%, #3b1522 0%, #1c0b13 50%, #0a0508 100%);
+  background: radial-gradient(
+    ellipse at 30% 45%,
+    #3b1522 0%,
+    #1c0b13 50%,
+    #0a0508 100%
+  );
 }
 
-/* cosmic SVG background. Raise or lower the opacity to make it stronger or softer. */
+/* Cosmic SVG background */
 .nebula {
   position: fixed;
   inset: 0;
@@ -24,7 +30,7 @@
   opacity: 0.85;
 }
 
-/* white stars */
+/* White stars */
 .stars {
   position: fixed;
   inset: 0;
@@ -48,7 +54,7 @@
     radial-gradient(1px 1px at 26% 56%, rgba(255, 255, 255, 0.5), transparent);
 }
 
-/* golden stars */
+/* Golden stars */
 .goldStars {
   position: fixed;
   inset: 0;
@@ -80,6 +86,41 @@
 
 .brand {
   display: inline-flex;
+}
+
+/* Logo on the left with About and Terms links beside it */
+.left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.infoNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.infoLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.infoLink:hover {
+  color: var(--color-gold-bright);
+  border-bottom-color: var(--color-gold-soft);
 }
 
 .nav {
@@ -156,7 +197,11 @@
   width: 90%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 200, 114, 0.14), transparent 65%);
+  background: radial-gradient(
+    circle,
+    rgba(232, 200, 114, 0.14),
+    transparent 65%
+  );
   pointer-events: none;
 }
 
@@ -166,7 +211,7 @@
   max-width: 640px;
 }
 
-/* makes the logo fill its column, whatever size the logo component gives it */
+/* Makes the logo fill its column */
 .bigLogo > svg {
   width: 100%;
   height: auto;
@@ -178,6 +223,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-5);
+  transform: translateY(-20px);
 }
 
 .heading {
@@ -204,7 +250,7 @@
   text-transform: uppercase;
 }
 
-/* ---------- Tablet and phone: logo on top, text below ---------- */
+/* ---------- Tablet: logo on top, text below ---------- */
 
 @media (max-width: 860px) {
   .header {
@@ -227,10 +273,38 @@
   }
 }
 
+/* ---------- Small screens ---------- */
+
 @media (max-width: 480px) {
   .ghostLink,
   .solidLink {
     padding: 0 var(--space-3);
     font-size: 0.8rem;
+  }
+}
+
+/* Phones: About and Terms move to their own row */
+@media (max-width: 700px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .left {
+    display: contents;
+  }
+
+  .brand {
+    order: 1;
+  }
+
+  .nav {
+    order: 2;
+  }
+
+  .infoNav {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: calc(var(--space-3) * -1);
   }
 }

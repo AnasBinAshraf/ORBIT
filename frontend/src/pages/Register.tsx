@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
@@ -7,6 +7,8 @@ import Button from '../components/Button'
 import { useAuthStore } from '../store/auth.store'
 import { getApiError } from '../utils/getApiError'
 import styles from '../styles/Auth.module.css'
+import { preloadDashboard } from '../utils/preloadDashboard'
+
 
 interface RegisterForm {
   username: string
@@ -51,6 +53,11 @@ export default function Register() {
   const [errors, setErrors] = useState<FormErrors>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+    // Load the dashboard in the background so it can slide in smoothly after login
+  useEffect(() => {
+    void preloadDashboard()
+  }, [])
+
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target

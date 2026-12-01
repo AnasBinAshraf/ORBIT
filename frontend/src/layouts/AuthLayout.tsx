@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import OrbitLogo from '../components/OrbitLogo'
+import TiltLogo from '../components/TiltLogo'
 import styles from '../styles/layouts/AuthLayout.module.css'
 
 interface AuthLayoutProps {
@@ -13,15 +13,19 @@ export default function AuthLayout({ title, subtitle, footer, children }: AuthLa
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <OrbitLogo size="md" crown />
-        </div>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.subtitle}>{subtitle}</p>
 
         {children}
 
         <p className={styles.footer}>{footer}</p>
+      </div>
+
+      <div className={styles.logoSide} aria-hidden="true">
+        <div className={styles.glow} />
+        <div className={styles.bigLogo} data-orbit-logo="auth">
+          <TiltLogo />
+        </div>
       </div>
     </main>
   )

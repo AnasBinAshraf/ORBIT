@@ -129,3 +129,40 @@
     animation: none;
   }
 }
+/* ---------- Dimensional logo ---------- */
+
+.dimensional {
+  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.35));
+}
+
+/* depth layers fade in after the letters on the front page */
+.depthIn {
+  animation: fadeIn 0.8s ease 1.6s both;
+}
+
+/* a soft band of light sweeps across the letters every few seconds */
+.sheen {
+  animation: sheen 7s ease-in-out 3s infinite;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(0) skewX(-20deg);
+  }
+
+  30%,
+  100% {
+    transform: translateX(430px) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depthIn,
+  .sheen {
+    animation: none;
+  }
+
+  .sheen {
+    opacity: 0;
+  }
+}
