@@ -3,41 +3,51 @@ import CommunityMember from '../models/CommunityMember.js';
 import CommunityBan from '../models/CommunityBan.js';
 import JoinRequest from '../models/JoinRequest.js';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export async function searchCommunities(userId, { q, cursor }) {
+export async function searchCommunities(userId, { q, offset }) {
   const bannedFrom = await CommunityBan.distinct('community', { user: userId });
-  const idFilter = { $nin: bannedFrom };
 
-  if (cursor) idFilter.$lt = cursor;
-
-  const found = await Community.find({
-    visibility: 'public',
-    name: { $regex: escapeRegex(q), $options: 'i' },
-    _id: idFilter,
-  })
-    .select('name description icon joinMode')
-    .sort({ _id: -1 })
-    .limit(PAGE_SIZE + 1)
-    .lean();
+  const found = await Community.aggregate([
+    {
+      $match: {
+        visibility: 'public',
+        _id: { $nin: bannedFrom },
+        name: { $regex: `(^|\\s)${escapeRegex(q)}`, $options: 'i' },
+      },
+    },
+    {
+      $lookup: {
+        from: CommunityMember.collection.name,
+        localField: '_id',
+        foreignField: 'community',
+        pipeline: [{ $count: 'total' }],
+        as: 'counted',
+      },
+    },
+    {
+      $addFields: {
+        memberCount: { $ifNull: [{ $arrayElemAt: ['$counted.total', 0] }, 0] },
+      },
+    },
+    { $sort: { memberCount: -1, _id: -1 } },
+    { $skip: offset },
+    { $limit: PAGE_SIZE + 1 },
+    { $project: { name: 1, description: 1, icon: 1, joinMode: 1, memberCount: 1 } },
+  ]);
 
   const page = found.slice(0, PAGE_SIZE);
   const ids = page.map((community) => community._id);
 
-  const [counts, memberOf, requested] = await Promise.all([
-    CommunityMember.aggregate([
-      { $match: { community: { $in: ids } } },
-      { $group: { _id: '$community', count: { $sum: 1 } } },
-    ]),
+  const [memberOf, requested] = await Promise.all([
     CommunityMember.distinct('community', { user: userId, community: { $in: ids } }),
     JoinRequest.distinct('community', { user: userId, community: { $in: ids } }),
   ]);
 
-  const countById = new Map(counts.map((entry) => [String(entry._id), entry.count]));
   const members = new Set(memberOf.map(String));
   const pending = new Set(requested.map(String));
 
@@ -50,13 +60,13 @@ export async function searchCommunities(userId, { q, cursor }) {
       description: community.description,
       icon: community.icon,
       joinMode: community.joinMode,
-      memberCount: countById.get(id) ?? 0,
+      memberCount: community.memberCount,
       status: members.has(id) ? 'member' : pending.has(id) ? 'pending' : 'none',
     };
   });
 
   return {
     communities,
-    nextCursor: found.length > PAGE_SIZE ? String(page[page.length - 1]._id) : null,
+    nextOffset: found.length > PAGE_SIZE ? offset + PAGE_SIZE : null,
   };
 }

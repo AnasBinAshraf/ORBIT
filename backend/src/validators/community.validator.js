@@ -40,10 +40,7 @@ export const updateSettingsSchema = z
 
 export const communitySearchSchema = z.object({
   q: z.string().trim().min(2, 'Type at least 2 characters').max(50, 'Search is too long'),
-  cursor: z
-    .string()
-    .regex(/^[a-f\d]{24}$/i, 'Invalid cursor')
-    .optional(),
+  offset: z.coerce.number().int().min(0).max(500).default(0),
 });
 
 export const updateCommunitySchema = z
