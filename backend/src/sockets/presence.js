@@ -13,7 +13,9 @@ const offlineTimers = new Map();
 function hasOpenSockets(io, userId) {
   return (io.of('/').adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0;
 }
-
+export function isUserOnline(userId) {
+  return onlineUsers.has(String(userId));
+}
 async function announce(io, userId, status) {
   try {
     const [memberships, conversations, related] = await Promise.all([

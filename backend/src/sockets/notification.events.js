@@ -1,5 +1,6 @@
 import { getIO } from './index.js';
 import { userRoom } from './rooms.js';
+import { publishPush } from './push.events.js';
 import CommunityMember from '../models/CommunityMember.js';
 import { channelReaderFilter } from '../utils/teamAccess.js';
 import { getChannelRecipients } from '../services/unread.service.js';
@@ -26,6 +27,8 @@ function emitCreated(notifications) {
   for (const notification of notifications) {
     emitToUser(notification.recipient, 'notification:new', { notification });
   }
+
+  publishPush(notifications);
 }
 
 export async function notify(entries) {
