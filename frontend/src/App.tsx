@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import AppRoutes from './routes/AppRoutes'
+import PushPromptCard from './components/PushPromptCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import CosmicBackground from './components/CosmicBackground'
 import { useAuthStore } from './store/auth.store'
@@ -8,7 +9,7 @@ import { useSocketConnection } from './hooks/useSocketConnection'
 import { useUserRealtime } from './hooks/useUserRealtime'
 import { useNotificationRealtime } from './hooks/useNotificationRealtime'
 import { useVoiceRealtime } from './hooks/useVoiceRealtime'
-
+import { usePushSync } from './hooks/usePushSync'
 const VoiceControls = lazy(() => import('./components/VoiceControls'))
 
 export default function App() {
@@ -18,7 +19,7 @@ export default function App() {
   useUserRealtime()
   useNotificationRealtime()
   useVoiceRealtime()
-
+  usePushSync()
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
@@ -33,6 +34,7 @@ export default function App() {
         </Suspense>
       )}
       <ConfirmDialog />
+      <PushPromptCard />
     </>
   )
 }
