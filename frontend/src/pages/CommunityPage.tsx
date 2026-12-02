@@ -17,7 +17,7 @@ import Avatar from '../components/Avatar'
 import CommunityProfile from '../components/CommunityProfile'
 import ProjectsView from '../components/ProjectsView'
 import UnreadBadge from '../components/UnreadBadge'
-import { LockIcon, SpeakerIcon } from '../components/Icons'
+import { LockIcon, MegaphoneIcon, SpeakerIcon } from '../components/Icons'
 import styles from '../styles/CommunityPage.module.css'
 import { useCommunityRealtime } from '../hooks/useCommunityRealtime'
 import { usePresence } from '../hooks/usePresence'
@@ -69,6 +69,7 @@ export default function CommunityPage() {
   const error = useChannelStore((s) => s.error)
   const fetchChannels = useChannelStore((s) => s.fetchChannels)
   const deleteChannel = useChannelStore((s) => s.deleteChannel)
+  const setAnnouncementOnly = useChannelStore((s) => s.setAnnouncementOnly)
   const voiceParticipants = useVoiceStore((s) => s.participants)
   const activeVoiceChannelId = useVoiceStore((s) => s.activeChannelId)
   const speaking = useVoiceStore((s) => s.speaking)
@@ -182,7 +183,17 @@ export default function CommunityPage() {
       setActionError(getApiError(err).message)
     }
   }
+  async function handleToggleAnnouncement(channel: Channel) {
+    if (!communityId) return
 
+    setActionError('')
+
+    try {
+      await setAnnouncementOnly(communityId, channel._id, !channel.announcementOnly)
+    } catch (err) {
+      setActionError(getApiError(err).message)
+    }
+  }
   async function handleLeave() {
     if (!communityId || !community) return
 
@@ -377,8 +388,37 @@ export default function CommunityPage() {
                       <LockIcon />
                     </span>
                   )}
+                                  {channel.announcementOnly && (
+                    <span
+                      className={styles.lock}
+                      role="img"
+                      title="Announcement channel"
+                      aria-label="Announcement channel"
+                    >
+                      <MegaphoneIcon />
+                    </span>
+                  )}
                   <UnreadBadge count={isActive ? 0 : channel.unreadCount} />
                 </Link>
+                                {canManage && (
+                  <button
+                    type="button"
+                    className={styles.announceButton}
+                    onClick={() => handleToggleAnnouncement(channel)}
+                    aria-label={
+                      channel.announcementOnly
+                        ? `Let everyone post in ${channel.name}`
+                        : `Make ${channel.name} announcement-only`
+                    }
+                    title={
+                      channel.announcementOnly
+                        ? 'Let everyone post'
+                        : 'Make announcement-only'
+                    }
+                  >
+                    <MegaphoneIcon />
+                  </button>
+                )}
                 {canManage && textChannels.length > 1 && (
                   <button
                     type="button"

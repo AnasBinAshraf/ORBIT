@@ -13,7 +13,11 @@ export async function getChannels(communityId, role, teamIds) {
   return Channel.find(filter).sort({ createdAt: 1 });
 }
 
-export async function createChannel(communityId, { name, description, type, minRole }, userId) {
+export async function createChannel(
+  communityId,
+  { name, description, type, minRole, announcementOnly },
+  userId,
+) {
   try {
     return await Channel.create({
       community: communityId,
@@ -21,6 +25,7 @@ export async function createChannel(communityId, { name, description, type, minR
       description,
       type,
       minRole,
+      announcementOnly,
       createdBy: userId,
     });
   } catch (error) {
@@ -30,7 +35,26 @@ export async function createChannel(communityId, { name, description, type, minR
     throw error;
   }
 }
+export async function updateChannel(communityId, channelId, { announcementOnly }) {
+  if (!mongoose.isValidObjectId(channelId)) {
+    throw new ApiError(404, 'Channel not found');
+  }
 
+  const channel = await Channel.findOne({ _id: channelId, community: communityId });
+
+  if (!channel) {
+    throw new ApiError(404, 'Channel not found');
+  }
+
+  if (channel.type === 'voice' || channel.team) {
+    throw new ApiError(400, 'Only community text channels can be announcement channels');
+  }
+
+  channel.announcementOnly = announcementOnly;
+  await channel.save();
+
+  return channel;
+}
 export async function deleteChannel(communityId, channelId) {
   if (!mongoose.isValidObjectId(channelId)) {
     throw new ApiError(404, 'Channel not found');

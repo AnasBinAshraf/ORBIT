@@ -84,3 +84,19 @@
     font-size: 1.6rem;
   }
 }
+.notice {
+  flex-shrink: 0;
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-gold-faint);
+  background: var(--color-panel-light);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .notice {
+    padding: var(--space-3) var(--space-4);
+  }
+}

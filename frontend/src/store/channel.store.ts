@@ -16,6 +16,12 @@ interface ChannelState {
   createChannel: (communityId: string, payload: CreateChannelPayload) => Promise<Channel>
   deleteChannel: (communityId: string, channelId:string) => Promise<void>
   setActiveChannel: (channelId: string | null) => void
+  setAnnouncementOnly: (
+    communityId: string,
+    channelId: string,
+    announcementOnly: boolean,
+  ) => Promise<void>
+  patchChannel: (communityId: string, channelId: string, patch: Partial<Channel>) => void
   bumpUnread: (communityId: string, channelId: string) => void
   markRead: (communityId: string, channelId: string, seen?: boolean) => Promise<void>
   reset: () => void
@@ -64,7 +70,18 @@ export const useChannelStore = create<ChannelState>()((set, get) => ({
     await channelService.deleteChannel(communityId, channelId)
     set((state) => ({ channels: state.channels.filter((c) => c._id !== channelId) }))
   },
+  async setAnnouncementOnly(communityId, channelId, announcementOnly) {
+    const channel = await channelService.updateChannel(communityId, channelId, announcementOnly)
+    get().patchChannel(communityId, channelId, { announcementOnly: channel.announcementOnly })
+  },
 
+  patchChannel(communityId, channelId, patch) {
+    set((state) =>
+      state.communityId !== communityId
+        ? state
+        : { channels: state.channels.map((c) => (c._id === channelId ? { ...c, ...patch } : c)) },
+    )
+  },
   setActiveChannel(channelId) {
     set({ activeChannelId: channelId })
   },

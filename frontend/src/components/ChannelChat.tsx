@@ -43,6 +43,10 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
     teamId ? (s.teams.find((t) => t._id === teamId)?.myRole ?? null) : null,
   )
   const mayManagePolls = canManagePolls(role, teamRole)
+  const announcementOnly = useChannelStore(
+    (s) => s.channels.find((c) => c._id === channelId)?.announcementOnly ?? false,
+  )
+  const canPost = !announcementOnly || role === 'owner' || role === 'admin'
   const [pollFor, setPollFor] = useState<string | null>(null)
   const [scheduleFor, setScheduleFor] = useState<string | null>(null)
 
@@ -101,28 +105,34 @@ export default function ChannelChat({ communityId, channelId, channelName }: Cha
         </div>
       )}
 
-      <MessageComposer
-        scope={scope}
-        placeholder={`Message #${channelName}`}
-        communityId={communityId}
-        onCreatePoll={
-          mayManagePolls
-            ? () => {
-                setScheduleFor(null)
-                setPollFor(channelId)
-              }
-            : undefined
-        }
-        onCreateSchedule={
-          mayManagePolls
-            ? () => {
-                setPollFor(null)
-                setScheduleFor(channelId)
-              }
-            : undefined
-        }
-        typing={typing}
-      />
+            {canPost ? (
+        <MessageComposer
+          scope={scope}
+          placeholder={`Message #${channelName}`}
+          communityId={communityId}
+          onCreatePoll={
+            mayManagePolls
+              ? () => {
+                  setScheduleFor(null)
+                  setPollFor(channelId)
+                }
+              : undefined
+          }
+          onCreateSchedule={
+            mayManagePolls
+              ? () => {
+                  setPollFor(null)
+                  setScheduleFor(channelId)
+                }
+              : undefined
+          }
+          typing={typing}
+        />
+      ) : (
+        <p className={styles.notice} role="status">
+          Only admins can post in this channel.
+        </p>
+      )}
     </section>
   )
 }

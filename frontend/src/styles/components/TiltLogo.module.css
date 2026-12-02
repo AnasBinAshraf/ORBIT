@@ -1,0 +1,32 @@
+.tilt {
+  width: 100%;
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.2s ease-out;
+  will-change: transform;
+}
+
+/* Touch devices have no mouse, so the logo sways slowly by itself */
+@media (hover: none) {
+  .tilt {
+    animation: sway 8s ease-in-out infinite;
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: perspective(1000px) rotateX(2deg) rotateY(-7deg);
+  }
+
+  50% {
+    transform: perspective(1000px) rotateX(-2deg) rotateY(7deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}

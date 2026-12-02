@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react'
 import AppRoutes from './routes/AppRoutes'
 import ConfirmDialog from './components/ConfirmDialog'
+import CosmicBackground from './components/CosmicBackground'
 import { useAuthStore } from './store/auth.store'
 import { useVoiceStore } from './store/voice.store'
 import { useSocketConnection } from './hooks/useSocketConnection'
@@ -24,6 +25,7 @@ export default function App() {
 
   return (
     <>
+      <CosmicBackground />
       <AppRoutes />
       {voiceActive && (
         <Suspense fallback={null}>

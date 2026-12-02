@@ -4,7 +4,7 @@ import { validate } from '../middleware/validate.js';
 import { requireMember } from '../middleware/requireMember.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { requirePermission } from '../middleware/requirePermission.js';
-import { joinRateLimiter, uploadRateLimiter } from '../middleware/rateLimit.js';
+import { joinRateLimiter, searchRateLimiter, uploadRateLimiter } from '../middleware/rateLimit.js';
 import { receiveFile } from '../middleware/upload.js';
 import channelRoutes from './channel.routes.js';
 import activityRoutes from './activity.routes.js';
@@ -24,6 +24,7 @@ import {
   create,
   list,
   join,
+  joinPublic,
   leave,
   transferOwner,
   showInviteCode,
@@ -45,7 +46,7 @@ import {
   setIcon,
   clearIcon,
 } from '../controllers/communityProfile.controller.js';
-
+import { findCommunities } from '../controllers/communitySearch.controller.js';
 const router = Router();
 
 router.use(protect);
@@ -53,9 +54,9 @@ router.use(protect);
 router.post('/', validate(createCommunitySchema), create);
 
 router.get('/', list);
-
+router.get('/search', searchRateLimiter, findCommunities);
 router.post('/join', joinRateLimiter, validate(joinCommunitySchema), join);
-
+router.post('/:communityId/join-public', joinRateLimiter, joinPublic);
 router.post('/preview', joinRateLimiter, validate(joinCommunitySchema), preview);
 
 router.delete('/:communityId/members/me', requireMember, leave);

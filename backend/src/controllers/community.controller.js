@@ -2,6 +2,7 @@ import {
   createCommunity,
   getUserCommunities,
   joinCommunity,
+  joinPublicCommunity,
   leaveCommunity,
   transferOwnership,
   getInviteCode,
@@ -47,9 +48,7 @@ export async function list(req, res) {
   res.json({ communities });
 }
 
-export async function join(req, res) {
-  const result = await joinCommunity(req.body.code, req.user.id);
-
+async function finishJoin(req, res, result) {
   if (result.status === 'pending') {
     if (result.request) {
       await emitJoinRequestNew(result.community._id, result.request);
@@ -66,6 +65,18 @@ export async function join(req, res) {
   await announceMemberJoined(result.community._id, req.user.id);
 
   res.status(201).json({ community: result.community });
+}
+
+export async function join(req, res) {
+  const result = await joinCommunity(req.body.code, req.user.id);
+
+  await finishJoin(req, res, result);
+}
+
+export async function joinPublic(req, res) {
+  const result = await joinPublicCommunity(req.params.communityId, req.user.id);
+
+  await finishJoin(req, res, result);
 }
 
 export async function leave(req, res) {

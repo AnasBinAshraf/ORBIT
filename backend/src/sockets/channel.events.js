@@ -1,6 +1,6 @@
 import Channel from '../models/Channel.js';
 import { getIO } from './index.js';
-import { channelRoom, userRoom } from './rooms.js';
+import { channelRoom, communityRoom, userRoom } from './rooms.js';
 import { syncVoiceAccess } from './voice.events.js';
 import { readableFilter } from '../utils/channelAccess.js';
 import { getUserTeamIds } from '../utils/teamAccess.js';
@@ -29,5 +29,17 @@ export async function syncChannelAccess(communityId, userId, role) {
     });
   } catch (error) {
     console.error('Failed to sync channel access:', error.message);
+  }
+}
+
+export function emitChannelUpdated(channel) {
+  try {
+    getIO().to(communityRoom(channel.community)).emit('channel:updated', {
+      communityId: String(channel.community),
+      channelId: String(channel._id),
+      announcementOnly: channel.announcementOnly,
+    });
+  } catch (error) {
+    console.error('Failed to emit channel:updated:', error.message);
   }
 }

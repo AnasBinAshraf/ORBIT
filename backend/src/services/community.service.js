@@ -69,9 +69,7 @@ export async function getUserCommunities(userId) {
   }));
 }
 
-export async function joinCommunity(code, userId) {
-  const community = await findCommunityByCode(code);
-
+async function enterCommunity(community, userId) {
   if (community.joinMode === 'approval') {
     return requestToJoin(community, userId);
   }
@@ -79,6 +77,26 @@ export async function joinCommunity(code, userId) {
   const membership = await addMember(community, userId);
 
   return { status: 'joined', community: { ...community.toJSON(), role: membership.role } };
+}
+
+export async function joinCommunity(code, userId) {
+  const community = await findCommunityByCode(code);
+
+  return enterCommunity(community, userId);
+}
+
+export async function joinPublicCommunity(communityId, userId) {
+  if (!mongoose.isValidObjectId(communityId)) {
+    throw new ApiError(404, 'Community not found');
+  }
+
+  const community = await Community.findOne({ _id: communityId, visibility: 'public' });
+
+  if (!community) {
+    throw new ApiError(404, 'Community not found');
+  }
+
+  return enterCommunity(community, userId);
 }
 export async function leaveCommunity(membership) {
   if (membership.role === 'owner') {

@@ -115,8 +115,10 @@ export async function rejectRequest(communityId, userId) {
   await takeRequest(communityId, userId);
 }
 
-export async function updateJoinMode(communityId, joinMode) {
-  const community = await Community.findByIdAndUpdate(communityId, { joinMode }, { returnDocument: 'after' });
+export async function updateSettings(communityId, changes) {
+  const community = await Community.findByIdAndUpdate(communityId, changes, {
+    returnDocument: 'after',
+  });
 
-  return community.joinMode;
+  return { joinMode: community.joinMode, visibility: community.visibility };
 }

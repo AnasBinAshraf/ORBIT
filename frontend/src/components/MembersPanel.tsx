@@ -19,6 +19,7 @@ import Avatar from './Avatar'
 import BannedList from './BannedList'
 import JoinRequests from './JoinRequests'
 import JoinModeSetting from './JoinModeSetting'
+import VisibilitySetting from './VisibilitySetting'
 import { socket } from '../services/socket'
 import type { CommunityMember, CommunityRole } from '../types/community'
 import type { ProfileUpdate } from '../types/user'
@@ -431,7 +432,12 @@ export default function MembersPanel({ communityId, role }: MembersPanelProps) {
       </ul>
 
       {canViewBans(role) && <BannedList communityId={communityId} refreshKey={banVersion} />}
-      {role === 'owner' && <JoinModeSetting communityId={communityId} />}
+      {role === 'owner' && (
+        <>
+          <JoinModeSetting communityId={communityId} />
+          <VisibilitySetting communityId={communityId} />
+        </>
+      )}
     </aside>
   )
 }
