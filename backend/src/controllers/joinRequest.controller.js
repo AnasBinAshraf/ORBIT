@@ -3,7 +3,7 @@ import {
   listJoinRequests,
   approveRequest,
   rejectRequest,
-  updateJoinMode,
+  updateSettings,
 } from '../services/joinRequest.service.js';
 import { announceMemberJoined } from '../sockets/admission.js';
 import { emitJoinRequestResolved } from '../sockets/joinRequest.events.js';
@@ -58,7 +58,7 @@ export async function reject(req, res) {
 }
 
 export async function setJoinMode(req, res) {
-  const joinMode = await updateJoinMode(req.params.communityId, req.body.joinMode);
+  const settings = await updateSettings(req.params.communityId, req.body);
 
-  res.json({ joinMode });
+  res.json(settings);
 }

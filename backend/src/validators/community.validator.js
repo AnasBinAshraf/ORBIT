@@ -31,8 +31,19 @@ export const banMemberSchema = z.object({
   reason: z.string().trim().max(200, 'Reason must be at most 200 characters').optional().default(''),
 });
 
-export const updateSettingsSchema = z.object({
-  joinMode: z.enum(['open', 'approval']),
+export const updateSettingsSchema = z
+  .object({
+    joinMode: z.enum(['open', 'approval']).optional(),
+    visibility: z.enum(['public', 'private']).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+
+export const communitySearchSchema = z.object({
+  q: z.string().trim().min(2, 'Type at least 2 characters').max(50, 'Search is too long'),
+  cursor: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, 'Invalid cursor')
+    .optional(),
 });
 
 export const updateCommunitySchema = z
