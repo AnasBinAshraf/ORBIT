@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuthStore } from '../store/auth.store'
 import {
+  PushUnavailableError,
   getCurrentSubscription,
   subscribeToPush,
   unsubscribeFromPush,
@@ -21,7 +22,9 @@ async function readStatus(userId: string | undefined): Promise<PushStatus> {
 
   return subscription && !optedOut ? 'on' : 'off'
 }
-
+function messageFor(error: unknown): string {
+  return error instanceof PushUnavailableError ? error.message : getApiError(error).message
+}
 export function usePushNotifications() {
   const userId = useAuthStore((s) => s.user?._id)
   const [status, setStatus] = useState<PushStatus>('checking')
@@ -59,7 +62,7 @@ export function usePushNotifications() {
       setPushDisabledFor(userId, false)
       setStatus('on')
     } catch (err) {
-      setError(getApiError(err).message)
+      setError(messageFor(err))
     } finally {
       setBusy(false)
     }
@@ -76,7 +79,7 @@ export function usePushNotifications() {
       await unsubscribeFromPush()
       setStatus('off')
     } catch (err) {
-      setError(getApiError(err).message)
+      setError(messageFor(err))
     } finally {
       setBusy(false)
     }

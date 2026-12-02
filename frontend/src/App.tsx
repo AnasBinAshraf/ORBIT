@@ -9,7 +9,7 @@ import { useSocketConnection } from './hooks/useSocketConnection'
 import { useUserRealtime } from './hooks/useUserRealtime'
 import { useNotificationRealtime } from './hooks/useNotificationRealtime'
 import { useVoiceRealtime } from './hooks/useVoiceRealtime'
-
+import { usePushSync } from './hooks/usePushSync'
 const VoiceControls = lazy(() => import('./components/VoiceControls'))
 
 export default function App() {
@@ -19,7 +19,7 @@ export default function App() {
   useUserRealtime()
   useNotificationRealtime()
   useVoiceRealtime()
-
+  usePushSync()
   useEffect(() => {
     checkAuth()
   }, [checkAuth])

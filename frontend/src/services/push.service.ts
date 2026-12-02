@@ -3,6 +3,12 @@ import { isPushSupported, urlBase64ToUint8Array } from '../utils/pwa'
 
 // serviceWorker.ready never resolves when no worker is registered (e.g. dev mode),
 // so check for a registration first instead of hanging forever.
+export class PushUnavailableError extends Error {
+  constructor() {
+    super('Push notifications are not available on this device.')
+    this.name = 'PushUnavailableError'
+  }
+}
 async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null
   if (!(await navigator.serviceWorker.getRegistration())) return null
@@ -24,7 +30,7 @@ export async function getCurrentSubscription(): Promise<PushSubscription | null>
 // logged in as a different user moves the device over to that user.
 export async function subscribeToPush(): Promise<void> {
   const registration = await getRegistration()
-  if (!registration) throw new Error('Push notifications are not available here.')
+  if (!registration) throw new PushUnavailableError()
 
   const existing = await registration.pushManager.getSubscription()
   const subscription =
