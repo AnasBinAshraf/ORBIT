@@ -1,7 +1,7 @@
 import Message from '../models/Message.js';
 import { sendPushToUser } from '../services/push.service.js';
 import { isUserOnline } from './presence.js';
-
+import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 const PUSH_TYPES = new Set([
   'mention',
   'reply',
@@ -116,5 +116,26 @@ export async function publishPush(notifications) {
     );
   } catch (error) {
     console.error('Failed to publish push notifications:', error.message);
+  }
+}
+
+export async function publishDirectMessagePush(conversation, message) {
+  try {
+    if (conversation.status === 'pending' || !message.author) return;
+
+    const recipient = otherParticipant(conversation, message.author._id);
+    const recipientId = recipient?._id ?? recipient;
+
+    if (!recipientId || isUserOnline(recipientId)) return;
+    if (await hasBlocked(recipientId, message.author._id)) return;
+
+    await sendPushToUser(recipientId, {
+      title: message.author.displayName || message.author.username,
+      body: previewOf(message),
+      url: `/dms/${conversation._id}`,
+      tag: `dm-${conversation._id}`,
+    });
+  } catch (error) {
+    console.error('Failed to publish direct message push:', error.message);
   }
 }

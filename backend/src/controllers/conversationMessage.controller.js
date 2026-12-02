@@ -17,6 +17,7 @@ import {
   emitConversationMessageReaction,
 } from '../sockets/message.events.js';
 import { emitConversationUpdated } from '../sockets/conversation.events.js';
+import { publishDirectMessagePush } from '../sockets/push.events.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 
 export async function list(req, res) {
@@ -34,6 +35,7 @@ export async function create(req, res) {
   const message = await createConversationMessage(req.conversation, req.user.id, req.body.content, [], req.body.replyTo)
 
   emitConversationMessageNew(message);
+  publishDirectMessagePush(req.conversation, message);
   emitConversationUpdated(req.conversation._id);
   res.status(201).json({ message });
 }
@@ -98,6 +100,7 @@ export async function upload(req, res) {
   }
 
   emitConversationMessageNew(message);
+  publishDirectMessagePush(req.conversation, message);
   emitConversationUpdated(req.conversation._id);
   res.status(201).json({ message });
 }
@@ -119,6 +122,7 @@ export async function voice(req, res) {
   }
 
   emitConversationMessageNew(message);
+  publishDirectMessagePush(req.conversation, message);
   emitConversationUpdated(req.conversation._id);
   res.status(201).json({ message });
 }
