@@ -43,6 +43,11 @@ const communitySchema = new mongoose.Schema(
       enum: ['open', 'approval'],
       default: 'open',
     },
+        visibility: {
+      type: String,
+      enum: ['public', 'private'],
+      default: 'private',
+    },
   },
   {
     timestamps: true,
@@ -55,7 +60,7 @@ const communitySchema = new mongoose.Schema(
     },
   }
 );
-
+communitySchema.index({ visibility: 1, _id: -1 });
 const Community = mongoose.model('Community', communitySchema);
 
 export default Community;
