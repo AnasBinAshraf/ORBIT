@@ -5,6 +5,9 @@ import './styles/variables.css'
 import './index.css'
 import './services/interceptors'
 import App from './App'
+import { registerServiceWorker } from './utils/registerServiceWorker'
+
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
