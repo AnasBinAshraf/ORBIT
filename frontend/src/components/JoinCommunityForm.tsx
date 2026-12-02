@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import Input from './Input'
 import Button from './Button'
 import Avatar from './Avatar'
+import CommunitySearch from './CommunitySearch'
 import { previewCommunity } from '../services/community.service'
 import { useCommunityStore } from '../store/community.store'
 import { getApiError } from '../utils/getApiError'
@@ -91,6 +92,7 @@ export default function JoinCommunityForm({ onClose }: JoinCommunityFormProps) {
           error={error}
           autoFocus
         />
+        <CommunitySearch />
         <div className={styles.actions}>
           <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
             Cancel
