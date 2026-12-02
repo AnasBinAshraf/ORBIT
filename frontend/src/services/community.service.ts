@@ -6,6 +6,8 @@ import type {
   CommunityMember,
   CommunityPreviewResult,
   CommunityProfileInfo,
+  CommunitySearchPage,
+  CommunityVisibility,
   CreateCommunityPayload,
   JoinMode,
   JoinRequestUser,
@@ -38,7 +40,36 @@ export async function joinCommunity(code: string): Promise<JoinResult> {
 
   return { status: 'joined', community: response.data.community }
 }
+export async function joinPublicCommunity(communityId: string): Promise<JoinResult> {
+  const response = await api.post(`/communities/${communityId}/join-public`)
 
+  if (response.status === 202) {
+    return { status: 'pending', community: response.data.community }
+  }
+
+  return { status: 'joined', community: response.data.community }
+}
+
+export async function searchCommunities(
+  q: string,
+  offset: number,
+): Promise<CommunitySearchPage> {
+  const { data } = await api.get<CommunitySearchPage>('/communities/search', {
+    params: { q, offset },
+  })
+  return data
+}
+
+export async function updateVisibility(
+  communityId: string,
+  visibility: CommunityVisibility,
+): Promise<CommunityVisibility> {
+  const { data } = await api.patch<{ visibility: CommunityVisibility }>(
+    `/communities/${communityId}/settings`,
+    { visibility },
+  )
+  return data.visibility
+}
 export async function leaveCommunity(communityId: string): Promise<void> {
   await api.delete(`/communities/${communityId}/members/me`)
 }

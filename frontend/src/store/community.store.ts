@@ -11,6 +11,7 @@ interface CommunityState {
   fetchCommunities: () => Promise<void>
   createCommunity: (payload: CreateCommunityPayload) => Promise<Community>
   joinCommunity: (code: string) => Promise<JoinResult>
+  joinPublicCommunity: (communityId: string) => Promise<JoinResult>
   leaveCommunity: (communityId: string) => Promise<void>
   deleteCommunity: (communityId: string) => Promise<void>
   transferOwnership: (communityId: string, userId: string) => Promise<void>
@@ -60,7 +61,21 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
 
     return result
   },
+  async joinPublicCommunity(communityId) {
+    const result = await communityService.joinPublicCommunity(communityId)
 
+    if (result.status === 'joined') {
+      const { community } = result
+
+      set((state) =>
+        state.communities.some((c) => c._id === community._id)
+          ? state
+          : { communities: [...state.communities, community] },
+      )
+    }
+
+    return result
+  },
   async leaveCommunity(communityId) {
     await communityService.leaveCommunity(communityId)
 
