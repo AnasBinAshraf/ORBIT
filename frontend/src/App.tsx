@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import AppRoutes from './routes/AppRoutes'
+import PushPromptCard from './components/PushPromptCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import CosmicBackground from './components/CosmicBackground'
 import { useAuthStore } from './store/auth.store'
@@ -33,6 +34,7 @@ export default function App() {
         </Suspense>
       )}
       <ConfirmDialog />
+      <PushPromptCard />
     </>
   )
 }
