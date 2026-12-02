@@ -7,6 +7,7 @@ export interface Community {
   icon: string
   owner: string
   joinMode: JoinMode
+  visibility?: CommunityVisibility
   role: CommunityRole
   unreadCount?: number
   createdAt: string
@@ -39,7 +40,7 @@ export interface BannedUser {
 
 
 export type JoinMode = 'open' | 'approval'
-
+export type CommunityVisibility = 'public' | 'private'
 export type JoinStatus = 'none' | 'pending' | 'member'
 
 export interface CommunityPreview {
@@ -84,4 +85,18 @@ export interface CommunityProfileInfo {
     displayName: string
     avatar: string
   } | null
+}
+export interface CommunitySearchResult {
+  _id: string
+  name: string
+  description: string
+  icon: string
+  joinMode: JoinMode
+  memberCount: number
+  status: JoinStatus
+}
+
+export interface CommunitySearchPage {
+  communities: CommunitySearchResult[]
+  nextOffset: number | null
 }
