@@ -6,9 +6,9 @@ import './index.css'
 import './services/interceptors'
 import App from './App'
 import { registerServiceWorker } from './utils/registerServiceWorker'
-
+import { initInstallPrompt } from './utils/installPrompt'
 registerServiceWorker()
-
+initInstallPrompt()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

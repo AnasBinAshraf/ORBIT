@@ -13,7 +13,7 @@ import styles from '../styles/Dashboard.module.css'
 import UnreadBadge from '../components/UnreadBadge'
 import NotificationBell from '../components/NotificationBell'
 import Avatar from '../components/Avatar'
-
+import InstallButton from '../components/InstallButton'
 type FormMode = 'create' | 'join' | null
 
 function FleurIcon({ className }: { className?: string }) {
@@ -95,6 +95,7 @@ export default function Dashboard() {
           <span className={styles.nameRule} aria-hidden="true" />
         </div>
         <div className={styles.headerTools}>
+           <InstallButton />
           <div className={styles.toolPill}>
             <Link
               to={`/users/${user?._id}`}
