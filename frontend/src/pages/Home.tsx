@@ -8,7 +8,7 @@ import { useIsPageTransitioning } from '../hooks/usePageTransition'
 import { useAuthStore } from '../store/auth.store'
 import { preloadDashboard } from '../utils/preloadDashboard'
 import styles from '../styles/Home.module.css'
-
+import InstallButton from '../components/InstallButton'
 export default function Home() {
   const navigate = useNavigate()
 
@@ -48,6 +48,7 @@ export default function Home() {
         </div>
 
         <nav className={styles.nav} aria-label="Account">
+           <InstallButton />
           {token ? (
             <Link to="/dashboard" className={styles.solidLink}>
               Dashboard
