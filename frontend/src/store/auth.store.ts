@@ -13,6 +13,7 @@ import { useNotificationStore } from './notification.store'
 import { useVoiceStore } from './voice.store'
 import { voiceClient } from '../services/voice.service'
 import { updateSocketToken } from '../services/socket'
+import { unsubscribeFromPush } from '../services/push.service'
 
 interface AuthState {
   user: User | null
@@ -59,6 +60,7 @@ export const useAuthStore = create<AuthState>()(
               axios.isAxiosError(error) && error.response?.status === 401
 
             if (isUnauthorized) {
+              void unsubscribeFromPush(token).catch(() => {})
               useCommunityStore.getState().reset()
               useChannelStore.getState().reset()
               useMessageStore.getState().reset()
@@ -76,6 +78,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout() {
+        const token = get().token
+        if (token) void unsubscribeFromPush(token).catch(() => {})
         useCommunityStore.getState().reset()
         useChannelStore.getState().reset()
         useMessageStore.getState().reset()

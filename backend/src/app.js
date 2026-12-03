@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.routes.js';
 import conversationRoutes from './routes/conversation.routes.js';
 import communityRoutes from './routes/community.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import pushRoutes from './routes/push.routes.js';
 import searchRoutes from './routes/search.routes.js';
 import userRoutes from './routes/user.routes.js';
 import { protect } from './middleware/protect.js';
@@ -16,7 +17,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(cors({ origin: env.ALLOWED_ORIGINS, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRoutes);
@@ -25,6 +26,7 @@ app.use('/api/communities/:communityId/search', protect, requireMember, searchRo
 app.use('/api/communities', communityRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/users', protect, userRoutes);
 
 app.use(notFound);
