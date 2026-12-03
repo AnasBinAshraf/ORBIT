@@ -1,0 +1,35 @@
+.wrapper {
+  position: relative;
+}
+
+.steps {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  width: 16rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
+  background: var(--surface, #1c1117);
+  color: var(--text, #f5ecef);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
