@@ -13,7 +13,7 @@ let io = null;
 
 export function initSocket(httpServer) {
   io = new Server(httpServer, {
-    cors: { origin: env.CLIENT_URL, credentials: true },
+    cors: { origin: env.ALLOWED_ORIGINS, credentials: true },
   });
 
   io.use(authenticateSocket);

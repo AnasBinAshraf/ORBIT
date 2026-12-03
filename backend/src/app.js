@@ -17,7 +17,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(cors({ origin: env.ALLOWED_ORIGINS, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/health', healthRoutes);
