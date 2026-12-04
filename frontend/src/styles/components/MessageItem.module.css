@@ -30,6 +30,7 @@
 
 .meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
@@ -52,9 +53,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Edit / Delete appear on hover */
+/* Message actions appear on hover */
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin-left: auto;
   opacity: 0;
@@ -64,12 +66,6 @@
 .message:hover .actions,
 .message:focus-within .actions {
   opacity: 1;
-}
-
-@media (hover: none) {
-  .actions {
-    opacity: 1;
-  }
 }
 
 .actionButton {
@@ -123,6 +119,7 @@
 
 .editFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -242,10 +239,14 @@
   padding-top: 0;
 }
 
+.grouped .body {
+  display: flow-root;
+}
+
+/* Floating keeps the actions from covering message text */
 .grouped .meta {
-  position: absolute;
-  top: 0;
-  right: var(--space-3);
+  float: right;
+  margin-left: var(--space-3);
   opacity: 0;
   transition: opacity 0.15s ease;
 }
@@ -253,27 +254,6 @@
 .grouped:hover .meta,
 .grouped:focus-within .meta {
   opacity: 1;
-}
-
-@media (hover: none) {
-  .grouped .meta {
-    opacity: 1;
-  }
-}
-
-/* Keep the actions from covering message text */
-.meta {
-  flex-wrap: wrap;
-}
-
-.grouped .body {
-  display: flow-root;
-}
-
-.grouped .meta {
-  position: static;
-  float: right;
-  margin-left: var(--space-3);
 }
 
 /* Phones and touch screens: follow-up actions get their own line */
@@ -292,6 +272,7 @@
     float: none;
     justify-content: flex-end;
     margin-top: var(--space-1);
+    margin-left: 0;
     opacity: 1;
   }
 

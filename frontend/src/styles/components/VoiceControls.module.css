@@ -1,122 +1,17 @@
-.bar {
+/* Call errors sit at the top, clear of the message box. */
+.toast {
   position: fixed;
-  left: var(--space-3);
-  bottom: var(--space-3);
-  z-index: 30;
-  display: grid;
-  gap: var(--space-2);
+  top: var(--space-3);
+  left: 50%;
+  z-index: 50;
   box-sizing: border-box;
-  width: 236px;
-  max-width: calc(100vw - var(--space-6));
+  width: min(22rem, calc(100vw - var(--space-6)));
   padding: var(--space-3);
   border: 1px solid var(--color-gold);
   border-radius: var(--radius-md);
-  outline: 1px solid var(--color-gold-faint);
-  outline-offset: -4px;
   background: linear-gradient(180deg, #3a0c1b, #1c0b13);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-
-.dotLive,
-.dotPending {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.dotLive {
-  background: var(--color-success);
-}
-
-.dotPending {
-  background: var(--color-text-muted);
-}
-
-/* two columns, so the buttons stay inside the box */
-.actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.button,
-.leave {
-  min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-gold-deep);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.button:hover:not(:disabled) {
-  border-color: var(--color-gold);
-  color: var(--color-gold-bright);
-}
-
-.button:focus-visible,
-.leave:focus-visible {
-  outline: 2px solid var(--color-gold-bright);
-  outline-offset: 2px;
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* muted: red, filled */
-.muted {
-  border-color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 20%, transparent);
-  color: var(--color-danger);
-}
-
-.muted:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-/* camera on: gold, filled */
-.cameraOn {
-  border-color: var(--color-gold);
-  background: color-mix(in srgb, var(--color-gold) 20%, transparent);
-  color: var(--color-gold-bright);
-}
-
-/* screen sharing: burgundy, filled */
-.screenOn {
-  border-color: var(--color-gold);
-  background: var(--color-accent);
-  color: var(--color-gold-bright);
-}
-
-.leave {
-  grid-column: 1 / -1;
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.leave:hover {
-  background: var(--color-danger);
-  color: #1a0b10;
+  transform: translateX(-50%);
 }
 
 .error {
@@ -135,11 +30,4 @@
   font-size: 0.75rem;
   text-decoration: underline;
   cursor: pointer;
-}
-
-@media (max-width: 700px) {
-  .bar {
-    right: var(--space-3);
-    width: auto;
-  }
 }

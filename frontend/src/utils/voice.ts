@@ -6,3 +6,6 @@ export function formatDuration(totalSeconds: number): string {
 
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+// Most phone browsers cannot capture the screen.
+export const canShareScreen = typeof navigator.mediaDevices?.getDisplayMedia === 'function'
