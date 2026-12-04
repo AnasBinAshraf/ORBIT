@@ -260,3 +260,42 @@
     opacity: 1;
   }
 }
+
+/* Keep the actions from covering message text */
+.meta {
+  flex-wrap: wrap;
+}
+
+.grouped .body {
+  display: flow-root;
+}
+
+.grouped .meta {
+  position: static;
+  float: right;
+  margin-left: var(--space-3);
+}
+
+/* Phones and touch screens: follow-up actions get their own line */
+@media (hover: none), (max-width: 700px) {
+  .actions {
+    opacity: 1;
+  }
+
+  .grouped .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grouped .meta {
+    order: 1;
+    float: none;
+    justify-content: flex-end;
+    margin-top: var(--space-1);
+    opacity: 1;
+  }
+
+  .actionButton {
+    padding: var(--space-1) var(--space-2);
+  }
+}
