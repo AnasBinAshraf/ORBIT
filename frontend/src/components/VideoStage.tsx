@@ -95,8 +95,11 @@ export default function VideoStage() {
   const people = channelId ? (participants[channelId] ?? []) : []
   const anyVideo = Boolean(myVideo) || people.some((person) => person.video)
 
-  if (anyVideo && channelId && openedFor !== channelId) setOpenedFor(channelId)
-  if (status !== 'connected' && openedFor !== null) setOpenedFor(null)
+if (status !== 'connected') {
+  if (openedFor !== null) setOpenedFor(null)
+} else if (anyVideo && channelId && openedFor !== channelId) {
+  setOpenedFor(channelId)
+}
 
   if (status !== 'connected' || !channelId) return null
   if (!anyVideo && openedFor !== channelId) return null
