@@ -35,6 +35,11 @@ function leaveVoice(io, socket) {
   socket.data.voiceChannelId = null;
   socket.leave(voiceRoom(channelId));
 
+  // After a takeover the entry belongs to a newer socket, so leave it alone.
+  const entry = getParticipant(channelId, socket.data.userId);
+
+  if (entry?.socketId !== socket.id) return;
+
   const communityId = removeParticipant(channelId, socket.data.userId);
 
   if (!communityId) return;
@@ -45,7 +50,28 @@ function leaveVoice(io, socket) {
   });
   void announceParticipants(communityId, channelId);
 }
+// A user can only be in one voice channel. If an older session exists
+// (another tab, or a ghost left by a dead socket), the new join replaces it.
+function evictPreviousSession(io, userId) {
+  const channelId = findChannelOfUser(userId);
 
+  if (!channelId) return;
+
+  const previous = getParticipant(channelId, userId);
+  const oldSocket = io.sockets.sockets.get(previous.socketId);
+
+  if (oldSocket) {
+    oldSocket.data.voiceChannelId = null;
+    oldSocket.leave(voiceRoom(channelId));
+    oldSocket.emit('voice:removed', { channelId, reason: 'replaced' });
+  }
+
+  const communityId = removeParticipant(channelId, userId);
+
+  io.to(voiceRoom(channelId)).emit('voice:peer-left', { channelId, userId });
+
+  if (communityId) void announceParticipants(communityId, channelId);
+}
 export async function sendVoiceSync(socket, communityId, role) {
   const teamIds = await getUserTeamIds(communityId, socket.data.userId);
 
@@ -89,12 +115,10 @@ export function registerVoiceHandlers(io, socket) {
         return reply(ack, { ok: true, peers });
       }
 
-      if (findChannelOfUser(userId)) {
-        return reply(ack, {
-          ok: false,
-          error: 'You are already in a voice channel on another tab or device',
-        });
-      }
+      // The DB lookups above are async, so the socket may have dropped meanwhile.
+      if (!socket.connected) return;
+
+      evictPreviousSession(io, userId);
 
       if (isFull(channelId)) {
         return reply(ack, { ok: false, error: 'This voice channel is full' });

@@ -341,10 +341,14 @@ function handleClosed({ channelId }: { channelId: string }) {
   fail('This voice channel was deleted.')
 }
 
-function handleRemoved({ channelId }: { channelId: string }) {
+function handleRemoved({ channelId, reason }: { channelId: string; reason?: string }) {
   if (channelId !== store().activeChannelId) return
 
-  fail('You no longer have access to this voice channel.')
+  fail(
+    reason === 'replaced'
+      ? 'You joined this call from another tab or device.'
+      : 'You no longer have access to this voice channel.',
+  )
 }
 
 // The server drops us from voice when the socket disconnects, so the call is over.
