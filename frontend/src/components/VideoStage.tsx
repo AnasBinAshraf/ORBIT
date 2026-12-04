@@ -5,6 +5,7 @@ import { voiceClient } from '../services/voice.service'
 import { useAuthStore } from '../store/auth.store'
 import { useVoiceStore } from '../store/voice.store'
 import type { VoiceVideoSource } from '../types/voice'
+import { canShareScreen } from '../utils/voice'
 import styles from '../styles/components/VideoStage.module.css'
 import Avatar from './Avatar'
 import {
@@ -15,9 +16,6 @@ import {
   MicOffIcon,
   ScreenShareIcon,
 } from './Icons'
-
-// Phones and some browsers cannot capture the screen.
-const canShareScreen = typeof navigator.mediaDevices?.getDisplayMedia === 'function'
 
 interface Tile {
   userId: string
@@ -74,6 +72,8 @@ function VideoTile({ tile }: { tile: Tile }) {
   )
 }
 
+// The single call window. It shows only controls for a voice call and
+// adds the video tiles while anyone has a camera or screen on.
 export default function VideoStage() {
   const status = useVoiceStore((s) => s.status)
   const channelId = useVoiceStore((s) => s.activeChannelId)
@@ -87,22 +87,15 @@ export default function VideoStage() {
 
   const stageRef = useRef<HTMLElement>(null)
   const [minimized, setMinimized] = useState(false)
-  // Once video has been used in a call, the window stays open until the call ends.
-  const [openedFor, setOpenedFor] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
   const { position, dragProps } = useDraggable(stageRef)
   const { isFullscreen, supported, toggleFullscreen } = useFullscreen(stageRef)
 
+  const connected = status === 'connected'
   const people = channelId ? (participants[channelId] ?? []) : []
   const anyVideo = Boolean(myVideo) || people.some((person) => person.video)
-
-if (status !== 'connected') {
-  if (openedFor !== null) setOpenedFor(null)
-} else if (anyVideo && channelId && openedFor !== channelId) {
-  setOpenedFor(channelId)
-}
-
-  if (status !== 'connected' || !channelId) return null
-  if (!anyVideo && openedFor !== channelId) return null
+  // Full screen keeps the tiles, so turning a camera off there doesn't leave it blank.
+  const showVideo = connected && (anyVideo || isFullscreen)
 
   const tiles: Tile[] = []
   const self = people.find((person) => person.userId === me)
@@ -133,9 +126,10 @@ if (status !== 'connected') {
     })
   }
 
-  // Full screen always shows the videos; minimizing only applies to the floating window.
   const collapsed = minimized && !isFullscreen
-  const stageClass = collapsed ? `${styles.stage} ${styles.minimized}` : styles.stage
+  const stageClass = [styles.stage, showVideo && !collapsed && styles.withVideo]
+    .filter(Boolean)
+    .join(' ')
   // The stored position only applies to the floating window, not to full screen.
   const stageStyle =
     position && !isFullscreen ? { left: position.x, top: position.y, right: 'auto' } : undefined
@@ -146,17 +140,30 @@ if (status !== 'connected') {
   const screenLabel =
     myVideo === 'screen' ? 'You are sharing your screen. Click to stop.' : 'Share your screen'
 
+  function handleScreenShare() {
+    if (canShareScreen) voiceClient.toggleScreenShare()
+    else setNotice("Screen sharing isn't supported on this browser.")
+  }
+
+  const countLabel = tiles.length === 1 ? '1 person' : `${tiles.length} people`
+
   return (
-    <section ref={stageRef} className={stageClass} style={stageStyle} aria-label="Video">
+    <section ref={stageRef} className={stageClass} style={stageStyle} aria-label="Call">
       <header
         className={styles.header}
         title={isFullscreen ? undefined : 'Drag to move'}
         tabIndex={isFullscreen ? undefined : 0}
         {...(isFullscreen ? {} : dragProps)}
       >
-        <h2 className={styles.title}>
-          {channelName} · {tiles.length === 1 ? '1 person' : `${tiles.length} people`}
-        </h2>
+        <div className={styles.heading}>
+          <h2 className={styles.title}>
+            <span aria-hidden="true">⠿ </span>
+            {channelName}
+          </h2>
+          <p className={styles.subtitle}>
+            {connected ? `Voice connected · ${countLabel}` : 'Connecting…'}
+          </p>
+        </div>
 
         <div className={styles.actions}>
           {!isFullscreen && (
@@ -165,36 +172,54 @@ if (status !== 'connected') {
               className={styles.control}
               onClick={() => setMinimized((value) => !value)}
               aria-expanded={!minimized}
+              aria-label={minimized ? 'Expand call window' : 'Minimize call window'}
             >
-              {minimized ? 'Expand' : 'Minimize'}
+              {minimized ? '▢' : '—'}
             </button>
           )}
-          {supported && (
-            <button type="button" className={styles.control} onClick={toggleFullscreen}>
-              {isFullscreen ? 'Exit full screen' : 'Full screen'}
+          {supported && showVideo && !collapsed && (
+            <button
+              type="button"
+              className={styles.control}
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+            >
+              {isFullscreen ? '✕' : '⛶'}
             </button>
           )}
         </div>
       </header>
 
-      {!collapsed && (
-        <>
-          <div className={styles.grid}>
-            {tiles.map((tile) => (
-              <VideoTile key={tile.userId} tile={tile} />
-            ))}
-          </div>
+      {showVideo && !collapsed && (
+        <div className={styles.grid}>
+          {tiles.map((tile) => (
+            <VideoTile key={tile.userId} tile={tile} />
+          ))}
+        </div>
+      )}
 
-          <div className={styles.callBar} role="group" aria-label="Call controls">
-            <button
-              type="button"
-              className={muted ? `${styles.callButton} ${styles.callMuted}` : styles.callButton}
-              onClick={voiceClient.toggleMute}
-              title={micLabel}
-              aria-label={micLabel}
-            >
-              {muted ? <MicOffIcon /> : <MicIcon />}
-            </button>
+      {notice && !collapsed && (
+        <p className={styles.notice} role="status">
+          {notice}
+          <button type="button" className={styles.control} onClick={() => setNotice('')}>
+            OK
+          </button>
+        </p>
+      )}
+
+      <div className={styles.callBar} role="group" aria-label="Call controls">
+        <button
+          type="button"
+          className={muted ? `${styles.callButton} ${styles.callMuted}` : styles.callButton}
+          onClick={voiceClient.toggleMute}
+          disabled={!connected}
+          title={micLabel}
+          aria-label={micLabel}
+        >
+          {muted ? <MicOffIcon /> : <MicIcon />}
+        </button>
+        {!collapsed && (
+          <>
             <button
               type="button"
               className={
@@ -203,38 +228,38 @@ if (status !== 'connected') {
                   : styles.callButton
               }
               onClick={voiceClient.toggleCamera}
+              disabled={!connected}
               title={cameraLabel}
               aria-label={cameraLabel}
             >
               {myVideo === 'camera' ? <CameraIcon /> : <CameraOffIcon />}
             </button>
-            {canShareScreen && (
-              <button
-                type="button"
-                className={
-                  myVideo === 'screen'
-                    ? `${styles.callButton} ${styles.callScreenOn}`
-                    : styles.callButton
-                }
-                onClick={voiceClient.toggleScreenShare}
-                title={screenLabel}
-                aria-label={screenLabel}
-              >
-                <ScreenShareIcon />
-              </button>
-            )}
             <button
               type="button"
-              className={`${styles.callButton} ${styles.callLeave}`}
-              onClick={voiceClient.leave}
-              title="Leave the voice channel"
-              aria-label="Leave the voice channel"
+              className={
+                myVideo === 'screen'
+                  ? `${styles.callButton} ${styles.callScreenOn}`
+                  : styles.callButton
+              }
+              onClick={handleScreenShare}
+              disabled={!connected}
+              title={screenLabel}
+              aria-label={screenLabel}
             >
-              <LeaveCallIcon />
+              <ScreenShareIcon />
             </button>
-          </div>
-        </>
-      )}
+          </>
+        )}
+        <button
+          type="button"
+          className={`${styles.callButton} ${styles.callLeave}`}
+          onClick={voiceClient.leave}
+          title="Leave the voice channel"
+          aria-label="Leave the voice channel"
+        >
+          <LeaveCallIcon />
+        </button>
+      </div>
     </section>
   )
 }

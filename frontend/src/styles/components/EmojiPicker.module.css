@@ -80,3 +80,22 @@
   background: var(--color-gold-faint);
   outline: none;
 }
+
+/* Phones: line the picker up with the message box */
+@media (max-width: 560px) {
+  .wrap {
+    position: static;
+  }
+
+  .popover {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-height: min(280px, 40vh);
+    max-height: min(280px, 40dvh);
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  }
+}

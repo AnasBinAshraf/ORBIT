@@ -1,3 +1,4 @@
+
 import InfoLayout from '../layouts/InfoLayout'
 import type { InfoSection } from '../types/info'
 
@@ -27,6 +28,14 @@ const sections: InfoSection[] = [
     ],
   },
   {
+    heading: 'Privacy and security',
+    paragraphs: [
+      'You sign in to Orbit with your own account, and permission checks on our servers decide who can see each community, channel and conversation. Private channels are visible only to the people who have been given access.',
+      'You are in control of who can reach you. You can accept or decline message requests and block anyone at any time.',
+      'To be clear about the limits: messages are stored on our servers and are not end-to-end encrypted. Please do not share passwords or highly sensitive information in chat.',
+    ],
+  },
+  {
     heading: 'What we believe',
     paragraphs: [
       'Good communities are built on trust, respect and clear communication. We believe the people running a community should have the tools to keep it welcoming, and that every member should feel safe and in control of their own experience.',
@@ -42,7 +51,9 @@ const sections: InfoSection[] = [
   {
     heading: 'Get in touch',
     paragraphs: [
-      'Questions, feedback or ideas? We would love to hear from you at anasbinashraf2000@gmail.com.',
+      'Questions, feedback or ideas? We would love to hear from you at:',
+      'hanianasir0937@gmail.com',
+      'anasbinashraf2000@gmail.com',
     ],
   },
 ]
