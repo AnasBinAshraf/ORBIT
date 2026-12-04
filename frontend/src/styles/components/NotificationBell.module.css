@@ -176,3 +176,19 @@
   outline: 2px solid var(--color-gold);
   outline-offset: -2px;
 }
+
+/* Phones and tablets: keep the panel inside the screen */
+@media (max-width: 900px) {
+  .panel {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
+    right: var(--space-3);
+    left: var(--space-3);
+    width: auto;
+    max-width: 420px;
+    max-height: 75vh;
+    max-height: 75dvh;
+    margin: 0 auto;
+    overscroll-behavior: contain;
+  }
+}

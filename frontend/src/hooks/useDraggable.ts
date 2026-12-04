@@ -7,6 +7,9 @@ export interface Position {
 }
 
 const KEY_STEP = 24
+const PHONE_WIDTH = 700
+// Space kept free at the bottom of phones for the message box.
+const PHONE_BOTTOM_SPACE = 88
 
 const ARROW_KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -27,23 +30,31 @@ export function useDraggable(ref: RefObject<HTMLElement | null>) {
   const clamp = useCallback(
     (x: number, y: number): Position => {
       const box = ref.current?.getBoundingClientRect()
+      const bottomSpace = window.innerWidth <= PHONE_WIDTH ? PHONE_BOTTOM_SPACE : 0
       const maxX = Math.max(0, window.innerWidth - (box?.width ?? 0))
-      const maxY = Math.max(0, window.innerHeight - (box?.height ?? 0))
+      const maxY = Math.max(0, window.innerHeight - (box?.height ?? 0) - bottomSpace)
 
       return { x: Math.min(Math.max(0, x), maxX), y: Math.min(Math.max(0, y), maxY) }
     },
     [ref],
   )
 
-  // A smaller window must not leave the element stranded off-screen.
+  // A smaller screen or a bigger element must not leave it stranded off-screen.
   useEffect(() => {
-    function handleResize() {
+    function keepInside() {
       setPosition((current) => (current ? clamp(current.x, current.y) : current))
     }
 
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [clamp])
+    window.addEventListener('resize', keepInside)
+
+    const observer = new ResizeObserver(keepInside)
+    if (ref.current) observer.observe(ref.current)
+
+    return () => {
+      window.removeEventListener('resize', keepInside)
+      observer.disconnect()
+    }
+  }, [clamp, ref])
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     // Buttons inside the handle must keep working as buttons.
