@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import NotificationItem from './NotificationItem'
 import UnreadBadge from './UnreadBadge'
+import { useAnchoredPopup } from '../hooks/useAnchoredPopup'
 import { useOpenNotification } from '../hooks/useOpenNotification'
 import { useNotificationStore } from '../store/notification.store'
 import type { AppNotification } from '../types/notification'
@@ -9,6 +11,8 @@ import styles from '../styles/components/NotificationBell.module.css'
 
 export default function NotificationBell() {
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const openNotification = useOpenNotification()
 
@@ -22,22 +26,34 @@ export default function NotificationBell() {
   const fetchMore = useNotificationStore((s) => s.fetchMore)
   const markAllRead = useNotificationStore((s) => s.markAllRead)
 
+  // The panel is drawn on top of the whole page, so no parent can cut it off.
+  const panelStyle = useAnchoredPopup({
+    open,
+    anchorRef: triggerRef,
+    placement: 'below',
+    align: 'end',
+    preferredWidth: 380,
+    preferredMaxHeight: 440,
+  })
+
   useEffect(() => {
     if (!open) return
 
-    function handlePointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setOpen(false)
     }
 
-    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [open])
@@ -50,6 +66,7 @@ export default function NotificationBell() {
   return (
     <div className={styles.root} ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={styles.trigger}
         onClick={() => setOpen((value) => !value)}
@@ -67,61 +84,70 @@ export default function NotificationBell() {
         </span>
       </button>
 
-      {open && (
-        <div className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <h2 className={styles.title}>Notifications</h2>
-            <button
-              type="button"
-              className={styles.markAll}
-              onClick={markAllRead}
-              disabled={unreadCount === 0}
-            >
-              Mark all as read
-            </button>
-          </div>
-
-          {isLoading && notifications.length === 0 && (
-            <p className={styles.status}>Loading…</p>
-          )}
-
-          {error && (
-            <div className={styles.status} role="alert">
-              <p className={styles.error}>{error}</p>
-              <button type="button" className={styles.markAll} onClick={fetchNotifications}>
-                Try again
+      {open &&
+        panelStyle &&
+        createPortal(
+          <div
+            className={styles.panel}
+            ref={panelRef}
+            style={panelStyle}
+            role="region"
+            aria-label="Notifications"
+          >
+            <div className={styles.panelHeader}>
+              <h2 className={styles.title}>Notifications</h2>
+              <button
+                type="button"
+                className={styles.markAll}
+                onClick={markAllRead}
+                disabled={unreadCount === 0}
+              >
+                Mark all as read
               </button>
             </div>
-          )}
 
-          {!isLoading && !error && notifications.length === 0 && (
-            <p className={styles.status}>You're all caught up.</p>
-          )}
+            {isLoading && notifications.length === 0 && (
+              <p className={styles.status}>Loading…</p>
+            )}
 
-          <ul className={styles.list}>
-            {notifications.map((notification) => (
-              <li key={notification._id}>
-                <NotificationItem notification={notification} onSelect={handleSelect} />
-              </li>
-            ))}
-          </ul>
+            {error && (
+              <div className={styles.status} role="alert">
+                <p className={styles.error}>{error}</p>
+                <button type="button" className={styles.markAll} onClick={fetchNotifications}>
+                  Try again
+                </button>
+              </div>
+            )}
 
-          {hasMore && (
-            <button
-              type="button"
-              className={styles.more}
-              onClick={fetchMore}
-              disabled={isLoadingMore}
-            >
-              {isLoadingMore ? 'Loading…' : 'Load older notifications'}
-            </button>
-          )}
+            {!isLoading && !error && notifications.length === 0 && (
+              <p className={styles.status}>You're all caught up.</p>
+            )}
 
-          <Link to="/notifications" className={styles.viewAll} onClick={() => setOpen(false)}>
-            View all notifications
-          </Link>
-        </div>
-      )}
+            <ul className={styles.list}>
+              {notifications.map((notification) => (
+                <li key={notification._id}>
+                  <NotificationItem notification={notification} onSelect={handleSelect} />
+                </li>
+              ))}
+            </ul>
+
+            {hasMore && (
+              <button
+                type="button"
+                className={styles.more}
+                onClick={fetchMore}
+                disabled={isLoadingMore}
+              >
+                {isLoadingMore ? 'Loading…' : 'Load older notifications'}
+              </button>
+            )}
+
+            <Link to="/notifications" className={styles.viewAll} onClick={() => setOpen(false)}>
+              View all notifications
+            </Link>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
