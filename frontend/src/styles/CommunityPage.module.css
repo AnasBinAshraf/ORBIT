@@ -633,15 +633,19 @@
 /* Below 1100px the two side panels would squeeze the chat, so they become slide-in drawers
    (the same layout phones use). */
 @media (max-width: 1100px) {
-  /* Top bar on top, the page below it fills the rest of the screen */
+  /* The layout is pinned to the visible screen. The page behind it can no longer scroll the
+     top bar away or open a gap under the message box: only the message list scrolls.
+     Top bar on top, the page below it fills the rest of the screen. */
   .layout {
+    position: fixed;
+    inset: 0;
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
-    height: 100vh;
-    height: 100dvh;
+    height: auto;
     min-height: 0;
     padding: 0;
+    overflow: hidden;
   }
 
   .topbar {
@@ -766,6 +770,8 @@
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
+    /* scrolling past the end of the list stops here instead of moving the whole page */
+    overscroll-behavior: contain;
     border: none;
     border-radius: 0;
     box-shadow: none;
