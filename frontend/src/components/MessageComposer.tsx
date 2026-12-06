@@ -257,6 +257,7 @@ export default function MessageComposer({
   return (
     <form
       className={styles.composer}
+      data-call-avoid
       onSubmit={handleSubmit}
       style={isSelecting ? { display: 'none' } : undefined}
     >
