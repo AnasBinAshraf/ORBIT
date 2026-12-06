@@ -6,10 +6,28 @@ export interface Position {
   y: number
 }
 
+interface DraggableOptions {
+  // CSS selector of something the window must never cover (the message box).
+  avoidSelector?: string
+  // While true (full screen), the window leaves its saved position alone.
+  paused?: boolean
+}
+
+interface VisibleArea {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 const KEY_STEP = 24
-const PHONE_WIDTH = 700
-// Space kept free at the bottom of phones for the message box.
-const PHONE_BOTTOM_SPACE = 88
+// Space kept between the window and the screen edges or the message box.
+const EDGE_GAP = 8
+// The window never shrinks below this, so its buttons always stay usable.
+const MIN_HEIGHT = 140
+// The message box grows while you type and the keyboard opens and closes,
+// so the free space is re-checked now and then.
+const REFRESH_MS = 400
 
 const ARROW_KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -18,43 +36,113 @@ const ARROW_KEYS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
+// The part of the screen the window may use: what you can actually see
+// (the phone keyboard makes it smaller), and everything above the message box.
+function getVisibleArea(avoidSelector?: string): VisibleArea {
+  const viewport = window.visualViewport
+  const left = viewport?.offsetLeft ?? 0
+  const top = viewport?.offsetTop ?? 0
+  const width = viewport?.width ?? window.innerWidth
+  const height = viewport?.height ?? window.innerHeight
+
+  let bottom = top + height - EDGE_GAP
+
+  const avoid = avoidSelector ? document.querySelector(avoidSelector) : null
+
+  if (avoid) {
+    const rect = avoid.getBoundingClientRect()
+    // A message box that is hidden or scrolled off the top does not count.
+    if (rect.height > 0 && rect.top > top) bottom = Math.min(bottom, rect.top - EDGE_GAP)
+  }
+
+  return {
+    left: left + EDGE_GAP,
+    top: top + EDGE_GAP,
+    right: left + width - EDGE_GAP,
+    bottom,
+  }
+}
+
 // Lets an element be moved by dragging a handle (or with the arrow keys).
 // Spread dragProps on the handle. Until the first move, position is null,
 // so the element stays wherever its CSS put it.
-export function useDraggable(ref: RefObject<HTMLElement | null>) {
+// maxHeight is how tall the element may be so it never reaches the message box.
+export function useDraggable(ref: RefObject<HTMLElement | null>, options: DraggableOptions = {}) {
+  const { avoidSelector, paused = false } = options
+
   const [position, setPosition] = useState<Position | null>(null)
+  const [maxHeight, setMaxHeight] = useState<number | null>(null)
+  // The latest position, readable from timers and events without waiting for a render.
+  const positionRef = useRef<Position | null>(null)
   // Where inside the element the pointer grabbed it, while a drag is active.
   const grabOffset = useRef<Position | null>(null)
 
-  // Keeps the whole element inside the viewport.
+  function commit(next: Position | null) {
+    positionRef.current = next
+    setPosition(next)
+  }
+
+  // Keeps the whole element inside the free area.
   const clamp = useCallback(
     (x: number, y: number): Position => {
+      const area = getVisibleArea(avoidSelector)
       const box = ref.current?.getBoundingClientRect()
-      const bottomSpace = window.innerWidth <= PHONE_WIDTH ? PHONE_BOTTOM_SPACE : 0
-      const maxX = Math.max(0, window.innerWidth - (box?.width ?? 0))
-      const maxY = Math.max(0, window.innerHeight - (box?.height ?? 0) - bottomSpace)
+      const maxX = Math.max(area.left, area.right - (box?.width ?? 0))
+      const maxY = Math.max(area.top, area.bottom - (box?.height ?? 0))
 
-      return { x: Math.min(Math.max(0, x), maxX), y: Math.min(Math.max(0, y), maxY) }
+      return {
+        x: Math.min(Math.max(area.left, x), maxX),
+        y: Math.min(Math.max(area.top, y), maxY),
+      }
     },
-    [ref],
+    [ref, avoidSelector],
   )
 
-  // A smaller screen or a bigger element must not leave it stranded off-screen.
-  useEffect(() => {
-    function keepInside() {
-      setPosition((current) => (current ? clamp(current.x, current.y) : current))
+  // Moves the element back inside the free area and works out how tall it may be.
+  const refresh = useCallback(() => {
+    if (paused) return
+
+    const box = ref.current?.getBoundingClientRect()
+    if (!box) return
+
+    const current = positionRef.current
+    let top = box.top
+
+    if (current) {
+      const next = clamp(current.x, current.y)
+      top = next.y
+
+      if (next.x !== current.x || next.y !== current.y) {
+        positionRef.current = next
+        setPosition(next)
+      }
     }
 
-    window.addEventListener('resize', keepInside)
+    const area = getVisibleArea(avoidSelector)
+    const height = Math.max(MIN_HEIGHT, Math.floor(area.bottom - top))
+    setMaxHeight((previous) => (previous === height ? previous : height))
+  }, [ref, clamp, avoidSelector, paused])
 
-    const observer = new ResizeObserver(keepInside)
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(refresh)
+    const timer = window.setInterval(refresh, REFRESH_MS)
+
+    window.addEventListener('resize', refresh)
+    window.visualViewport?.addEventListener('resize', refresh)
+    window.visualViewport?.addEventListener('scroll', refresh)
+
+    const observer = new ResizeObserver(refresh)
     if (ref.current) observer.observe(ref.current)
 
     return () => {
-      window.removeEventListener('resize', keepInside)
+      window.cancelAnimationFrame(frame)
+      window.clearInterval(timer)
+      window.removeEventListener('resize', refresh)
+      window.visualViewport?.removeEventListener('resize', refresh)
+      window.visualViewport?.removeEventListener('scroll', refresh)
       observer.disconnect()
     }
-  }, [clamp, ref])
+  }, [refresh, ref])
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     // Buttons inside the handle must keep working as buttons.
@@ -71,7 +159,8 @@ export function useDraggable(ref: RefObject<HTMLElement | null>) {
     const offset = grabOffset.current
     if (!offset) return
 
-    setPosition(clamp(event.clientX - offset.x, event.clientY - offset.y))
+    commit(clamp(event.clientX - offset.x, event.clientY - offset.y))
+    refresh()
   }
 
   function endDrag() {
@@ -86,11 +175,13 @@ export function useDraggable(ref: RefObject<HTMLElement | null>) {
     if (!arrow || !box) return
 
     event.preventDefault()
-    setPosition(clamp(box.left + arrow[0] * KEY_STEP, box.top + arrow[1] * KEY_STEP))
+    commit(clamp(box.left + arrow[0] * KEY_STEP, box.top + arrow[1] * KEY_STEP))
+    refresh()
   }
 
   return {
     position,
+    maxHeight,
     dragProps: {
       onPointerDown,
       onPointerMove,

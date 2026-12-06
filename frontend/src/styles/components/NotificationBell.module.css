@@ -40,14 +40,13 @@
   margin-left: 0;
 }
 
+/* Drawn on top of the page (portal). Position, width and max-height are set in
+   NotificationBell.tsx so the panel always stays inside the screen. */
 .panel {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 20;
-  width: min(380px, calc(100vw - 2rem));
-  max-height: 440px;
+  position: fixed;
+  z-index: 100;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--color-gold);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -175,20 +174,4 @@
 .viewAll:focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: -2px;
-}
-
-/* Phones and tablets: keep the panel inside the screen */
-@media (max-width: 900px) {
-  .panel {
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
-    right: var(--space-3);
-    left: var(--space-3);
-    width: auto;
-    max-width: 420px;
-    max-height: 75vh;
-    max-height: 75dvh;
-    margin: 0 auto;
-    overscroll-behavior: contain;
-  }
 }

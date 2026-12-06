@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { useAnchoredPopup } from '../hooks/useAnchoredPopup'
 import * as searchService from '../services/search.service'
 import { useAuthStore } from '../store/auth.store'
 import { useSearchStore } from '../store/search.store'
@@ -88,6 +90,18 @@ export default function SearchPanel({ communityId, channelId, channelName }: Sea
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // The results box is drawn on top of the whole page, so no parent can cut it off.
+  const panelStyle = useAnchoredPopup({
+    open,
+    anchorRef: inputRef,
+    placement: 'below',
+    align: 'end',
+    preferredWidth: 480,
+    preferredMaxHeight: 448,
+  })
 
   const trimmed = query.trim()
   const active = trimmed.length >= MIN_QUERY_LENGTH
@@ -125,12 +139,14 @@ export default function SearchPanel({ communityId, channelId, channelName }: Sea
     }
   }, [active, isCurrent, failed, key, trimmed, filterChannel, communityId, setPage, setFailure])
 
-  // Close on Escape or when clicking anywhere outside the search.
+  // Close on Escape or when clicking anywhere outside the search box and the results box.
   useEffect(() => {
     if (!open) return
 
     function handlePointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -268,6 +284,7 @@ export default function SearchPanel({ communityId, channelId, channelName }: Sea
   return (
     <div className={styles.search} ref={rootRef}>
       <input
+        ref={inputRef}
         type="search"
         className={styles.input}
         value={query}
@@ -278,30 +295,39 @@ export default function SearchPanel({ communityId, channelId, channelName }: Sea
         maxLength={100}
       />
 
-      {open && (
-        <div className={styles.panel} role="region" aria-label="Search results">
-          <div className={styles.scope} role="group" aria-label="Search in">
-            <button
-              type="button"
-              className={scopeClass(mode === 'channel')}
-              aria-pressed={mode === 'channel'}
-              onClick={() => handleMode('channel')}
-            >
-              #{channelName}
-            </button>
-            <button
-              type="button"
-              className={scopeClass(mode === 'community')}
-              aria-pressed={mode === 'community'}
-              onClick={() => handleMode('community')}
-            >
-              Whole community
-            </button>
-          </div>
+      {open &&
+        panelStyle &&
+        createPortal(
+          <div
+            className={styles.panel}
+            ref={panelRef}
+            style={panelStyle}
+            role="region"
+            aria-label="Search results"
+          >
+            <div className={styles.scope} role="group" aria-label="Search in">
+              <button
+                type="button"
+                className={scopeClass(mode === 'channel')}
+                aria-pressed={mode === 'channel'}
+                onClick={() => handleMode('channel')}
+              >
+                #{channelName}
+              </button>
+              <button
+                type="button"
+                className={scopeClass(mode === 'community')}
+                aria-pressed={mode === 'community'}
+                onClick={() => handleMode('community')}
+              >
+                Whole community
+              </button>
+            </div>
 
-          {renderBody()}
-        </div>
-      )}
+            {renderBody()}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
