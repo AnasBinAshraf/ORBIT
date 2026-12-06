@@ -223,9 +223,11 @@
   font-size: 0.75rem;
 }
 
+/* The buttons wrap onto a second line on very narrow windows, so none is ever cut off. */
 .callBar {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
@@ -235,6 +237,7 @@
 
 .callButton {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -281,6 +284,15 @@
   border-color: var(--color-gold);
   background: var(--color-accent);
   color: var(--color-gold-bright);
+}
+
+/* screen sharing not supported on this device: still visible, but dimmed with a dashed edge */
+.callUnsupported,
+.callUnsupported:hover {
+  border-style: dashed;
+  border-color: var(--color-gold-deep);
+  color: var(--color-text-muted);
+  opacity: 0.7;
 }
 
 /* leave: solid red */

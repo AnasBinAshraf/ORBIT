@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useDraggable } from '../hooks/useDraggable'
 import { useFullscreen } from '../hooks/useFullscreen'
 import { voiceClient } from '../services/voice.service'
@@ -16,6 +17,9 @@ import {
   MicOffIcon,
   ScreenShareIcon,
 } from './Icons'
+
+// The call window must never cover the message box. MessageComposer carries this attribute.
+const AVOID_SELECTOR = '[data-call-avoid]'
 
 interface Tile {
   userId: string
@@ -88,8 +92,11 @@ export default function VideoStage() {
   const stageRef = useRef<HTMLElement>(null)
   const [minimized, setMinimized] = useState(false)
   const [notice, setNotice] = useState('')
-  const { position, dragProps } = useDraggable(stageRef)
   const { isFullscreen, supported, toggleFullscreen } = useFullscreen(stageRef)
+  const { position, maxHeight, dragProps } = useDraggable(stageRef, {
+    avoidSelector: AVOID_SELECTOR,
+    paused: isFullscreen,
+  })
 
   const connected = status === 'connected'
   const people = channelId ? (participants[channelId] ?? []) : []
@@ -130,19 +137,40 @@ export default function VideoStage() {
   const stageClass = [styles.stage, showVideo && !collapsed && styles.withVideo]
     .filter(Boolean)
     .join(' ')
-  // The stored position only applies to the floating window, not to full screen.
-  const stageStyle =
-    position && !isFullscreen ? { left: position.x, top: position.y, right: 'auto' } : undefined
+
+  // The saved position and the height limit only apply to the floating window, not to full screen.
+  const stageStyle: CSSProperties | undefined = isFullscreen
+    ? undefined
+    : {
+        ...(position ? { left: position.x, top: position.y, right: 'auto' } : {}),
+        ...(maxHeight !== null ? { maxHeight } : {}),
+      }
 
   const micLabel = muted ? 'You are muted. Click to unmute.' : 'Mute your microphone'
   const cameraLabel =
     myVideo === 'camera' ? 'Your camera is on. Click to stop.' : 'Turn on your camera'
-  const screenLabel =
-    myVideo === 'screen' ? 'You are sharing your screen. Click to stop.' : 'Share your screen'
+  const screenLabel = !canShareScreen
+    ? "Screen sharing isn't supported on this device"
+    : myVideo === 'screen'
+      ? 'You are sharing your screen. Click to stop.'
+      : 'Share your screen'
+
+  const screenClass = [
+    styles.callButton,
+    myVideo === 'screen' && styles.callScreenOn,
+    !canShareScreen && styles.callUnsupported,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   function handleScreenShare() {
-    if (canShareScreen) voiceClient.toggleScreenShare()
-    else setNotice("Screen sharing isn't supported on this browser.")
+    if (!canShareScreen) {
+      setNotice("Screen sharing isn't supported on this device. Try a desktop browser.")
+      return
+    }
+
+    setNotice('')
+    voiceClient.toggleScreenShare()
   }
 
   const countLabel = tiles.length === 1 ? '1 person' : `${tiles.length} people`
@@ -234,15 +262,13 @@ export default function VideoStage() {
             >
               {myVideo === 'camera' ? <CameraIcon /> : <CameraOffIcon />}
             </button>
+            {/* Always shown. On devices that cannot share a screen, tapping it explains why. */}
             <button
               type="button"
-              className={
-                myVideo === 'screen'
-                  ? `${styles.callButton} ${styles.callScreenOn}`
-                  : styles.callButton
-              }
+              className={screenClass}
               onClick={handleScreenShare}
               disabled={!connected}
+              aria-disabled={!canShareScreen || undefined}
               title={screenLabel}
               aria-label={screenLabel}
             >

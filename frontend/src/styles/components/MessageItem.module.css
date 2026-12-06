@@ -256,27 +256,56 @@
   opacity: 1;
 }
 
-/* Phones and touch screens: follow-up actions get their own line */
+/* Phones and touch screens: the name and time stay on one line, and the action buttons
+   get their own full-width line so they can never sit on top of the message text. */
 @media (hover: none), (max-width: 700px) {
+  .author {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    row-gap: var(--space-1);
+  }
+
   .actions {
-    opacity: 1;
-  }
-
-  .grouped .body {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .grouped .meta {
-    order: 1;
-    float: none;
+    flex: 1 1 100%;
+    order: 10;
     justify-content: flex-end;
+    gap: var(--space-2);
     margin-top: var(--space-1);
     margin-left: 0;
     opacity: 1;
   }
 
   .actionButton {
-    padding: var(--space-1) var(--space-2);
+    min-height: 32px;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-gold-faint);
+    border-radius: var(--radius-pill);
+    font-size: 0.8125rem;
+  }
+
+  /* Follow-up messages: no repeated name, and the time + actions sit under the text */
+  .grouped .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grouped .author {
+    display: none;
+  }
+
+  .grouped .meta {
+    order: 1;
+    float: none;
+    justify-content: flex-start;
+    margin-top: var(--space-1);
+    margin-left: 0;
+    opacity: 1;
+  }
+
+  .grouped .time {
+    margin-right: auto;
   }
 }
