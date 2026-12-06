@@ -26,15 +26,14 @@
   box-shadow: 0 0 0 1px var(--color-gold-faint);
 }
 
+/* Drawn on top of the page (portal). Position, width and max-height are set in
+   SearchPanel.tsx so the results box always stays inside the screen. */
 .panel {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  z-index: 20;
-  width: min(30rem, calc(100vw - 2rem));
-  max-height: min(28rem, 70vh);
+  position: fixed;
+  z-index: 100;
   padding: 0.5rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--color-gold-soft);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -44,6 +43,7 @@
 
 .scope {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin-bottom: 0.5rem;
 }
@@ -187,17 +187,9 @@
   color: var(--color-danger);
 }
 
-/* Phones: the panel matches the full-width search box */
+/* Phones: the search box fills the width of its row */
 @media (max-width: 700px) {
   .search {
     width: 100%;
-  }
-
-  .panel {
-    right: 0;
-    left: 0;
-    width: auto;
-    max-height: min(28rem, 55vh);
-    max-height: min(28rem, 55dvh);
   }
 }
