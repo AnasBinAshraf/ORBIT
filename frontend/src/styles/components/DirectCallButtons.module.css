@@ -1,0 +1,30 @@
+.group {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.button,
+.rejoin {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.18));
+  border-radius: 0.5rem;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled),
+.rejoin:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rejoin {
+  border-color: #1f9d55;
+  color: #1f9d55;
+}

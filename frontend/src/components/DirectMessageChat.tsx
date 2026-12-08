@@ -8,6 +8,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useMessageStore } from '../store/message.store'
 import BlockedChatNotice from './BlockedChatNotice'
 import BlockToggle from './BlockToggle'
+import DirectCallButtons from './DirectCallButtons'
 import Button from './Button'
 import MessageComposer from './MessageComposer'
 import MessageList from './MessageList'
@@ -94,6 +95,7 @@ export default function DirectMessageChat({ conversationId }: DirectMessageChatP
               />
               {isOnline ? 'Online' : 'Offline'}
             </span>
+            {!isBlocked && <DirectCallButtons conversationId={conversationId} peerName={name} />}
             <BlockToggle userId={conversation.user.userId} isBlocked={isBlocked} />
           </>
         )}
