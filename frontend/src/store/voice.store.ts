@@ -29,7 +29,7 @@ interface VoiceState {
     userId: string,
     video: VoiceVideoSource | null,
   ) => void
-  startConnecting: (communityId: string, channelId: string, channelName: string) => void
+  startConnecting: (communityId: string | null, channelId: string, channelName: string) => void
   setConnected: () => void
   setMuted: (muted: boolean) => void
   setSpeaking: (userId: string, level: number) => void
