@@ -44,3 +44,31 @@ export function removeRing(conversationId) {
 
   return ring;
 }
+
+const JOIN_GRACE_MS = 20_000;
+
+// userId -> { conversationId, timer }. Set when a call is accepted and used up
+// by that user's voice:join. It also keeps them "busy" in between.
+const joinGrants = new Map();
+
+export function grantJoin(userId, conversationId) {
+  clearTimeout(joinGrants.get(userId)?.timer);
+
+  const timer = setTimeout(() => joinGrants.delete(userId), JOIN_GRACE_MS);
+
+  joinGrants.set(userId, { conversationId, timer });
+}
+
+export function consumeJoin(userId, conversationId) {
+  const grant = joinGrants.get(userId);
+
+  if (!grant || grant.conversationId !== conversationId) return false;
+
+  clearTimeout(grant.timer);
+  joinGrants.delete(userId);
+  return true;
+}
+
+export function hasPendingJoin(userId) {
+  return joinGrants.has(userId);
+}

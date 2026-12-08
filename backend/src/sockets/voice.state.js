@@ -1,7 +1,9 @@
 import { canAccessChannel } from '../utils/channelAccess.js';
 
 export const MAX_VOICE_PARTICIPANTS = 6;
+export const MAX_DM_PARTICIPANTS = 2;
 
+// Keyed by channel id for community voice, or by dm:<conversationId> for DM calls.
 const channels = new Map();
 
 function toPublic({ userId, username, displayName, avatar, video }) {
@@ -29,7 +31,12 @@ export function getChannelInfo(channelId) {
   const entry = channels.get(channelId);
 
   return entry
-    ? { communityId: entry.communityId, minRole: entry.minRole, team: entry.team }
+    ? {
+        communityId: entry.communityId,
+        minRole: entry.minRole,
+        team: entry.team,
+        members: entry.members,
+      }
     : null;
 }
 
@@ -46,19 +53,24 @@ export function findChannelOfUser(userId) {
 }
 
 export function isFull(channelId) {
-  return (channels.get(channelId)?.participants.size ?? 0) >= MAX_VOICE_PARTICIPANTS;
+  const entry = channels.get(channelId);
+  const limit = entry?.members ? MAX_DM_PARTICIPANTS : MAX_VOICE_PARTICIPANTS;
+
+  return (entry?.participants.size ?? 0) >= limit;
 }
 
 export function addParticipant(communityId, channelId, participant, access = {}) {
   let entry = channels.get(channelId);
 
   if (!entry) {
-    const { minRole = 'member', team = null } = access;
+    const { minRole = 'member', team = null, members = null } = access;
 
     entry = {
       communityId,
       minRole,
       team: team ? String(team) : null,
+      // Only DM calls have this: the two users allowed in.
+      members,
       participants: new Map(),
     };
     channels.set(channelId, entry);
@@ -67,6 +79,8 @@ export function addParticipant(communityId, channelId, participant, access = {})
   entry.participants.set(participant.userId, { video: null, ...participant });
 }
 
+// setVideo and removeParticipant return an object (or null on failure) so DM
+// entries, which have no communityId, still read as success.
 export function setVideo(channelId, userId, video) {
   const entry = channels.get(channelId);
   const participant = entry?.participants.get(userId);
@@ -74,7 +88,7 @@ export function setVideo(channelId, userId, video) {
   if (!participant) return null;
 
   participant.video = video;
-  return entry.communityId;
+  return { communityId: entry.communityId, members: entry.members };
 }
 
 export function removeParticipant(channelId, userId) {
@@ -82,16 +96,27 @@ export function removeParticipant(channelId, userId) {
 
   if (!entry || !entry.participants.delete(userId)) return null;
 
+  // The call lives on while anyone is still in it.
   if (entry.participants.size === 0) channels.delete(channelId);
 
-  return entry.communityId;
+  return { communityId: entry.communityId, members: entry.members };
 }
 
+// Community channels only. DM calls are closed with dropDmCall.
 export function dropChannel(channelId) {
   const entry = channels.get(channelId);
 
-  if (!entry) return null;
+  if (!entry || entry.members) return null;
 
   channels.delete(channelId);
   return entry.communityId;
+}
+
+export function dropDmCall(channelId) {
+  const entry = channels.get(channelId);
+
+  if (!entry?.members) return null;
+
+  channels.delete(channelId);
+  return { members: entry.members, participants: [...entry.participants.values()] };
 }

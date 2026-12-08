@@ -3,10 +3,17 @@ import User from '../models/User.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 import { openFilter } from '../utils/conversationStatus.js';
 import { endRing } from './call.events.js';
-import { createRing, findRingOfUser, getRing, removeRing } from './call.state.js';
+import {
+  createRing,
+  findRingOfUser,
+  getRing,
+  grantJoin,
+  hasPendingJoin,
+  removeRing,
+} from './call.state.js';
 import { isId, reply } from './helpers.js';
-import { userRoom } from './rooms.js';
-import { findChannelOfUser } from './voice.state.js';
+import { dmCallKey, isDmCallKey, userRoom } from './rooms.js';
+import { findChannelOfUser, getChannelInfo } from './voice.state.js';
 
 export function registerCallHandlers(io, socket) {
   const { userId } = socket.data;
@@ -32,41 +39,52 @@ export function registerCallHandlers(io, socket) {
       const calleeId = other ? String(other) : null;
 
       if (!caller || !calleeId) {
-  return reply(ack, { ok: false, error: 'Conversation not found' });
-}
+        return reply(ack, { ok: false, error: 'Conversation not found' });
+      }
 
-const [callerBlocked, calleeBlocked] = await Promise.all([
-  hasBlocked(userId, calleeId),
-  hasBlocked(calleeId, userId),
-]);
+      const [callerBlocked, calleeBlocked] = await Promise.all([
+        hasBlocked(userId, calleeId),
+        hasBlocked(calleeId, userId),
+      ]);
 
-if (callerBlocked) {
-  return reply(ack, { ok: false, error: 'Conversation not found' });
-}
+      if (callerBlocked) {
+        return reply(ack, { ok: false, error: 'Conversation not found' });
+      }
 
-// Don't reveal that they blocked us; it looks the same as being offline.
-if (calleeBlocked) {
-  return reply(ack, { ok: false, error: 'They are not online right now' });
-}
+      // Don't reveal that they blocked us; it looks the same as being offline.
+      if (calleeBlocked) {
+        return reply(ack, { ok: false, error: 'They are not online right now' });
+      }
 
       const devices = await io.in(userRoom(calleeId)).fetchSockets();
 
       // Everything below is synchronous, so two invites can't slip past these checks.
       if (!socket.connected) return;
 
-      if (findRingOfUser(userId)) {
-        return reply(ack, { ok: false, error: 'You are already in a call' });
+      // The call already exists (the other person left it): rejoin, don't ring.
+      if (getChannelInfo(dmCallKey(conversationId))) {
+        return reply(ack, { ok: false, active: true, error: 'A call is already in progress' });
+      }
+
+      // Callers must hang up first, so nobody drops out of a channel by accident.
+      if (findRingOfUser(userId) || hasPendingJoin(userId) || findChannelOfUser(userId)) {
+        return reply(ack, { ok: false, error: 'Leave your current call first' });
       }
 
       if (devices.length === 0) {
         return reply(ack, { ok: false, error: 'They are not online right now' });
       }
 
-      if (findRingOfUser(calleeId) || findChannelOfUser(calleeId)) {
+      // Someone in a community channel can still be rung (answering moves them).
+      if (
+        findRingOfUser(calleeId) ||
+        hasPendingJoin(calleeId) ||
+        isDmCallKey(findChannelOfUser(calleeId))
+      ) {
         return reply(ack, { ok: false, busy: true, error: 'They are on another call' });
       }
 
-      createRing(
+      const ring = createRing(
         {
           conversationId,
           callerId: userId,
@@ -85,7 +103,7 @@ if (calleeBlocked) {
       io.to(userRoom(calleeId)).emit('call:incoming', {
         conversationId,
         video,
-        caller: getRing(conversationId).caller,
+        caller: ring.caller,
       });
       reply(ack, { ok: true });
     } catch (error) {
@@ -102,6 +120,10 @@ if (calleeBlocked) {
     }
 
     removeRing(ring.conversationId);
+
+    // Both sides may now join the media room, and stay "busy" until they do.
+    grantJoin(ring.callerId, ring.conversationId);
+    grantJoin(userId, ring.conversationId);
 
     // socket.to() skips the accepting device, so only the others are dismissed.
     socket.to(userRoom(userId)).emit('call:ended', {
