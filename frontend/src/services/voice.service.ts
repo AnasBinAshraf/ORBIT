@@ -352,7 +352,9 @@ function handleRemoved({ channelId, reason }: { channelId: string; reason?: stri
   fail(
     reason === 'replaced'
       ? 'You joined this call from another tab or device.'
-      : 'You no longer have access to this voice channel.',
+      : isDmCallKey(channelId)
+        ? 'You are no longer able to join this call.'
+        : 'You no longer have access to this voice channel.',
   )
 }
 
@@ -421,7 +423,7 @@ async function joinTarget({ communityId, channelId, channelName, payload, withVi
 
   if (!response.ok) {
     stopStream(stream)
-    fail(response.error ?? 'Could not join the voice channel.')
+    fail(response.error ?? (isDmCallKey(channelId) ? 'Could not join the call.' : 'Could not join the voice channel.'))
     return
   }
 
