@@ -1,7 +1,7 @@
 import { getIO } from './index.js';
 import { removeRing } from './call.state.js';
 import { conversationIdOfKey, dmCallKey, userRoom } from './rooms.js';
-import { dropDmCall, listParticipants } from './voice.state.js';
+import { dropDmCall, findDmCallKeysOfUser, listParticipants } from './voice.state.js';
 
 // Ends a ring and tells every device of both users, so no screen keeps ringing.
 export function endRing(conversationId, reason) {
@@ -29,6 +29,17 @@ export function announceDmCall(key, members) {
     for (const memberId of members) io.to(userRoom(memberId)).emit('call:state', payload);
   } catch (error) {
     console.error('Failed to announce DM call:', error.message);
+  }
+}
+
+// Tells one socket about every DM call it belongs to. A page that just loaded
+// knows nothing, so this is how it finds out a call is still running.
+export function syncDmCalls(socket) {
+  for (const key of findDmCallKeysOfUser(socket.data.userId)) {
+    socket.emit('call:state', {
+      conversationId: conversationIdOfKey(key),
+      participants: listParticipants(key),
+    });
   }
 }
 

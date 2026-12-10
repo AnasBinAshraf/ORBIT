@@ -2,7 +2,7 @@ import Conversation from '../models/Conversation.js';
 import User from '../models/User.js';
 import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 import { openFilter } from '../utils/conversationStatus.js';
-import { endRing } from './call.events.js';
+import { endRing, syncDmCalls } from './call.events.js';
 import {
   createRing,
   findRingOfUser,
@@ -158,7 +158,8 @@ export function registerCallHandlers(io, socket) {
     endRing(ring.conversationId, 'cancelled');
     reply(ack, { ok: true });
   });
-
+  // A fresh page (reload or reconnect) asks which DM calls are still running.
+  socket.on('call:sync', () => syncDmCalls(socket));
   // If the caller's last device disappears, nobody is left to hang up.
   // A callee going offline is left to the timeout.
   socket.on('disconnect', async () => {

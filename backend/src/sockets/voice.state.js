@@ -120,3 +120,15 @@ export function dropDmCall(channelId) {
   channels.delete(channelId);
   return { members: entry.members, participants: [...entry.participants.values()] };
 }
+
+// DM calls this user is allowed in, running or not. Used to restore the
+// Rejoin button after a reload.
+export function findDmCallKeysOfUser(userId) {
+  const keys = [];
+
+  for (const [channelId, entry] of channels) {
+    if (entry.members?.some((member) => String(member) === String(userId))) keys.push(channelId);
+  }
+
+  return keys;
+}

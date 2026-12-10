@@ -168,10 +168,22 @@ function handleState({
   useVoiceStore.getState().setParticipants(dmCallKey(conversationId), participants)
 }
 
+// Asks the server which DM calls we belong to. Runs on first load, after a
+// reload, and after every reconnect.
+function requestSync() {
+  socket.emit('call:sync')
+}
+
 // A dropped socket loses any ring, since the server only rings live sockets.
+// What we knew about running calls may be stale too, so we forget it and let
+// the next sync fill it in again.
 function handleDisconnect() {
   store().setIncoming(null)
   store().setOutgoing(null)
+
+  for (const conversationId of Object.keys(store().active)) {
+    handleState({ conversationId, participants: [] })
+  }
 }
 
 // Called once from useVoiceRealtime. Returns the cleanup function.
@@ -180,13 +192,18 @@ export function bindCallSocket() {
   socket.on('call:accepted', handleAccepted)
   socket.on('call:ended', handleEnded)
   socket.on('call:state', handleState)
+  socket.on('connect', requestSync)
   socket.on('disconnect', handleDisconnect)
+
+  // The socket may already be connected by the time this runs.
+  if (socket.connected) requestSync()
 
   return () => {
     socket.off('call:incoming', handleIncoming)
     socket.off('call:accepted', handleAccepted)
     socket.off('call:ended', handleEnded)
     socket.off('call:state', handleState)
+    socket.off('connect', requestSync)
     socket.off('disconnect', handleDisconnect)
   }
 }
