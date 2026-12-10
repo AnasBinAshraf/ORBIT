@@ -11,7 +11,6 @@ export default function CallPrompts() {
   const outgoing = useCallStore((s) => s.outgoing)
   const notice = useCallStore((s) => s.notice)
   const setNotice = useCallStore((s) => s.setNotice)
-
   useEffect(() => {
     if (!notice) return
 

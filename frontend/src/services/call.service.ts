@@ -2,8 +2,10 @@ import { socket } from './socket'
 import { emitWithAck } from './socketAck'
 import { voiceClient } from './voice.service'
 import { useCallStore } from '../store/call.store'
+import { useVoiceStore } from '../store/voice.store'
 import type { CallEndReason, IncomingCall } from '../types/call'
 import type { VoiceParticipant } from '../types/voice'
+import { dmCallKey } from '../utils/callKeys'
 
 interface CallResponse {
   ok: boolean
@@ -161,6 +163,9 @@ function handleState({
   participants: VoiceParticipant[]
 }) {
   store().setActive(conversationId, participants)
+
+  // The call window reads people from the voice store, so keep it in step.
+  useVoiceStore.getState().setParticipants(dmCallKey(conversationId), participants)
 }
 
 // A dropped socket loses any ring, since the server only rings live sockets.
@@ -169,7 +174,7 @@ function handleDisconnect() {
   store().setOutgoing(null)
 }
 
-// Called once from useCallRealtime (step 3b). Returns the cleanup function.
+// Called once from useVoiceRealtime. Returns the cleanup function.
 export function bindCallSocket() {
   socket.on('call:incoming', handleIncoming)
   socket.on('call:accepted', handleAccepted)
