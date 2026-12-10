@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useCallTones } from '../hooks/useCallTones'
 import { callClient } from '../services/call.service'
 import { useCallStore } from '../store/call.store'
 import styles from '../styles/components/CallPrompts.module.css'
@@ -11,6 +12,9 @@ export default function CallPrompts() {
   const outgoing = useCallStore((s) => s.outgoing)
   const notice = useCallStore((s) => s.notice)
   const setNotice = useCallStore((s) => s.setNotice)
+
+  useCallTones()
+
   useEffect(() => {
     if (!notice) return
 
