@@ -1,14 +1,20 @@
 import Channel from '../models/Channel.js';
 import CommunityMember from '../models/CommunityMember.js';
+import Conversation from '../models/Conversation.js';
 import User from '../models/User.js';
+import { hasBlocked, otherParticipant } from '../utils/blocks.js';
 import { canAccessChannel } from '../utils/channelAccess.js';
+import { openFilter } from '../utils/conversationStatus.js';
 import { getUserTeamIds } from '../utils/teamAccess.js';
+import { announceDmCall } from './call.events.js';
+import { consumeJoin } from './call.state.js';
 import { isId, reply } from './helpers.js';
-import { voiceRoom } from './rooms.js';
+import { dmCallKey, voiceRoom } from './rooms.js';
 import { announceParticipants } from './voice.events.js';
 import {
   addParticipant,
   findChannelOfUser,
+  getChannelInfo,
   getParticipant,
   isFull,
   listCommunityVoice,
@@ -27,6 +33,12 @@ function isValidSignal(data) {
   return Buffer.byteLength(JSON.stringify(data)) <= MAX_SIGNAL_BYTES;
 }
 
+// Community channels and DM calls announce themselves differently.
+function announceChange(channelId, { communityId, members }) {
+  if (communityId) return announceParticipants(communityId, channelId);
+  if (members) announceDmCall(channelId, members);
+}
+
 function leaveVoice(io, socket) {
   const channelId = socket.data.voiceChannelId;
 
@@ -40,16 +52,17 @@ function leaveVoice(io, socket) {
 
   if (entry?.socketId !== socket.id) return;
 
-  const communityId = removeParticipant(channelId, socket.data.userId);
+  const removed = removeParticipant(channelId, socket.data.userId);
 
-  if (!communityId) return;
+  if (!removed) return;
 
   io.to(voiceRoom(channelId)).emit('voice:peer-left', {
     channelId,
     userId: socket.data.userId,
   });
-  void announceParticipants(communityId, channelId);
+  void announceChange(channelId, removed);
 }
+
 // A user can only be in one voice channel. If an older session exists
 // (another tab, or a ghost left by a dead socket), the new join replaces it.
 function evictPreviousSession(io, userId) {
@@ -66,12 +79,74 @@ function evictPreviousSession(io, userId) {
     oldSocket.emit('voice:removed', { channelId, reason: 'replaced' });
   }
 
-  const communityId = removeParticipant(channelId, userId);
+  const removed = removeParticipant(channelId, userId);
 
   io.to(voiceRoom(channelId)).emit('voice:peer-left', { channelId, userId });
 
-  if (communityId) void announceParticipants(communityId, channelId);
+  if (removed) void announceChange(channelId, removed);
 }
+
+// Each resolver answers one question: may this user enter, and where?
+async function resolveCommunityTarget(userId, { communityId, channelId }) {
+  if (!isId(communityId) || !isId(channelId)) return null;
+
+  const [membership, channel] = await Promise.all([
+    CommunityMember.findOne({ community: communityId, user: userId }).select('role'),
+    Channel.findOne({ _id: channelId, community: communityId, type: 'voice' }).select(
+      'minRole team',
+    ),
+  ]);
+
+  const teamIds = channel?.team ? await getUserTeamIds(communityId, userId) : undefined;
+
+  if (!membership || !channel || !canAccessChannel(membership.role, channel, teamIds)) {
+    return null;
+  }
+
+  return {
+    key: channelId,
+    communityId,
+    access: { minRole: channel.minRole, team: channel.team },
+    fullMessage: 'This voice channel is full',
+  };
+}
+
+async function resolveDmTarget(userId, conversationId) {
+  if (!isId(conversationId)) return null;
+
+  const key = dmCallKey(conversationId);
+
+  // A fresh call needs the grant from call:accept; a running one can be rejoined.
+  const granted = consumeJoin(userId, conversationId);
+
+  if (!granted && !getChannelInfo(key)) return null;
+
+  const conversation = await Conversation.findOne({
+    _id: conversationId,
+    participants: userId,
+    ...openFilter,
+  }).select('participants');
+
+  const other = conversation && otherParticipant(conversation, userId);
+
+  if (!other) return null;
+
+  const otherId = String(other);
+  const [iBlocked, theyBlocked] = await Promise.all([
+    hasBlocked(userId, otherId),
+    hasBlocked(otherId, userId),
+  ]);
+
+  if (iBlocked || theyBlocked) return null;
+
+  return {
+    key,
+    communityId: null,
+    access: { members: [userId, otherId] },
+    fullMessage: 'This call is full',
+  };
+}
+
 export async function sendVoiceSync(socket, communityId, role) {
   const teamIds = await getUserTeamIds(communityId, socket.data.userId);
 
@@ -86,32 +161,27 @@ export function registerVoiceHandlers(io, socket) {
 
   socket.on('voice:join', async (payload, ack) => {
     try {
-      const { communityId, channelId } = payload ?? {};
+      const body = payload ?? {};
 
-      if (!isId(communityId) || !isId(channelId)) {
-        return reply(ack, { ok: false, error: 'Channel not found' });
-      }
-
-      const [membership, channel, user] = await Promise.all([
-        CommunityMember.findOne({ community: communityId, user: userId }).select('role'),
-        Channel.findOne({ _id: channelId, community: communityId, type: 'voice' }).select(
-          'minRole team',
-        ),
+      const [target, user] = await Promise.all([
+        body.conversationId
+          ? resolveDmTarget(userId, body.conversationId)
+          : resolveCommunityTarget(userId, body),
         User.findById(userId).select('username displayName avatar'),
       ]);
 
-      const teamIds = channel?.team ? await getUserTeamIds(communityId, userId) : undefined;
-
-      if (!membership || !channel || !user || !canAccessChannel(membership.role, channel, teamIds)) {
+      if (!target || !user) {
         return reply(ack, { ok: false, error: 'Channel not found' });
       }
 
-      if (socket.data.voiceChannelId && socket.data.voiceChannelId !== channelId) {
+      const { key, communityId, access, fullMessage } = target;
+
+      if (socket.data.voiceChannelId && socket.data.voiceChannelId !== key) {
         leaveVoice(io, socket);
       }
 
-      if (socket.data.voiceChannelId === channelId) {
-        const peers = listParticipants(channelId).filter((p) => p.userId !== userId);
+      if (socket.data.voiceChannelId === key) {
+        const peers = listParticipants(key).filter((p) => p.userId !== userId);
         return reply(ack, { ok: true, peers });
       }
 
@@ -120,38 +190,25 @@ export function registerVoiceHandlers(io, socket) {
 
       evictPreviousSession(io, userId);
 
-      if (isFull(channelId)) {
-        return reply(ack, { ok: false, error: 'This voice channel is full' });
-      }
+      if (isFull(key)) return reply(ack, { ok: false, error: fullMessage });
 
-      const peers = listParticipants(channelId);
+      const peers = listParticipants(key);
+      const publicUser = {
+        userId,
+        username: user.username,
+        displayName: user.displayName,
+        avatar: user.avatar,
+      };
 
-      addParticipant(
-        communityId,
-        channelId,
-        {
-          userId,
-          socketId: socket.id,
-          username: user.username,
-          displayName: user.displayName,
-          avatar: user.avatar,
-        },
-        { minRole: channel.minRole, team: channel.team },
-      );
-      socket.data.voiceChannelId = channelId;
-      await socket.join(voiceRoom(channelId));
+      addParticipant(communityId, key, { ...publicUser, socketId: socket.id }, access);
+      socket.data.voiceChannelId = key;
+      await socket.join(voiceRoom(key));
 
-      socket.to(voiceRoom(channelId)).emit('voice:peer-joined', {
-        channelId,
-        user: {
-          userId,
-          username: user.username,
-          displayName: user.displayName,
-          avatar: user.avatar,
-          video: null,
-        },
+      socket.to(voiceRoom(key)).emit('voice:peer-joined', {
+        channelId: key,
+        user: { ...publicUser, video: null },
       });
-      await announceParticipants(communityId, channelId);
+      await announceChange(key, { communityId, members: access.members ?? null });
 
       reply(ack, { ok: true, peers });
     } catch (error) {
@@ -200,14 +257,14 @@ export function registerVoiceHandlers(io, socket) {
       return reply(ack, { ok: false, error: 'Invalid media state' });
     }
 
-    const communityId = setVideo(channelId, userId, video);
+    const updated = setVideo(channelId, userId, video);
 
-    if (!communityId) {
+    if (!updated) {
       return reply(ack, { ok: false, error: 'You are not in this voice channel' });
     }
 
     socket.to(voiceRoom(channelId)).emit('voice:media-state', { channelId, userId, video });
-    void announceParticipants(communityId, channelId);
+    void announceChange(channelId, updated);
     reply(ack, { ok: true });
   });
 

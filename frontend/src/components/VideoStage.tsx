@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/auth.store'
 import { useVoiceStore } from '../store/voice.store'
 import type { VoiceVideoSource } from '../types/voice'
 import { canShareScreen } from '../utils/voice'
+import { isDmCallKey } from '../utils/callKeys'
 import styles from '../styles/components/VideoStage.module.css'
 import Avatar from './Avatar'
 import {
@@ -174,7 +175,7 @@ export default function VideoStage() {
   }
 
   const countLabel = tiles.length === 1 ? '1 person' : `${tiles.length} people`
-
+  const leaveLabel = isDmCallKey(channelId) ? 'Leave the call' : 'Leave the voice channel'
   return (
     <section ref={stageRef} className={stageClass} style={stageStyle} aria-label="Call">
       <header
@@ -280,8 +281,8 @@ export default function VideoStage() {
           type="button"
           className={`${styles.callButton} ${styles.callLeave}`}
           onClick={voiceClient.leave}
-          title="Leave the voice channel"
-          aria-label="Leave the voice channel"
+          title={leaveLabel}
+          aria-label={leaveLabel}
         >
           <LeaveCallIcon />
         </button>

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import AppRoutes from './routes/AppRoutes'
+import CallPrompts from './components/CallPrompts'
 import PushPromptCard from './components/PushPromptCard'
 import ConfirmDialog from './components/ConfirmDialog'
 import CosmicBackground from './components/CosmicBackground'
@@ -33,6 +34,8 @@ export default function App() {
           <VoiceControls />
         </Suspense>
       )}
+      {/* Rings can arrive while no voice call exists, so this is always mounted. */}
+      <CallPrompts />
       <ConfirmDialog />
       <PushPromptCard />
     </>

@@ -1,10 +1,12 @@
 import { blockUser, unblockUser, listBlockedUsers } from '../services/block.service.js';
 import { emitBlockChange } from '../sockets/block.events.js';
+import { endConversationCall } from '../sockets/call.events.js';
 
 export async function block(req, res) {
   const conversationId = await blockUser(req.user.id, req.params.userId);
 
   emitBlockChange(req.user.id, conversationId, true);
+  endConversationCall(conversationId);
   res.status(204).send();
 }
 

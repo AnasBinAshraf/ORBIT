@@ -1,7 +1,9 @@
 import { socket } from './socket'
+import { emitWithAck } from './socketAck'
 import { useVoiceStore } from '../store/voice.store'
 import type { VoiceParticipant, VoiceVideoSource } from '../types/voice'
 import { useAuthStore } from '../store/auth.store'
+import { dmCallKey, isDmCallKey } from '../utils/callKeys'
 import { stopWatchingAll, stopWatchingSpeaker, watchSpeaking } from './voiceActivity'
 
 // STUN is enough on localhost and most home networks.
@@ -61,6 +63,18 @@ export interface JoinOptions {
   channelName: string
 }
 
+// Everything join needs, whether the target is a community channel or a DM call.
+interface JoinTarget {
+  communityId: string | null
+  // Community channel id, or dm:<conversationId>.
+  channelId: string
+  channelName: string
+  // What the server needs to find the room.
+  payload: Record<string, string>
+  // Turn the camera on once connected (video calls).
+  withVideo?: boolean
+}
+
 let localStream: MediaStream | null = null
 let videoTrack: MediaStreamTrack | null = null
 let currentChannelId: string | null = null
@@ -78,15 +92,6 @@ function store() {
 
 function stopStream(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop())
-}
-
-function emitWithAck<T>(event: string, payload: unknown): Promise<T> {
-  return new Promise((resolve, reject) => {
-    socket.timeout(5000).emit(event, payload, (error: Error | null, response: T) => {
-      if (error) reject(error)
-      else resolve(response)
-    })
-  })
 }
 
 function sendSignal(to: string, data: SignalData) {
@@ -338,7 +343,7 @@ function handleMediaState({ channelId, userId, video }: MediaStateEvent) {
 function handleClosed({ channelId }: { channelId: string }) {
   if (channelId !== store().activeChannelId) return
 
-  fail('This voice channel was deleted.')
+  fail(isDmCallKey(channelId) ? 'This call has ended.' : 'This voice channel was deleted.')
 }
 
 function handleRemoved({ channelId, reason }: { channelId: string; reason?: string }) {
@@ -347,7 +352,9 @@ function handleRemoved({ channelId, reason }: { channelId: string; reason?: stri
   fail(
     reason === 'replaced'
       ? 'You joined this call from another tab or device.'
-      : 'You no longer have access to this voice channel.',
+      : isDmCallKey(channelId)
+        ? 'You are no longer able to join this call.'
+        : 'You no longer have access to this voice channel.',
   )
 }
 
@@ -355,10 +362,14 @@ function handleRemoved({ channelId, reason }: { channelId: string; reason?: stri
 function handleDisconnect() {
   if (store().status === 'idle') return
 
-  fail('Connection lost. Join the channel again.')
+  fail(
+    isDmCallKey(store().activeChannelId)
+      ? 'Connection lost. Rejoin the call.'
+      : 'Connection lost. Join the channel again.',
+  )
 }
 
-async function join({ communityId, channelId, channelName }: JoinOptions) {
+async function joinTarget({ communityId, channelId, channelName, payload, withVideo }: JoinTarget) {
   if (store().activeChannelId === channelId) return
 
   // Switching channels: leave the current one first.
@@ -396,7 +407,7 @@ async function join({ communityId, channelId, channelName }: JoinOptions) {
   let response: JoinResponse
 
   try {
-    response = await emitWithAck<JoinResponse>('voice:join', { communityId, channelId })
+    response = await emitWithAck<JoinResponse>('voice:join', payload)
   } catch {
     stopStream(stream)
     if (thisAttempt === attempt) fail('Could not reach the server. Try again.')
@@ -412,7 +423,7 @@ async function join({ communityId, channelId, channelName }: JoinOptions) {
 
   if (!response.ok) {
     stopStream(stream)
-    fail(response.error ?? 'Could not join the voice channel.')
+    fail(response.error ?? (isDmCallKey(channelId) ? 'Could not join the call.' : 'Could not join the voice channel.'))
     return
   }
 
@@ -424,6 +435,23 @@ async function join({ communityId, channelId, channelName }: JoinOptions) {
   for (const peer of response.peers ?? []) {
     connectToPeer(peer.userId)
   }
+
+  // A video call starts with the camera on. If it fails, the call stays voice-only.
+  if (withVideo) void startVideo('camera')
+}
+
+function join({ communityId, channelId, channelName }: JoinOptions) {
+  return joinTarget({ communityId, channelId, channelName, payload: { communityId, channelId } })
+}
+
+function joinDm(conversationId: string, peerName: string, video: boolean) {
+  return joinTarget({
+    communityId: null,
+    channelId: dmCallKey(conversationId),
+    channelName: peerName,
+    payload: { conversationId },
+    withVideo: video,
+  })
 }
 
 function leave() {
@@ -558,4 +586,4 @@ export function bindVoiceSocket() {
   }
 }
 
-export const voiceClient = { join, leave, toggleMute, toggleCamera, toggleScreenShare }
+export const voiceClient = { join, joinDm, leave, toggleMute, toggleCamera, toggleScreenShare }
