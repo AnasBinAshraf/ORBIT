@@ -8,7 +8,7 @@ import { registerVoiceHandlers } from './voice.handlers.js';
 import { trackPresence } from './presence.js';
 import { userRoom } from './rooms.js';
 import { registerConversationHandlers } from './conversation.handlers.js';
-
+import { registerCallHandlers } from './call.handlers.js';
 let io = null;
 
 export function initSocket(httpServer) {
@@ -26,6 +26,7 @@ export function initSocket(httpServer) {
     registerConversationHandlers(socket);
     registerTypingHandlers(socket);
     registerVoiceHandlers(io, socket);
+    registerCallHandlers(io, socket);
   });
 
   return io;

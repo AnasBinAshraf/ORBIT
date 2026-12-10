@@ -21,3 +21,17 @@ export function userRoom(userId) {
 export function voiceRoom(channelId) {
   return `voice:${channelId}`;
 }
+
+const DM_CALL_PREFIX = 'dm:';
+
+export function dmCallKey(conversationId) {
+  return `${DM_CALL_PREFIX}${conversationId}`;
+}
+
+export function isDmCallKey(key) {
+  return typeof key === 'string' && key.startsWith(DM_CALL_PREFIX);
+}
+
+export function conversationIdOfKey(key) {
+  return key.slice(DM_CALL_PREFIX.length);
+}
